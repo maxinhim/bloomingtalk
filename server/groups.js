@@ -10,20 +10,27 @@ const id = (v) => { const n = Number(v); need(Number.isSafeInteger(n) && n > 0);
 // 공동체와 목장 -------------------------------------------------------------
 
 export async function org() {
-  const rows = await db.rows("select id, type, parent_id, name, leader from groups where type <> 'club' order by id");
+  const rows = await db.rows("select id, type, parent_id, name, leader, is_pastor from groups where type <> 'club' order by is_pastor, id");
   return rows.filter((g) => g.type === 'community').map(({ id: cid, name }) => ({
-    id: cid, name, farms: rows.filter((f) => f.parent_id === cid).map((f) => ({ id: f.id, name: f.name, leader: f.leader })),
+    id: cid, name, farms: rows.filter((f) => f.parent_id === cid).map((f) => ({ id: f.id, name: f.name, leader: f.leader, is_pastor: f.is_pastor })),
   }));
+}
+
+// 공동체에는 '담당 교역자'가 늘 함께 있다
+async function addCommunity(q, name) {
+  const c = await q.one("insert into groups (type, name) values ('community', $1) returning id", [name]);
+  await q.run("insert into groups (type, parent_id, name, is_pastor) values ('farm', $1, '담당 교역자', true)", [c.id]);
+  return c;
 }
 
 export async function saveOrg(a) {
   const name = text(a.name);
   const leader = a.community ? text(a.leader) : '';
   if (a.id) {
-    need(await db.run("update groups set name = $2, leader = $3 where id = $1 and type <> 'club'", [id(a.id), name, leader]), 'gone', 404);
+    need(await db.run("update groups set name = $2, leader = $3 where id = $1 and type <> 'club' and not is_pastor", [id(a.id), name, leader]), 'gone', 404);
     return { id: a.id };
   }
-  if (!a.community) return db.one("insert into groups (type, name) values ('community', $1) returning id", [name]);
+  if (!a.community) return tx((q) => addCommunity(q, name));
   const parent = await db.one("select id from groups where id = $1 and type = 'community'", [id(a.community)]);
   need(parent, 'gone', 404);
   return db.one("insert into groups (type, parent_id, name, leader) values ('farm', $1, $2, $3) returning id", [parent.id, name, leader]);
@@ -38,7 +45,7 @@ const dropGroup = async (q, gid) => {
 export async function deleteOrg(a) {
   const gone = await tx(async (q) => {
     const gid = id(a.id);
-    need(await q.one("select 1 from groups where id = $1 and type <> 'club' for update", [gid]), 'gone', 404);
+    need(await q.one("select 1 from groups where id = $1 and type <> 'club' and not is_pastor for update", [gid]), 'gone', 404);
     need(!await q.one('select 1 from users where farm_id in (select id from groups where id = $1 or parent_id = $1) limit 1', [gid]), 'has_members', 409);
     return dropGroup(q, gid);
   });
@@ -52,7 +59,7 @@ export const importData = (a) => tx(async (q) => {
   need(!await q.one("select 1 from groups where type = 'community' limit 1"), 'has_org', 409);
   for (const c of a.org) {
     need(Array.isArray(c.farms) && c.farms.length <= 100);
-    const { id: cid } = await q.one("insert into groups (type, name) values ('community', $1) returning id", [text(c.name)]);
+    const { id: cid } = await addCommunity(q, text(c.name));
     for (const f of c.farms) await q.run("insert into groups (type, parent_id, name, leader) values ('farm', $1, $2, $3)", [cid, text(f.name), text(f.leader)]);
   }
   for (const s of Array.isArray(a.sermons) ? a.sermons.slice(0, 100) : []) {
@@ -84,6 +91,7 @@ export const groups = (_a, me) => db.rows(`
     select m.body, u.name as author, m.author_id = $1 as mine from messages m join users u on u.id = m.author_id
     where m.group_id = g.id and g.id = any($2::bigint[]) order by m.id desc limit 1
   ) l on true
+  where not g.is_pastor
   order by case g.type when 'farm' then 0 when 'community' then 1 else 2 end, case when g.type = 'club' then -g.id else g.id end`, [me.id, me.groups]);
 
 const mustJoin = (gid, me) => need(me.groups.includes(gid), 'not_member', 403);
@@ -93,7 +101,7 @@ export async function people(a, me) {
   const gid = id(a.id);
   mustJoin(gid, me);
   return db.rows(`select u.id, u.name, c.name || '-' || f.name as aff, u.id = $2 as me, coalesce(m.status = 'wait', false) as waiting,
-      case when g.type = 'club' then u.id = g.owner_id when g.type = 'farm' then g.leader <> '' and u.name = g.leader else false end as leads
+      case when g.type = 'club' then u.id = g.owner_id when g.type = 'farm' then g.leader <> '' and u.name = g.leader else f.is_pastor end as leads
     from groups g join users u on u.status = 'approved' ${AFF}
     left join members m on m.group_id = g.id and m.user_id = u.id
     where g.id = $1 and (m.status = 'in' or (g.type <> 'club' and g.id in (f.id, c.id)) or (m.status = 'wait' and g.owner_id = $2))

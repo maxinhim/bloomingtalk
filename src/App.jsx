@@ -6,7 +6,7 @@ import { errorText } from './lib/format.js';
 import { AppContext, Empty, Failed, Icon, useApp } from './ui.jsx';
 import WriteButton from './WriteButton.jsx';
 import Auth, { Waiting } from './screens/Auth.jsx';
-import Feed, { Board, clearFeeds } from './screens/Feed.jsx';
+import Feed, { clearFeeds } from './screens/Feed.jsx';
 import Post from './screens/Post.jsx';
 import Write from './screens/Write.jsx';
 import Alerts from './screens/Alerts.jsx';
@@ -111,7 +111,7 @@ function Main() {
     screen = <Write key={route} id={arg} />;
     nav = false;
   } else if (page === 'newboard' || (page === 'editboard' && arg)) {
-    screen = <SermonForm key={route} id={arg} />;
+    screen = page === 'newboard' ? <SermonForm key={route} date={route.slice('newboard-'.length)} /> : <SermonForm key={route} id={arg} />;
     nav = false;
   } else if (page === 'chat' && arg) {
     screen = <Chat key={route} id={Number(arg)} />;
@@ -131,7 +131,7 @@ function Main() {
   } else if (page === 'room' && arg) {
     screen = <Room key={route} id={Number(arg)} />;
     canWrite = me.groups.includes(Number(arg));
-  } else if (page === 'board' && arg) screen = <Board key={route} id={arg} />;
+  } else if (page === 'board' && arg) screen = <Feed key={route} kind="morning" boardId={Number(arg)} />;
   else if (page === 'sermon' && arg) screen = <Sermon key={route} id={arg} />;
   else if (page === 'alerts') screen = <Alerts tab={tab} />;
   else screen = <Feed key={tab} kind={tab} />;

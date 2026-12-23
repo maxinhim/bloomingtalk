@@ -3,13 +3,13 @@ import appLogo from '../assets/app-logo.webp';
 import giftImage from '../assets/gift.webp';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
-import { boardName, isThisWeek, when } from '../lib/format.js';
+import { when } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
-import { Avatar, BackHeader, Empty, Failed, Icon, Photo, ShareBadge, useApp } from '../ui.jsx';
+import { Avatar, Empty, Failed, Icon, Photo, ShareBadge, useApp } from '../ui.jsx';
 import { Cards, COIN, isShiny } from '../Items.jsx';
 import { GroupList } from './Groups.jsx';
 import { Heading, PostActions, PostAuthor, PostBody } from './PostParts.jsx';
-import { hasSermonText } from './SermonParts.jsx';
+import { Calendar, latestBoard, SermonCard, WeekNav } from './SermonWeek.jsx';
 
 // 글을 보고 돌아왔을 때 목록과 스크롤 위치를 그대로 보여주기 위해 화면별로 기억해 둔다
 const memory = {};
@@ -83,33 +83,46 @@ export function Posts({ data, setData, load, reload, kind, empty, showBoard }) {
 
 export const PAGE = 20;
 
-export default function Feed({ kind }) {
+// 아침묵상의 '주일설교'는 boardId의 설교(없으면 가장 최근 설교)와 그 묵상 글을 보여준다
+export default function Feed({ kind, boardId }) {
   const { me, badges, refreshBadges } = useApp();
-  remember(kind);
-  const [filter, setFilter] = useState(memory[kind].filter);
+  const key = boardId ? `board-${boardId}` : kind;
+  remember(key);
+  const [filter, setFilter] = useState(memory[key].filter);
   const count = useRef(PAGE);
   const boards = kind === 'morning' && filter === 'all';
   const groups = kind === 'comm';
   // 모임 목록은 어느 카테고리에서나 같은 자료를 쓰므로 다시 부르지 않는다
   const query = groups ? '' : filter;
 
-  const fetch = useCallback((old) => {
+  const fetch = useCallback(async (old) => {
     refreshBadges();
     if (groups) return api.listGroups();
-    if (boards) return api.listBoards();
     count.current = Math.max(count.current, old?.posts?.length ?? 0);
+    if (boards) {
+      // 볼 설교를 이미 알면 목록과 글을 한 번에 받는다
+      const known = boardId ?? old?.board?.id;
+      const posts = (sermon) => api.listPosts({ kind, sermon, count: count.current });
+      const [all, feed] = await Promise.all([api.listBoards(), known && posts(known)]);
+      const board = boardId ? all.find((b) => b.id === boardId) ?? null : latestBoard(all);
+      return { boards: all, board, ...(board && (board.id === known ? feed : await posts(board.id))) };
+    }
     return api.listPosts({ kind, filter: query, count: count.current });
-  }, [kind, query, boards, groups, refreshBadges]);
-  const { data, setData, failed, load, main } = useRemembered(kind, filter, fetch);
+  }, [kind, query, boards, boardId, groups, refreshBadges]);
+  const { data, setData, failed, load, main } = useRemembered(key, filter, fetch);
 
-  const choose = (key) => {
-    if (key === filter) return;
+  const choose = (next) => {
+    if (next === filter) return;
+    if (boardId) {
+      memory[kind] = { filter: next, scroll: 0 };
+      return go(kind, { replace: true });
+    }
     count.current = PAGE;
     if (!groups) {
       memory[kind].data = undefined;
       setData(undefined);
     }
-    setFilter(key);
+    setFilter(next);
     main.ref.current.scrollTop = 0;
   };
   const more = () => {
@@ -131,12 +144,19 @@ export default function Feed({ kind }) {
       </header>
       <main {...main}>
         <div className="chips">
-          {KINDS[kind].filters.map(([key, label]) => (
-            <button key={key} className="chip" aria-pressed={key === filter} onClick={() => choose(key)}>{label}</button>
+          {KINDS[kind].filters.map(([name, label]) => (
+            <button key={name} className="chip" aria-pressed={name === filter} onClick={() => choose(name)}>{label}</button>
           ))}
         </div>
         {failed && !data && <Failed onRetry={load} />}
-        {boards && data && <Boards boards={data} />}
+        {boards && data && !data.board && <NoSermon boards={data.boards} />}
+        {boards && data?.board && (
+          <>
+            <WeekNav boards={data.boards} board={data.board} onChoose={(b) => openBoard(b, data.boards)} />
+            <SermonCard board={data.board} />
+            {data.posts && <Posts data={data} setData={setData} load={more} reload={load} kind={kind} empty={<>아직 묵상이 없어요.<br />첫 묵상을 남겨보세요.</>} />}
+          </>
+        )}
         {groups && data && <GroupList groups={data} filter={filter} />}
         {!boards && !groups && data && (
           <Posts data={data} setData={setData} load={more} reload={load} kind={kind} showBoard empty={<>아직 글이 없어요.<br />첫 글을 남겨보세요.</>} />
@@ -146,60 +166,21 @@ export default function Feed({ kind }) {
   );
 }
 
-function Boards({ boards }) {
-  const { me } = useApp();
-  return (
-    <>
-      {boards.length === 0 && <Empty art="morning">아직 게시판이 없어요.</Empty>}
-      {boards.map((b) => (
-        <button key={b.id} className="week" onClick={() => go(`board-${b.id}`)}>
-          <div className="top">{boardName(b.preached_on)}{isThisWeek(b.preached_on) && <span className="st">이번 주</span>}</div>
-          <h2>{b.title}</h2>
-          <span className="t">{b.passage} · 묵상 {b.count}</span>
-        </button>
-      ))}
-      {me.is_admin && <button className="link" onClick={() => go('newboard')}>새 주차 게시판 만들기</button>}
-    </>
-  );
+// 다른 설교로 갈 때 설교 카드는 바로 보여주고 글은 이어서 불러온다
+function openBoard(board, boards) {
+  const key = `board-${board.id}`;
+  memory[key] = { ...memory[key], filter: 'all', scroll: 0, data: { ...memory[key]?.data, boards, board } };
+  go(key, { replace: true });
 }
 
-// 한 주의 게시판: 설교 안내와 그 주의 묵상 글
-export function Board({ id }) {
+function NoSermon({ boards }) {
   const { me } = useApp();
-  const key = `board-${id}`;
-  remember(key);
-  const count = useRef(PAGE);
-  const fetch = useCallback(async (old) => {
-    count.current = Math.max(count.current, old?.posts?.length ?? 0);
-    const [sermon, posts] = await Promise.all([api.getSermon(id), api.listPosts({ kind: 'morning', sermon: id, count: count.current })]);
-    return { sermon, ...posts };
-  }, [id]);
-  const { data, setData, failed, load, main } = useRemembered(key, 'all', fetch);
-  const sermon = data?.sermon;
-  const more = () => {
-    count.current = data.posts.length + PAGE;
-    return load();
-  };
-
+  const [open, setOpen] = useState(false);
   return (
     <>
-      <BackHeader title={sermon ? boardName(sermon.preached_on) : ''} fallback="morning" />
-      <main {...main}>
-        {failed && !data && <Failed onRetry={load} />}
-        {sermon === null && <Empty>삭제된 게시판이에요.</Empty>}
-        {sermon && (
-          <>
-            <div className="sermon">
-              <h2>{sermon.title}</h2>
-              {sermon.subtitle && <p className="t">{sermon.subtitle}</p>}
-              <p className="t">{sermon.passage}</p>
-              {hasSermonText(sermon) && <button className="btn" onClick={() => go(`sermon-${id}`)}>설교 요약</button>}
-              {me.is_admin && <button className="link" onClick={() => go(`editboard-${id}`)}>게시판 수정</button>}
-            </div>
-            <Posts data={data} setData={setData} load={more} reload={load} kind="morning" empty={<>아직 묵상이 없어요.<br />첫 묵상을 남겨보세요.</>} />
-          </>
-        )}
-      </main>
+      <Empty art="morning">{boards.length ? '삭제된 설교예요.' : '아직 등록된 설교가 없어요.'}</Empty>
+      {(boards.length > 0 || me.is_admin) && <button className="btn g" onClick={() => setOpen(true)}>달력 열기</button>}
+      {open && <Calendar boards={boards} onClose={() => setOpen(false)} onChoose={(b) => { setOpen(false); openBoard(b, boards); }} />}
     </>
   );
 }

@@ -172,12 +172,14 @@ export async function countMine(_a, me) {
   return Object.fromEntries(KINDS.map((k) => [k, rows.find((r) => r.kind === k)?.n ?? 0]));
 }
 
-// 설교와 주차별 게시판 ------------------------------------------------------
+// 주일설교 ------------------------------------------------------
 
-export const boards = () => db.rows(`select id, preached_on, title, passage,
+export const boards = () => db.rows(`select id, preached_on, title, subtitle, passage, summary <> '' or scripture <> '' as has_text,
   (select count(*) from posts p where p.sermon_id = s.id and not p.is_private) as count from sermons s order by preached_on desc`);
 export const sermon = (a) => db.one('select * from sermons where id = $1', [id(a.id)]);
-export const latestSermon = () => db.one('select * from sermons order by preached_on desc limit 1');
+// 오늘까지 가장 최근의 설교. 미리 등록한 설교뿐이면 그중 가장 가까운 것
+export const latestSermon = () => db.one(`select * from sermons
+  order by preached_on > (now() at time zone 'Asia/Seoul')::date, abs(preached_on - (now() at time zone 'Asia/Seoul')::date) limit 1`);
 
 const SERMON = ['preached_on', 'title', 'subtitle', 'passage', 'scripture', 'summary'];
 export function saveSermon(a) {

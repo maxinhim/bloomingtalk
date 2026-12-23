@@ -98,7 +98,7 @@ export const listComments = (id) => call('comments', { id });
 export const addComment = (id, body) => call('addComment', { id, body });
 export const deleteComment = (id) => call('deleteComment', { id });
 
-// 설교와 주차별 게시판 ------------------------------------------------------
+// 주일설교 ------------------------------------------------------
 
 export const listBoards = () => call('boards');
 export const getSermon = (id) => call('sermon', { id });

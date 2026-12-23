@@ -3,7 +3,7 @@ import * as api from '../lib/api.js';
 import { back, go } from '../lib/router.js';
 import { errorText } from '../lib/format.js';
 import { BackHeader, Empty, Failed, Sheet, useApp } from '../ui.jsx';
-import { forget } from './Feed.jsx';
+import { clearFeeds } from './Feed.jsx';
 import { useSermon } from './Sermon.jsx';
 
 const SUMMARY_FORMAT = `여는 문단
@@ -22,20 +22,20 @@ function lastSunday() {
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 }
 
-// 관리자용. id가 없으면 새 게시판
-export default function SermonForm({ id }) {
+// 관리자용. id가 없으면 새 설교, date는 달력에서 고른 날짜
+export default function SermonForm({ id, date }) {
   const { me } = useApp();
   const { sermon, failed, load } = useSermon(id);
-  const title = id ? '게시판 수정' : '새 주차 게시판';
+  const title = id ? '설교 수정' : '설교 등록';
   if (!me.is_admin) return <><BackHeader title={title} fallback="morning" /><main><Empty>관리자만 쓸 수 있어요.</Empty></main></>;
   if (id && !sermon) return <><BackHeader title={title} fallback="morning" /><main>{failed && <Failed onRetry={load} />}</main></>;
-  return <Editor title={title} sermon={sermon} />;
+  return <Editor title={title} sermon={sermon} date={date} />;
 }
 
-function Editor({ title, sermon }) {
+function Editor({ title, sermon, date }) {
   const { say } = useApp();
   const [d, setD] = useState({
-    preached_on: lastSunday(), title: '', subtitle: '', passage: '', scripture: '', summary: '',
+    preached_on: date || lastSunday(), title: '', subtitle: '', passage: '', scripture: '', summary: '',
     ...(sermon && Object.fromEntries(['preached_on', 'title', 'subtitle', 'passage', 'scripture', 'summary'].map((k) => [k, sermon[k]]))),
   });
   const [busy, setBusy] = useState(false);
@@ -46,7 +46,7 @@ function Editor({ title, sermon }) {
     if (sermon) return;
     try {
       const saved = JSON.parse(localStorage.getItem('draft-sermon'));
-      if (saved) setD((prev) => ({ ...prev, ...saved }));
+      if (saved) setD((prev) => ({ ...prev, ...saved, ...(date && { preached_on: date }) }));
     } catch { /* 저장된 초안이 없거나 깨졌으면 새로 쓴다 */ }
   }, []);
   const set = (key, value) => setD((prev) => {
@@ -63,8 +63,8 @@ function Editor({ title, sermon }) {
       const fields = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim()]));
       const { id } = await api.saveSermon(sermon?.id, fields);
       if (!sermon) localStorage.removeItem('draft-sermon');
-      forget('morning');
-      say(sermon ? '저장했어요' : '게시판을 만들었어요');
+      clearFeeds();
+      say(sermon ? '저장했어요' : '설교를 등록했어요');
       if (sermon) back(`board-${id}`);
       else go(`board-${id}`, { replace: true });
     } catch (err) {
@@ -77,8 +77,8 @@ function Editor({ title, sermon }) {
     setAsking(false);
     try {
       await api.deleteSermon(sermon.id);
-      forget('morning');
-      say('게시판을 삭제했어요');
+      clearFeeds();
+      say('설교를 삭제했어요');
       go('morning', { replace: true });
     } catch (err) {
       say(errorText(err));
@@ -97,7 +97,7 @@ function Editor({ title, sermon }) {
   return (
     <>
       <BackHeader title={title} fallback={sermon ? `board-${sermon.id}` : 'morning'}>
-        <button className="done" form="sermon" disabled={busy}>{sermon ? '저장' : '만들기'}</button>
+        <button className="done" form="sermon" disabled={busy}>{sermon ? '저장' : '등록'}</button>
       </BackHeader>
       <main>
         <form id="sermon" onSubmit={submit}>
@@ -108,11 +108,11 @@ function Editor({ title, sermon }) {
           {area('summary', '설교 요약', { rows: 10, maxLength: 20000, placeholder: SUMMARY_FORMAT })}
           {area('scripture', '성경 본문', { rows: 6, maxLength: 20000, placeholder: '한 줄에 한 절씩, 절 번호로 시작해주세요' })}
         </form>
-        {sermon && <button className="link" onClick={() => setAsking(true)}>게시판 삭제</button>}
+        {sermon && <button className="link" onClick={() => setAsking(true)}>설교 삭제</button>}
       </main>
       {asking && (
         <Sheet label="삭제 확인" onClose={() => setAsking(false)}>
-          <p>이 게시판을 삭제할까요?</p>
+          <p>이 설교를 삭제할까요?</p>
           <button className="btn g" onClick={() => setAsking(false)}>취소</button>
           <button className="btn" onClick={remove}>삭제</button>
         </Sheet>

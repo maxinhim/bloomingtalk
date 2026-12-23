@@ -15,13 +15,6 @@ export function boardName(date) {
   return `${y.slice(2)}년 ${+m}월 ${+d}일`;
 }
 
-export function isThisWeek(date) {
-  const [y, m, d] = date.split('-').map(Number);
-  const now = new Date();
-  const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(y, m - 1, d)) / 86400000);
-  return days >= 0 && days < 7;
-}
-
 export const clock = (iso) => new Date(iso).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
 export const dayName = (iso) => new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
 

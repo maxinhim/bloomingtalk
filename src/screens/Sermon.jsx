@@ -22,7 +22,7 @@ export default function Sermon({ id }) {
       <BackHeader title="설교 요약" fallback={`board-${id}`} />
       <main>
         {failed && <Failed onRetry={load} />}
-        {sermon === null && <Empty>삭제된 게시판이에요.</Empty>}
+        {sermon === null && <Empty>삭제된 설교예요.</Empty>}
         {sermon && (
           <>
             <div style={{ padding: '12px 0 14px' }}>

@@ -17,6 +17,7 @@ const PATHS = {
   bell: <path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 8H4c0-1 2-2 2-8M10 20.5a2.2 2.2 0 0 0 4 0" />,
   heart: <path d="M12 20.5 4 12.6a5 5 0 0 1 8-6.1 5 5 0 0 1 8 6.1z" />,
   talk: <path d="M12 4c5 0 9 3.2 9 7.5S17 19 12 19c-.8 0-1.5-.1-2.2-.2L6 21v-3.6c-1.8-1.4-3-3.5-3-5.9C3 7.2 7 4 12 4z" />,
+  calendar: <path d="M4 6.5h16V20H4zM4 10.5h16M8 4v4M16 4v4" />,
   down: <path d="m6 9 6 6 6-6" />,
   read: <path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14" />,
   back: <path d="m15 4-8 8 8 8" />,
@@ -128,6 +129,7 @@ export function FarmPicker({ org, value, onChange }) {
     </>
   );
 }
+export const realFarms = (community) => community.farms.filter((f) => !f.is_pastor);
 export const farmName = (f) => f.name + (f.leader ? ` (${f.leader})` : '');
 
 // 불러오기, 실패, 다시 시도를 한곳에서 다룬다

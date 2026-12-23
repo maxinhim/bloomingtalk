@@ -20,7 +20,7 @@ function loadDraft(key) {
   }
 }
 
-// kind가 있으면 새 글, id가 있으면 수정. 묵상은 sermonId의 게시판(없으면 가장 최근 게시판)에, 모임 글은 groupId의 모임에 올린다
+// kind가 있으면 새 글, id가 있으면 수정. 묵상은 sermonId의 설교(없으면 가장 최근 설교)에, 모임 글은 groupId의 모임에 올린다
 export default function Write({ kind, id, sermonId, groupId }) {
   const { me } = useApp();
   const [ready, setReady] = useState(['thanks', 'share'].includes(kind) ? {} : null);
@@ -39,7 +39,7 @@ export default function Write({ kind, id, sermonId, groupId }) {
   };
   useEffect(() => { if (!ready) load(); }, []);
 
-  const problem = id && !ready?.original?.mine ? '수정할 수 없는 글이에요.' : kind === 'morning' && !ready?.sermon ? '아직 이번 주 게시판이 없어요.'
+  const problem = id && !ready?.original?.mine ? '수정할 수 없는 글이에요.' : kind === 'morning' && !ready?.sermon ? '아직 등록된 설교가 없어요.'
     : kind === 'comm' && !ready?.groups.length && '아직 들어간 모임이 없어요.';
   if (!ready || problem) {
     return <><BackHeader title={id ? '글 수정' : KINDS[kind].write} fallback={kind ?? 'share'} /><main>{failed ? <Failed onRetry={load} /> : ready && <Empty>{problem}</Empty>}</main></>;
@@ -98,6 +98,7 @@ function Editor({ kind, original, sermon, groups, initial }) {
         localStorage.removeItem(draftKey(me.id, kind));
         const list = sermon ? `board-${sermon.id}` : kind === 'comm' ? `room-${d.group}` : kind;
         forget(list);
+        if (sermon) forget('morning');
         say(earned ? `올렸어요. 달란트 ${earned}개를 받았어요` : '올렸어요');
         finish(list);
       }
@@ -135,7 +136,7 @@ function Editor({ kind, original, sermon, groups, initial }) {
       {sermon && hasSermonText(sermon) && <SermonPeek sermon={sermon} />}
       <main>
         <form id="write" onSubmit={submit}>
-          {sermon && <div className="mine"><h2>내 묵상</h2><span className="t">{boardName(sermon.preached_on)} 게시판</span></div>}
+          {sermon && <div className="mine"><h2>내 묵상</h2><span className="t">{boardName(sermon.preached_on)} 설교</span></div>}
           {kind === 'comm' && (
             <>
               {!original && (

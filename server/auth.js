@@ -29,7 +29,7 @@ async function open(q, userId) {
   return cookie(token, DAYS * 86400);
 }
 
-const USER = `select u.id, u.name, u.status, u.is_admin, u.farm_id, f.parent_id as community_id,
+const USER = `select u.id, u.name, u.status, u.is_admin, u.farm_id, f.is_pastor, f.parent_id as community_id,
     c.name || '-' || f.name as aff,
     array(select m.group_id from members m where m.user_id = u.id and m.status = 'in') as clubs
   from users u left join groups f on f.id = u.farm_id left join groups c on c.id = f.parent_id`;
@@ -39,7 +39,8 @@ export async function currentUser(token) {
   const user = await db.one(`${USER} join sessions s on s.user_id = u.id where s.token_hash = $1 and s.expires_at > now()`, [sha(token)]);
   if (!user) return null;
   user.clubs = user.clubs.map(Number);
-  user.groups = [user.farm_id, user.community_id, ...user.clubs].filter(Boolean);
+  // 담당 교역자는 목장 모임 없이 공동체 모임에만 들어간다
+  user.groups = [!user.is_pastor && user.farm_id, user.community_id, ...user.clubs].filter(Boolean);
   return user;
 }
 

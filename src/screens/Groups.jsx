@@ -211,7 +211,7 @@ export function People({ id }) {
 
   const waiting = people?.filter((p) => p.waiting) ?? [];
   const inside = people?.filter((p) => !p.waiting) ?? [];
-  const role = group?.type === 'farm' ? '목자' : '리더';
+  const role = { farm: '목자', community: '담당 교역자', club: '리더' }[group?.type];
   return (
     <>
       <BackHeader title={group ? `${group.name} 교인` : ''} fallback={`room-${id}`} />

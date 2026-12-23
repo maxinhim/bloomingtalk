@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { errorText } from '../lib/format.js';
-import { Avatar, BackHeader, Empty, Failed, FarmPicker, Icon, Segments, Sheet, useApp, useLoad } from '../ui.jsx';
+import { Avatar, BackHeader, Empty, Failed, FarmPicker, Icon, realFarms, Segments, Sheet, useApp, useLoad } from '../ui.jsx';
 import { Fold } from './Groups.jsx';
 
 // 관리자용: 공동체와 목장 편성, 교인 소속
@@ -13,6 +13,7 @@ export default function Org() {
   const { data, failed, load } = useLoad(() => (me.is_admin ? Promise.all([api.listOrg(), api.listMembers()]) : null));
   const [org, members] = data ?? [];
   const close = () => setSheet(null);
+  const pastors = (c) => members.filter((m) => m.status === 'approved' && c.farms.some((f) => f.is_pastor && f.id === m.farm_id)).map((m) => m.name).join(', ');
 
   async function run(action, done) {
     try {
@@ -59,8 +60,9 @@ export default function Org() {
             <label className="btn upload">초기 자료 불러오기<input type="file" accept=".json,application/json" onChange={importFile} /></label></>
         )}
         {tab === 'org' && org?.map((c) => (
-          <Fold key={c.id} title={`${c.name} 공동체`} note={`목장 ${c.farms.length}개`} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)}>
-            {c.farms.map((f) => (
+          <Fold key={c.id} title={`${c.name} 공동체`} note={`목장 ${realFarms(c).length}개`} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)}>
+            <div className="group"><div><b>담당 교역자</b><span className="t">{pastors(c) || '아직 없어요. 가입할 때 고르거나 교인 소속에서 정해요'}</span></div></div>
+            {realFarms(c).map((f) => (
               <button key={f.id} className="group" onClick={() => setSheet({ type: 'edit', item: f, community: c })}>
                 <div><b>{f.name}</b><span className="t">{f.leader ? `목자 ${f.leader}` : '목자 없음'}</span></div><span className="t" style={{ flex: 'none' }}>수정</span>
               </button>

@@ -48,7 +48,7 @@ export function PostAuthor({ post, showBoard, onDeleted }) {
   return (
     <div className="who">
       <Avatar name={name} />
-      <div><b>{name}</b><Aff>{post.aff}</Aff><span>{when(post.created_at)}{post.is_private && ' · 나만 보기'}{showBoard && post.preached_on && ` · ${boardName(post.preached_on)} 게시판`}</span></div>
+      <div><b>{name}</b><Aff>{post.aff}</Aff><span>{when(post.created_at)}{post.is_private && ' · 나만 보기'}{showBoard && post.preached_on && ` · ${boardName(post.preached_on)} 설교`}</span></div>
       {(post.mine || me.is_admin) && <button className="ic" aria-label="글 메뉴" onClick={() => setSheet('menu')}><Icon name="more" /></button>}
       {sheet === 'menu' && (
         <Sheet label="글 메뉴" onClose={() => setSheet(null)}>
