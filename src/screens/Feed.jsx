@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import emblem from '../assets/emblem-small.png';
+import appLogo from '../assets/app-logo.webp';
 import giftImage from '../assets/gift.webp';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
@@ -117,7 +117,7 @@ export default function Feed({ kind }) {
   return (
     <>
       <header>
-        <h1 className="logo"><img src={emblem} alt="" />사랑이톡</h1>
+        <h1 className="logo"><img src={appLogo} alt="사랑이톡" /></h1>
         <button className="ic" onClick={() => go('alerts')} aria-label={unread ? `알림 ${unread}개` : '알림'}>
           <Icon name="bell" size={25} />{unread > 0 && <span className="dot">{unread > 99 ? '99+' : unread}</span>}
         </button>

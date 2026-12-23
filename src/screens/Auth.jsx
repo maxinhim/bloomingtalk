@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase.js';
 import { errorText } from '../lib/format.js';
-import emblem from '../assets/emblem.png';
+import appLogo from '../assets/app-logo.webp';
+import icon from '../assets/icon.webp';
 import { ChurchLogo, useApp } from '../ui.jsx';
 
 const Brand = () => (
   <>
-    <img className="emblem" src={emblem} alt="" />
-    <ChurchLogo />
+    <img className="icon" src={icon} alt="" />
+    <img className="name" src={appLogo} alt="사랑이톡" />
   </>
 );
 
@@ -54,6 +55,7 @@ export default function Auth() {
         <button type="button" className="link" onClick={() => { setJoining(!joining); setError(''); }}>
           {joining ? '이미 가입했어요. 로그인하기' : '처음이신가요? 가입하기'}
         </button>
+        {!joining && <ChurchLogo className="church" />}
       </form>
     </main>
   );

@@ -22,8 +22,8 @@ ul{list-style:none}
 }
 header{flex:none;display:flex;align-items:center;gap:2px;min-height:60px;padding:env(safe-area-inset-top) 12px 0 20px;border-bottom:1px solid var(--line);background:var(--bg)}
 header h1{flex:1;font-size:1.125rem;font-weight:600;letter-spacing:-.025em;white-space:nowrap}
-.logo{display:flex;align-items:center;gap:9px}
-.logo img{width:32px;height:32px}
+.logo{display:flex;align-items:center}
+.logo img{display:block;height:46px;max-width:100%;object-fit:contain;margin-left:-6px}
 .back{margin-left:-12px}
 .ic{width:44px;height:44px;display:grid;place-items:center;position:relative;border-radius:50%}
 .dot{position:absolute;top:3px;right:1px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--brand);color:var(--onbrand);box-shadow:0 0 0 2px var(--bg);font-size:11px;line-height:18px;font-weight:600}
@@ -137,9 +137,9 @@ form .photo{display:flex;align-items:center;justify-content:center;gap:8px;min-h
 /* 로그인 */
 main.login{background:url(./assets/login-bg.webp) 50% 100%/cover no-repeat}
 .auth{padding:44px 6px 24px}
-.auth .emblem{display:block;width:104px;height:104px;margin:0 auto 22px}
-.auth .word{width:200px;margin:0 auto}
-.auth h1{font-size:1.3125rem;font-weight:300;letter-spacing:-.03em;text-align:center;margin-top:28px}
+.auth .icon{display:block;width:92px;height:92px;margin:0 auto 16px}
+.auth .name{display:block;width:216px;margin:0 auto}
+.auth h1{font-size:1.1875rem;font-weight:300;letter-spacing:-.03em;text-align:center;margin-top:18px}
 .auth .lead{color:var(--sub);text-align:center;font-size:.9375rem;margin-top:4px}
 .auth .btn{margin-top:26px}
 .err{color:var(--love);font-size:.9375rem;margin-top:14px}
