@@ -22,19 +22,33 @@ export function isThisWeek(date) {
   return days >= 0 && days < 7;
 }
 
+export const clock = (iso) => new Date(iso).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+export const dayName = (iso) => new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
+
 const MESSAGES = {
-  invalid_credentials: '이메일 또는 비밀번호가 맞지 않아요.',
-  user_already_exists: '이미 가입한 이메일이에요. 로그인해주세요.',
+  bad_login: '이메일 또는 비밀번호가 맞지 않아요.',
+  bad_password: '지금 비밀번호가 맞지 않아요.',
+  bad_email: '이메일 주소를 확인해주세요.',
   email_exists: '이미 가입한 이메일이에요. 로그인해주세요.',
-  weak_password: '비밀번호를 더 길게 만들어주세요.',
-  email_address_invalid: '이메일 주소를 확인해주세요.',
-  validation_failed: '입력한 내용을 확인해주세요.',
-  email_not_confirmed: '받은 메일에서 이메일 확인을 먼저 해주세요.',
-  over_request_rate_limit: '잠시 후 다시 시도해주세요.',
-  over_email_send_rate_limit: '잠시 후 다시 시도해주세요.',
-  23505: '이미 같은 날짜의 게시판이 있어요.',
-  23503: '묵상 글이 있는 게시판은 삭제할 수 없어요.',
-  signup_disabled: '지금은 새로 가입할 수 없어요.',
+  weak_password: '비밀번호를 8자 이상으로 만들어주세요.',
+  farm_required: '공동체와 목장을 골라주세요.',
+  too_many: '여러 번 시도했어요. 15분 뒤에 다시 해주세요.',
+  invalid: '입력한 내용을 확인해주세요.',
+  duplicate: '같은 이름이나 날짜가 이미 있어요.',
+  in_use: '연결된 글이나 교인이 있어 삭제할 수 없어요.',
+  has_members: '소속된 교인이 있어요. 다른 목장으로 옮긴 뒤 삭제해주세요.',
+  has_org: '이미 편성이 들어 있어요.',
+  gone: '삭제되었거나 볼 수 없어요.',
+  forbidden: '권한이 없어요.',
+  not_member: '모임에 들어온 사람만 할 수 있어요.',
+  poor: '달란트가 모자라요.',
+  no_item: '보관함에 없는 물건이에요.',
+  too_many_cards: '한 글에 6개까지 붙일 수 있어요.',
+  bad_photo: '이 사진은 올릴 수 없어요.',
+  photo_gone: '사진을 다시 골라주세요.',
+  signed_out: '다시 로그인해주세요.',
+  no_db: '아직 데이터베이스가 준비되지 않았어요.',
+  db_limit: '이번 달 무료 사용량을 모두 썼어요. 관리자에게 알려주세요.',
 };
 
 export const errorText = (e) => MESSAGES[e?.code] ?? '연결이 원활하지 않아요. 잠시 후 다시 시도해주세요.';

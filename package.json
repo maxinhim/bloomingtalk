@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "npm run migrate && vite build",
+    "migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.121.0",
+    "@vercel/functions": "^4.0.7",
+    "pg": "^8.23.1",
     "pretendard": "^1.3.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -17,5 +19,8 @@
   "devDependencies": {
     "@vitejs/plugin-react": "^6.4.0",
     "vite": "^8.4.5"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }

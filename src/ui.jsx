@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useRef } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import logo from './assets/logo.png';
 import { back } from './lib/router.js';
 import { SHARE_STATUS } from './lib/kinds.js';
@@ -21,6 +22,8 @@ const PATHS = {
   back: <path d="m15 4-8 8 8 8" />,
   plus: <path d="M12 5v14M5 12h14" />,
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />,
+  people: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.8a3.5 3.5 0 0 1 0 6.4M17.5 14.4c2.4.7 4 2.7 4 5.6" /></>,
+  deco: <><path d="M20 12.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7zM20 12.5h-5a2 2 0 0 0-2 2V20" /><path d="M8.5 10h.01M14.5 10h.01M9 13.2c.6.7 1.4 1 2.3 1" /></>,
   send: <path d="M12 20V5M5.5 11.5 12 5l6.5 6.5" />,
   camera: <><path d="M3 8h4l2-3h6l2 3h4v12H3z" /><circle cx="12" cy="13.5" r="3.5" /></>,
 };
@@ -45,6 +48,8 @@ export const Segments = ({ options, value, onChange }) => (
   </div>
 );
 
+export const Aff = ({ children }) => (children ? <small className="aff">{children}</small> : null);
+
 export const ShareBadge = ({ status }) => (
   <span className={`st ${{ open: '', reserved: 'b', done: 'c' }[status]}`}>{SHARE_STATUS[status]}</span>
 );
@@ -59,7 +64,7 @@ export const BackHeader = ({ title, fallback, children }) => (
   </header>
 );
 
-const EMPTY_ART = { morning: emptyMorning, thanks: emptyThanks, share: emptyShare };
+const EMPTY_ART = { morning: emptyMorning, thanks: emptyThanks, share: emptyShare, comm: emptyThanks };
 
 export const Empty = ({ art, children }) => (
   <div className="empty">
@@ -74,11 +79,13 @@ export const Failed = ({ onRetry }) => (
 
 export function Sheet({ label, onClose, children }) {
   const box = useRef(null);
+  const { say } = useApp();
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
+    say(''); // 앞서 뜬 안내가 단추를 가리지 않게 한다
     const opener = document.activeElement;
-    const buttons = () => [...box.current.querySelectorAll('button')];
+    const buttons = () => [...box.current.querySelectorAll('input, select, textarea, button:not(:disabled)')];
     buttons()[0]?.focus();
     const onKey = (e) => {
       if (e.key === 'Escape') close.current();
@@ -93,9 +100,51 @@ export function Sheet({ label, onClose, children }) {
       if (opener?.isConnected) opener.focus();
     };
   }, []);
-  return (
-    <div id="sheet" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.target === e.currentTarget && onClose()}>
+  // 카드나 버튼 묶음 안에서 열어도 화면 전체를 덮도록 맨 바깥에 그린다
+  return createPortal((
+    <div id="sheet" role="dialog" aria-modal="true" aria-label={label} onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) onClose(); }}>
       <div ref={box}>{children}</div>
     </div>
+  ), document.getElementById('app'));
+}
+
+// 공동체를 고르면 그 공동체의 목장만 나온다
+export function FarmPicker({ org, value, onChange }) {
+  const { community, farm } = value;
+  const farms = org.find((c) => c.id === community)?.farms ?? [];
+  const number = (e) => (e.target.value ? Number(e.target.value) : null);
+  return (
+    <>
+      <label htmlFor="community">공동체</label>
+      <select className="f" id="community" value={community ?? ''} onChange={(e) => onChange({ community: number(e), farm: null })}>
+        <option value="">공동체를 골라주세요</option>
+        {org.map((c) => <option key={c.id} value={c.id}>{c.name} 공동체</option>)}
+      </select>
+      <label htmlFor="farm">목장</label>
+      <select className="f" id="farm" value={farm ?? ''} disabled={!community} onChange={(e) => onChange({ community, farm: number(e) })}>
+        <option value="">{community ? '목장을 골라주세요' : '공동체를 먼저 골라주세요'}</option>
+        {farms.map((f) => <option key={f.id} value={f.id}>{farmName(f)}</option>)}
+      </select>
+    </>
   );
+}
+export const farmName = (f) => f.name + (f.leader ? ` (${f.leader})` : '');
+
+// 불러오기, 실패, 다시 시도를 한곳에서 다룬다
+export function useLoad(fetch, deps = []) {
+  const [data, setData] = useState(undefined);
+  const [failed, setFailed] = useState(false);
+  const latest = useRef(0);
+  const load = async () => {
+    const turn = ++latest.current;
+    setFailed(false);
+    try {
+      const next = await fetch();
+      if (turn === latest.current) setData(next);
+    } catch {
+      if (turn === latest.current) setFailed(true);
+    }
+  };
+  useEffect(() => { load(); return () => { latest.current += 1; }; }, deps);
+  return { data, setData, load, failed: failed && data === undefined };
 }

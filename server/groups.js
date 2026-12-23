@@ -1,0 +1,194 @@
+import { db, tx } from './db.js';
+import { need } from './fail.js';
+import { purgePhotos } from './photo.js';
+import { AFF, dropPosts } from './posts.js';
+import { setFarm, startReading } from './auth.js';
+
+const text = (v) => (typeof v === 'string' ? v.trim() : '');
+const id = (v) => { const n = Number(v); need(Number.isSafeInteger(n) && n > 0); return n; };
+
+// 공동체와 목장 -------------------------------------------------------------
+
+export async function org() {
+  const rows = await db.rows("select id, type, parent_id, name, leader from groups where type <> 'club' order by id");
+  return rows.filter((g) => g.type === 'community').map(({ id: cid, name }) => ({
+    id: cid, name, farms: rows.filter((f) => f.parent_id === cid).map((f) => ({ id: f.id, name: f.name, leader: f.leader })),
+  }));
+}
+
+export async function saveOrg(a) {
+  const name = text(a.name);
+  const leader = a.community ? text(a.leader) : '';
+  if (a.id) {
+    need(await db.run("update groups set name = $2, leader = $3 where id = $1 and type <> 'club'", [id(a.id), name, leader]), 'gone', 404);
+    return { id: a.id };
+  }
+  if (!a.community) return db.one("insert into groups (type, name) values ('community', $1) returning id", [name]);
+  const parent = await db.one("select id from groups where id = $1 and type = 'community'", [id(a.community)]);
+  need(parent, 'gone', 404);
+  return db.one("insert into groups (type, parent_id, name, leader) values ('farm', $1, $2, $3) returning id", [parent.id, name, leader]);
+}
+
+const dropGroup = async (q, gid) => {
+  const gone = await dropPosts(q, 'p.group_id in (select id from groups where id = $1 or parent_id = $1)', [gid]);
+  await q.run('delete from groups where id = $1', [gid]);
+  return gone;
+};
+
+export async function deleteOrg(a) {
+  const gone = await tx(async (q) => {
+    const gid = id(a.id);
+    need(await q.one("select 1 from groups where id = $1 and type <> 'club' for update", [gid]), 'gone', 404);
+    need(!await q.one('select 1 from users where farm_id in (select id from groups where id = $1 or parent_id = $1) limit 1', [gid]), 'has_members', 409);
+    return dropGroup(q, gid);
+  });
+  await purgePhotos(gone);
+}
+
+// 비어 있을 때 편성과 설교를 파일로 한 번에 넣는다
+export const importData = (a) => tx(async (q) => {
+  need(Array.isArray(a.org) && a.org.length && a.org.length <= 100);
+  await q.run("select pg_advisory_xact_lock(hashtext('import'))");
+  need(!await q.one("select 1 from groups where type = 'community' limit 1"), 'has_org', 409);
+  for (const c of a.org) {
+    need(Array.isArray(c.farms) && c.farms.length <= 100);
+    const { id: cid } = await q.one("insert into groups (type, name) values ('community', $1) returning id", [text(c.name)]);
+    for (const f of c.farms) await q.run("insert into groups (type, parent_id, name, leader) values ('farm', $1, $2, $3)", [cid, text(f.name), text(f.leader)]);
+  }
+  for (const s of Array.isArray(a.sermons) ? a.sermons.slice(0, 100) : []) {
+    await q.run(`insert into sermons (preached_on, title, subtitle, passage, scripture, summary) values ($1, $2, $3, $4, $5, $6)
+      on conflict (preached_on) do nothing`, [text(s.preached_on), ...['title', 'subtitle', 'passage', 'scripture', 'summary'].map((k) => text(s[k]))]);
+  }
+});
+
+// 모임 -------------------------------------------------------------------
+
+export const groups = (_a, me) => db.rows(`
+  select g.id, g.type, g.parent_id, g.leader, g.description, o.name as owner, g.owner_id = $1 as mine,
+    case when g.type = 'farm' then pc.name || ' ' || g.name when g.type = 'community' then g.name || ' 공동체' else g.name end as name,
+    g.name as short, g.id = any($2::bigint[]) as joined,
+    exists (select 1 from members m where m.group_id = g.id and m.user_id = $1 and m.status = 'wait') as waiting,
+    coalesce(n.n, 0) as people, l.body as last_body, l.author as last_author, coalesce(l.mine, false) as last_mine,
+    case when g.id = any($2::bigint[]) then (select count(*) from messages m where m.group_id = g.id and m.author_id <> $1
+      and m.id > coalesce((select last_id from reads r where r.group_id = g.id and r.user_id = $1), 0)) else 0 end as unread,
+    case when g.owner_id = $1 then (select count(*) from members m where m.group_id = g.id and m.status = 'wait') else 0 end as requests
+  from groups g
+  left join groups pc on pc.id = g.parent_id
+  left join users o on o.id = g.owner_id
+  left join (
+    select farm_id as gid, count(*) as n from users where status = 'approved' and farm_id is not null group by farm_id
+    union all select f.parent_id, count(*) from users u join groups f on f.id = u.farm_id where u.status = 'approved' group by f.parent_id
+    union all select m.group_id, count(*) from members m join users u on u.id = m.user_id where m.status = 'in' and u.status = 'approved' group by m.group_id
+  ) n on n.gid = g.id
+  left join lateral (
+    select m.body, u.name as author, m.author_id = $1 as mine from messages m join users u on u.id = m.author_id
+    where m.group_id = g.id and g.id = any($2::bigint[]) order by m.id desc limit 1
+  ) l on true
+  order by case g.type when 'farm' then 0 when 'community' then 1 else 2 end, case when g.type = 'club' then -g.id else g.id end`, [me.id, me.groups]);
+
+const mustJoin = (gid, me) => need(me.groups.includes(gid), 'not_member', 403);
+const mustLead = async (q, gid, me) => need(await q.one('select 1 from groups where id = $1 and owner_id = $2 for update', [gid, me.id]), 'forbidden', 403);
+
+export async function people(a, me) {
+  const gid = id(a.id);
+  mustJoin(gid, me);
+  return db.rows(`select u.id, u.name, c.name || '-' || f.name as aff, u.id = $2 as me, coalesce(m.status = 'wait', false) as waiting,
+      case when g.type = 'club' then u.id = g.owner_id when g.type = 'farm' then g.leader <> '' and u.name = g.leader else false end as leads
+    from groups g join users u on u.status = 'approved' ${AFF}
+    left join members m on m.group_id = g.id and m.user_id = u.id
+    where g.id = $1 and (m.status = 'in' or (g.type <> 'club' and g.id in (f.id, c.id)) or (m.status = 'wait' and g.owner_id = $2))
+    order by leads desc, u.name`, [gid, me.id]);
+}
+
+// 선물할 수 있는, 나와 같은 모임의 사람들
+export const circle = (_a, me) => db.rows(`select u.id, u.name, c.name || '-' || f.name as aff from users u ${AFF}
+  where u.status = 'approved' and u.id <> $1 and (c.id = $2 or exists (
+    select 1 from members m where m.user_id = u.id and m.status = 'in' and m.group_id = any($3::bigint[])))
+  order by u.name`, [me.id, me.community_id, me.clubs]);
+
+export const saveClub = (a, me) => tx(async (q) => {
+  const name = text(a.name);
+  const description = text(a.description);
+  if (a.id) {
+    await mustLead(q, id(a.id), me);
+    await q.run('update groups set name = $2, description = $3 where id = $1', [id(a.id), name, description]);
+    return { id: id(a.id) };
+  }
+  const g = await q.one("insert into groups (type, name, description, owner_id) values ('club', $1, $2, $3) returning id", [name, description, me.id]);
+  await q.run("insert into members values ($1, $2, 'in')", [g.id, me.id]);
+  return g;
+});
+
+export async function deleteClub(a, me) {
+  const gone = await tx(async (q) => {
+    const gid = id(a.id);
+    // 관리자도 문제가 있는 모임을 지울 수 있다
+    if (me.is_admin) need(await q.one("select 1 from groups where id = $1 and type = 'club' for update", [gid]), 'gone', 404);
+    else await mustLead(q, gid, me);
+    return dropGroup(q, gid);
+  });
+  await purgePhotos(gone);
+}
+
+export const applyClub = (a, me) => tx(async (q) => {
+  const g = await q.one("select id, owner_id from groups where id = $1 and type = 'club'", [id(a.id)]);
+  need(g, 'gone', 404);
+  if (!await q.run('insert into members (group_id, user_id) values ($1, $2) on conflict do nothing', [g.id, me.id])) return;
+  await q.run(`insert into notifications (user_id, actor_id, group_id, kind) select $1, $2, $3, 'apply'
+    where not exists (select 1 from notifications where group_id = $3 and actor_id = $2 and kind = 'apply' and not is_read)`, [g.owner_id, me.id, g.id]);
+});
+
+// 신청 취소와 모임 나가기. 리더는 나갈 수 없고 모임을 삭제한다
+export async function leaveClub(a, me) {
+  await db.run('delete from members m using groups g where g.id = m.group_id and g.owner_id <> $2 and m.group_id = $1 and m.user_id = $2', [id(a.id), me.id]);
+}
+
+export const answerClub = (a, me) => tx(async (q) => {
+  const gid = id(a.id);
+  await mustLead(q, gid, me);
+  if (!a.accept) return void await q.run("delete from members where group_id = $1 and user_id = $2 and status = 'wait'", [gid, a.user]);
+  need(await q.run("update members set status = 'in' where group_id = $1 and user_id = $2 and status = 'wait'", [gid, a.user]), 'gone', 404);
+  await startReading(q, a.user, [gid]);
+  await q.run("insert into notifications (user_id, actor_id, group_id, kind) values ($1, $2, $3, 'accept')", [a.user, me.id, gid]);
+});
+
+// 단체 채팅 ----------------------------------------------------------------
+
+const CHAT = `select m.id, m.body, m.created_at, m.author_id = $2 as mine, m.author_id, u.name as author
+  from messages m join users u on u.id = m.author_id where m.group_id = $1`;
+
+// after 뒤에 온 대화. 없으면 최근 100개, before가 있으면 그 앞의 100개
+export async function chat({ id: gid, after, before }, me) {
+  gid = id(gid);
+  mustJoin(gid, me);
+  const rows = after
+    ? await db.rows(`${CHAT} and m.id > $3 order by m.id limit 200`, [gid, me.id, id(after)])
+    : (await db.rows(`${CHAT} and m.id < $3 order by m.id desc limit 100`, [gid, me.id, before ? id(before) : Number.MAX_SAFE_INTEGER])).reverse();
+  if (rows.length && !before) {
+    await db.run(`insert into reads values ($1, $2, $3) on conflict (group_id, user_id)
+      do update set last_id = excluded.last_id where reads.last_id < excluded.last_id`, [gid, me.id, rows.at(-1).id]);
+  }
+  return rows;
+}
+
+export async function say(a, me) {
+  mustJoin(id(a.id), me);
+  await db.run('insert into messages (group_id, author_id, body) values ($1, $2, $3)', [id(a.id), me.id, text(a.body)]);
+}
+
+// 교인 -------------------------------------------------------------------
+
+export const members = () => db.rows(`select u.id, u.name, u.status, u.is_admin, u.farm_id, u.created_at, c.name || '-' || f.name as aff
+  from users u ${AFF} order by u.created_at desc`);
+
+export async function setMemberStatus(a) {
+  need(['approved', 'blocked'].includes(a.status));
+  need(await db.run('update users set status = $2 where id = $1 and not is_admin', [a.id, a.status]), 'gone', 404);
+}
+
+export const moveMember = (a) => tx((q) => setFarm(q, a.id, a.farm));
+
+export const saveMe = (a, me) => tx(async (q) => {
+  await q.run('update users set name = $2 where id = $1', [me.id, text(a.name)]);
+  if (a.farm) await setFarm(q, me.id, a.farm);
+});

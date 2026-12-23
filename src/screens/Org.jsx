@@ -1,0 +1,148 @@
+import { useState } from 'react';
+import * as api from '../lib/api.js';
+import { errorText } from '../lib/format.js';
+import { Avatar, BackHeader, Empty, Failed, FarmPicker, Icon, Segments, Sheet, useApp, useLoad } from '../ui.jsx';
+import { Fold } from './Groups.jsx';
+
+// 관리자용: 공동체와 목장 편성, 교인 소속
+export default function Org() {
+  const { me, say, loadMe } = useApp();
+  const [tab, setTab] = useState('org');
+  const [open, setOpen] = useState(null);
+  const [sheet, setSheet] = useState(null);
+  const { data, failed, load } = useLoad(() => (me.is_admin ? Promise.all([api.listOrg(), api.listMembers()]) : null));
+  const [org, members] = data ?? [];
+  const close = () => setSheet(null);
+
+  async function run(action, done) {
+    try {
+      await action();
+      close();
+      await Promise.all([load(), loadMe()]);
+      say(done);
+    } catch (e) {
+      say(errorText(e));
+    }
+  }
+
+  async function importFile(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    let content;
+    try {
+      content = JSON.parse(await file.text());
+    } catch {
+      return say('초기 자료 파일이 아니에요');
+    }
+    run(() => api.importData(content), '초기 자료를 넣었어요');
+  }
+
+  const remove = ({ item, community }) => {
+    const ids = community ? [item.id] : item.farms.map((f) => f.id);
+    const count = members.filter((m) => ids.includes(m.farm_id)).length;
+    setSheet({ type: 'remove', item, count, name: community ? `${community.name} ${item.name}` : `${item.name} 공동체` });
+  };
+
+  if (!me.is_admin) return <><BackHeader title="공동체·목장 관리" fallback="me" /><main><Empty>관리자만 볼 수 있어요.</Empty></main></>;
+  return (
+    <>
+      <BackHeader title="공동체·목장 관리" fallback="me">
+        {tab === 'org' && org && <button className="done" onClick={() => setSheet({ type: 'edit' })}>추가</button>}
+      </BackHeader>
+      <main>
+        <Segments options={[['org', '공동체·목장'], ['people', '교인 소속']]} value={tab} onChange={setTab} />
+        <p className="note" style={{ padding: '10px 0 12px' }}>관리자에게만 보이는 화면이에요</p>
+        {failed && <Failed onRetry={load} />}
+        {tab === 'org' && org?.length === 0 && (
+          <><Empty>아직 편성이 없어요.<br />받은 초기 자료 파일로 한 번에 넣을 수 있어요.</Empty>
+            <label className="btn upload">초기 자료 불러오기<input type="file" accept=".json,application/json" onChange={importFile} /></label></>
+        )}
+        {tab === 'org' && org?.map((c) => (
+          <Fold key={c.id} title={`${c.name} 공동체`} note={`목장 ${c.farms.length}개`} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)}>
+            {c.farms.map((f) => (
+              <button key={f.id} className="group" onClick={() => setSheet({ type: 'edit', item: f, community: c })}>
+                <div><b>{f.name}</b><span className="t">{f.leader ? `목자 ${f.leader}` : '목자 없음'}</span></div><span className="t" style={{ flex: 'none' }}>수정</span>
+              </button>
+            ))}
+            <div className="two">
+              <button className="btn g" onClick={() => setSheet({ type: 'edit', community: c })}><Icon name="plus" size={18} />목장 추가</button>
+              <button className="btn g" onClick={() => setSheet({ type: 'edit', item: c })}>공동체 수정</button>
+            </div>
+          </Fold>
+        ))}
+        {tab === 'people' && members?.map((m) => (
+          <div className="member" key={m.id}>
+            <Avatar name={m.name} /><div><b>{m.name}</b><span className="t">{m.aff ?? '소속 없음'}</span></div>
+            <button className="btn g" onClick={() => setSheet({ type: 'move', member: m })}>소속 수정</button>
+          </div>
+        ))}
+      </main>
+      {sheet?.type === 'edit' && (
+        <EditSheet {...sheet} onClose={close} onRemove={() => remove(sheet)}
+          onSave={(fields) => run(() => api.saveOrg({ id: sheet.item?.id, community: sheet.community?.id, ...fields }), '저장했어요')} />
+      )}
+      {sheet?.type === 'move' && (
+        <MoveSheet org={org} member={sheet.member} onClose={close} onSave={(farm) => run(() => api.moveMember(sheet.member.id, farm), '소속을 바꿨어요')} />
+      )}
+      {sheet?.type === 'remove' && (sheet.count ? (
+        <Sheet key="blocked" label="삭제할 수 없음" onClose={close}>
+          <p>소속된 교인이 {sheet.count}명 있어요<span className="t">교인들이 다른 목장으로 옮긴 뒤에 삭제할 수 있어요</span></p>
+          <button className="btn g" onClick={close}>닫기</button>
+        </Sheet>
+      ) : (
+        <Sheet key="remove" label="삭제 확인" onClose={close}>
+          <p>{sheet.name} 삭제할까요?<span className="t">이 모임의 글과 대화도 모두 사라져요</span></p>
+          <button className="btn g" onClick={close}>취소</button>
+          <button className="btn" onClick={() => run(() => api.deleteOrg(sheet.item.id), '삭제했어요')}>삭제</button>
+        </Sheet>
+      ))}
+    </>
+  );
+}
+
+function EditSheet({ item, community, onSave, onRemove, onClose }) {
+  const { say } = useApp();
+  const [name, setName] = useState(item?.name ?? '');
+  const [leader, setLeader] = useState(item?.leader ?? '');
+  const save = (e) => {
+    e.preventDefault();
+    if (!name.trim()) return say('이름을 적어주세요');
+    onSave({ name, leader });
+  };
+  const kind = community ? '목장' : '공동체';
+  return (
+    <Sheet label={`${kind} ${item ? '수정' : '추가'}`} onClose={onClose}>
+      <form onSubmit={save}>
+        <p style={{ padding: 0 }}>{community && `${community.name} 공동체 · `}{kind} {item ? '수정' : '추가'}</p>
+        <label htmlFor="org-name">이름</label>
+        <input className="f" id="org-name" maxLength={20} placeholder={community ? '예: 1목장' : '예: 남성A'} value={name} onChange={(e) => setName(e.target.value)} />
+        {community && <><label htmlFor="org-leader">목자</label>
+          <input className="f" id="org-leader" maxLength={20} placeholder="목자 이름" value={leader} onChange={(e) => setLeader(e.target.value)} /></>}
+        <button className="btn" style={{ marginTop: 20 }}>저장</button>
+      </form>
+      {item && <button className="btn g on" onClick={onRemove}>삭제하기</button>}
+      <button className="btn g" onClick={onClose}>닫기</button>
+    </Sheet>
+  );
+}
+
+function MoveSheet({ org, member, onSave, onClose }) {
+  const { say } = useApp();
+  const [place, setPlace] = useState({ community: org.find((c) => c.farms.some((f) => f.id === member.farm_id))?.id ?? null, farm: member.farm_id });
+  const save = (e) => {
+    e.preventDefault();
+    if (!place.farm) return say('공동체와 목장을 골라주세요');
+    onSave(place.farm);
+  };
+  return (
+    <Sheet label="소속 수정" onClose={onClose}>
+      <form onSubmit={save}>
+        <p style={{ padding: 0 }}>{member.name}님의 소속</p>
+        <FarmPicker org={org} value={place} onChange={setPlace} />
+        <button className="btn" style={{ marginTop: 20 }}>저장</button>
+      </form>
+      <button className="btn g" onClick={onClose}>닫기</button>
+    </Sheet>
+  );
+}

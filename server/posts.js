@@ -1,0 +1,192 @@
+import { db, tx } from './db.js';
+import { need } from './fail.js';
+import { purgePhotos } from './photo.js';
+import { dress, earn, refund } from './wallet.js';
+
+const KINDS = ['morning', 'thanks', 'share', 'comm'];
+const text = (v) => (typeof v === 'string' ? v.trim() : '');
+const id = (v) => { const n = Number(v); need(Number.isSafeInteger(n) && n > 0); return n; };
+
+// 지금 볼 수 있는 글: 나만 보기 글은 본인만, 모임 글은 그 모임 사람만. $1은 나, $2는 내 모임들
+export const VISIBLE = '(not p.is_private or p.author_id = $1) and (p.group_id is null or p.group_id = any($2::bigint[]))';
+// '공동체-목장' 글자를 만드는 연결. u가 글쓴이다
+export const AFF = 'left join groups f on f.id = u.farm_id left join groups c on c.id = f.parent_id';
+
+const SELECT = `select p.id, p.kind, p.title, p.ref, p.body, p.items, p.place, p.photo_id, p.sticker, p.cards, p.is_private, p.share_status,
+    p.sermon_id, p.group_id, p.created_at, p.author_id = $1 as mine, u.name as author, c.name || '-' || f.name as aff,
+    s.preached_on, g.name as group_name,
+    (select count(*) from likes l where l.post_id = p.id) as like_count,
+    exists (select 1 from likes l where l.post_id = p.id and l.user_id = $1) as liked,
+    (select count(*) from comments m where m.post_id = p.id) as comment_count
+  from posts p join users u on u.id = p.author_id ${AFF}
+  left join sermons s on s.id = p.sermon_id left join groups g on g.id = p.group_id
+  where ${VISIBLE}`;
+
+const FILTERS = {
+  all: () => 'true',
+  mine: () => 'p.author_id = $1',
+  open: () => "p.share_status = 'open'",
+  // 내 모임: 나와 같은 공동체이거나 같은 기타모임에 있는 사람들
+  circle: (add, me) => `(p.author_id = $1
+    or u.farm_id in (select id from groups where parent_id = ${add(me.community_id)}::bigint)
+    or exists (select 1 from members m where m.user_id = p.author_id and m.status = 'in' and m.group_id = any(${add(me.clubs)}::bigint[])))`,
+};
+
+export async function posts({ kind, filter = 'all', sermon, group, count = 20 }, me) {
+  need(KINDS.includes(kind) && Object.hasOwn(FILTERS, filter));
+  const params = [me.id, me.groups];
+  const add = (v) => `$${params.push(v)}`;
+  const where = [`p.kind = ${add(kind)}`, FILTERS[filter](add, me)];
+  if (sermon) where.push(`p.sermon_id = ${add(id(sermon))}`);
+  if (group) where.push(`p.group_id = ${add(id(group))}`);
+  const n = Math.min(500, id(count));
+  const rows = await db.rows(`${SELECT} and ${where.join(' and ')} order by p.created_at desc, p.id desc limit ${n + 1}`, params);
+  return { posts: rows.slice(0, n), more: rows.length > n };
+}
+
+export const post = (a, me) => db.one(`${SELECT} and p.id = $3`, [me.id, me.groups, id(a.id)]);
+
+const mustSee = async (q, postId, me) => {
+  const p = await q.one(`select p.id, p.author_id from posts p where ${VISIBLE} and p.id = $3`, [me.id, me.groups, id(postId)]);
+  need(p, 'gone', 404);
+  return p;
+};
+const mustOwn = async (q, postId, me) => {
+  const p = await q.one('select * from posts where id = $1 and author_id = $2 for update', [id(postId), me.id]);
+  need(p && (!p.group_id || me.groups.includes(p.group_id)), 'gone', 404);
+  return p;
+};
+
+export async function savePost(a, me) {
+  const { result, gone } = await tx(async (q) => {
+    const old = a.id ? await mustOwn(q, a.id, me) : null;
+    const kind = old?.kind ?? a.kind;
+    need(KINDS.includes(kind));
+    const f = {
+      title: text(a.title), ref: text(a.ref), body: text(a.body), place: text(a.place),
+      items: (Array.isArray(a.items) ? a.items : []).map(text).filter(Boolean),
+      photo_id: a.photo_id || null,
+      is_private: ['morning', 'thanks'].includes(kind) && a.is_private === true,
+    };
+    need(kind !== 'comm' || f.body || f.photo_id);
+    if (f.photo_id && f.photo_id !== old?.photo_id) {
+      need(await q.one('select 1 from photos where id = $1 and owner_id = $2', [f.photo_id, me.id]), 'photo_gone');
+    }
+    Object.assign(f, await dress(q, me.id, old, a));
+    let earned = 0;
+    let postId = old?.id;
+    const keys = Object.keys(f);
+    if (old) {
+      await q.run(`update posts set ${keys.map((k, i) => `${k} = $${i + 2}`).join(', ')} where id = $1`, [old.id, ...Object.values(f)]);
+    } else {
+      f.kind = kind;
+      f.author_id = me.id;
+      if (kind === 'morning') f.sermon_id = id(a.sermon);
+      if (kind === 'comm') {
+        f.group_id = id(a.group);
+        need(me.groups.includes(f.group_id), 'not_member', 403);
+      }
+      const names = Object.keys(f);
+      postId = (await q.one(`insert into posts (${names.join(', ')}) values (${names.map((_, i) => `$${i + 1}`).join(', ')}) returning id`, Object.values(f))).id;
+      earned = await earn(q, me.id, kind);
+    }
+    let gone = [];
+    if (old?.photo_id && old.photo_id !== f.photo_id) {
+      await q.run('delete from photos where id = $1', [old.photo_id]);
+      gone = [old.photo_id];
+    } else if (old?.photo_id && f.is_private && !old.is_private) gone = [old.photo_id];
+    return { result: { id: postId, earned }, gone };
+  });
+  await purgePhotos(gone);
+  return result;
+}
+
+// where에 맞는 글을 사진까지 지우고, 붙어 있던 것은 글쓴이에게 돌려준다
+export async function dropPosts(q, where, params) {
+  await refund(q, where, params);
+  const rows = await q.rows(`delete from posts p where ${where} returning photo_id`, params);
+  const ids = rows.map((r) => r.photo_id).filter(Boolean);
+  if (ids.length) await q.run('delete from photos where id = any($1::uuid[])', [ids]);
+  return ids;
+}
+
+export async function deletePost(a, me) {
+  const gone = await tx(async (q) => {
+    const p = await mustSee(q, a.id, me);
+    need(p.author_id === me.id || me.is_admin, 'forbidden', 403);
+    return dropPosts(q, 'p.id = $1', [p.id]);
+  });
+  await purgePhotos(gone);
+}
+
+export async function setShareStatus(a, me) {
+  need(['open', 'reserved', 'done'].includes(a.status));
+  need(await db.run("update posts set share_status = $3 where id = $1 and author_id = $2 and kind = 'share'", [id(a.id), me.id, a.status]), 'gone', 404);
+}
+
+// 이미 올린 글에 스티커나 카드를 붙이거나 스티커를 뗀다
+export const decorate = (a, me) => tx(async (q) => {
+  const p = await mustOwn(q, a.id, me);
+  const next = { sticker: a.sticker === undefined ? p.sticker : a.sticker, cards: a.card ? [...p.cards, a.card] : p.cards };
+  need(next.cards.length <= 6, 'too_many_cards');
+  const got = await dress(q, me.id, p, next);
+  need(!a.sticker || got.sticker === a.sticker, 'no_item');
+  need(got.cards.length === next.cards.length, 'no_item');
+  await q.run('update posts set sticker = $2, cards = $3 where id = $1', [p.id, got.sticker, got.cards]);
+});
+
+export const setLike = (a, me) => tx(async (q) => {
+  const p = await mustSee(q, a.id, me);
+  if (!a.on) return void await q.run('delete from likes where post_id = $1 and user_id = $2', [p.id, me.id]);
+  const added = await q.run('insert into likes values ($1, $2) on conflict do nothing', [p.id, me.id]);
+  if (!added || p.author_id === me.id) return;
+  await q.run(`insert into notifications (user_id, actor_id, post_id, kind) select $1, $2, $3, 'like'
+    where not exists (select 1 from notifications where post_id = $3 and actor_id = $2 and kind = 'like')`, [p.author_id, me.id, p.id]);
+});
+
+// 댓글 -------------------------------------------------------------------
+
+export async function comments(a, me) {
+  return db.rows(`select m.id, m.body, m.created_at, m.author_id = $1 as mine, u.name as author, c.name || '-' || f.name as aff
+    from comments m join posts p on p.id = m.post_id join users u on u.id = m.author_id ${AFF}
+    where ${VISIBLE} and p.id = $3 order by m.id`, [me.id, me.groups, id(a.id)]);
+}
+
+export const addComment = (a, me) => tx(async (q) => {
+  const p = await mustSee(q, a.id, me);
+  await q.run('insert into comments (post_id, author_id, body) values ($1, $2, $3)', [p.id, me.id, text(a.body)]);
+  // 글쓴이에게, 그리고 같은 글에 댓글을 단 사람들에게 알린다
+  await q.run(`insert into notifications (user_id, actor_id, post_id, kind)
+    select $2::uuid, $3::uuid, $1::bigint, 'comment' where $2::uuid <> $3::uuid
+    union all
+    select distinct author_id, $3::uuid, $1::bigint, 'reply' from comments where post_id = $1 and author_id not in ($2, $3)`, [p.id, p.author_id, me.id]);
+  return { earned: await earn(q, me.id, 'comment') };
+});
+
+export async function deleteComment(a, me) {
+  need(await db.run('delete from comments where id = $1 and (author_id = $2 or $3)', [id(a.id), me.id, me.is_admin]), 'gone', 404);
+}
+
+export async function countMine(_a, me) {
+  const rows = await db.rows('select kind, count(*) as n from posts where author_id = $1 and (group_id is null or group_id = any($2::bigint[])) group by kind', [me.id, me.groups]);
+  return Object.fromEntries(KINDS.map((k) => [k, rows.find((r) => r.kind === k)?.n ?? 0]));
+}
+
+// 설교와 주차별 게시판 ------------------------------------------------------
+
+export const boards = () => db.rows(`select id, preached_on, title, passage,
+  (select count(*) from posts p where p.sermon_id = s.id and not p.is_private) as count from sermons s order by preached_on desc`);
+export const sermon = (a) => db.one('select * from sermons where id = $1', [id(a.id)]);
+export const latestSermon = () => db.one('select * from sermons order by preached_on desc limit 1');
+
+const SERMON = ['preached_on', 'title', 'subtitle', 'passage', 'scripture', 'summary'];
+export function saveSermon(a) {
+  const values = SERMON.map((k) => text(a[k]));
+  need(/^\d{4}-\d\d-\d\d$/.test(values[0]));
+  return a.id
+    ? db.one(`update sermons set ${SERMON.map((k, i) => `${k} = $${i + 2}`).join(', ')} where id = $1 returning id`, [id(a.id), ...values])
+    : db.one(`insert into sermons (${SERMON.join(', ')}) values ($1, $2, $3, $4, $5, $6) returning id`, values);
+}
+export async function deleteSermon(a) {
+  need(await db.run('delete from sermons where id = $1', [id(a.id)]), 'gone', 404);
+}

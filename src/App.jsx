@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { supabase } from './lib/supabase.js';
 import * as api from './lib/api.js';
 import { go, useRoute } from './lib/router.js';
 import { KINDS } from './lib/kinds.js';
-import { AppContext, Empty, Failed, Icon } from './ui.jsx';
+import { errorText } from './lib/format.js';
+import { AppContext, Empty, Failed, Icon, useApp } from './ui.jsx';
 import WriteButton from './WriteButton.jsx';
 import Auth, { Waiting } from './screens/Auth.jsx';
 import Feed, { Board, clearFeeds } from './screens/Feed.jsx';
@@ -14,6 +14,10 @@ import Me from './screens/Me.jsx';
 import Members from './screens/Members.jsx';
 import Sermon from './screens/Sermon.jsx';
 import SermonForm from './screens/SermonForm.jsx';
+import { ClubForm, People, Room } from './screens/Groups.jsx';
+import Chat from './screens/Chat.jsx';
+import Shop, { Give, Talent } from './screens/Shop.jsx';
+import Org from './screens/Org.jsx';
 
 const FONT_SIZES = { normal: '16px', large: '18px', huge: '20.5px' };
 const loadFont = () => {
@@ -22,9 +26,10 @@ const loadFont = () => {
 };
 
 export default function App() {
-  const [userId, setUserId] = useState(undefined);
-  const [me, setMe] = useState(null);
-  const [failed, setFailed] = useState(false);
+  // undefined는 확인하는 중, null은 로그인하지 않은 상태
+  const [me, setMe] = useState(undefined);
+  const [badges, setBadges] = useState({ unread: 0, pending: 0, talent: 0 });
+  const [failed, setFailed] = useState(null);
   const [font, setFont] = useState(loadFont);
   const [toast, setToast] = useState('');
   const timer = useRef();
@@ -40,43 +45,37 @@ export default function App() {
     localStorage.setItem('font', font);
   }, [font]);
 
-  useEffect(() => {
-    if (!supabase) return undefined;
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setUserId(session?.user.id ?? null));
-    return () => data.subscription.unsubscribe();
-  }, []);
-
   const loadMe = useCallback(async () => {
     try {
-      const profile = await api.getProfile(userId);
-      setFailed(false);
-      // 계정이 삭제되었으면 이 기기의 로그인도 지운다
-      if (!profile) await supabase.auth.signOut({ scope: 'local' });
-      else setMe(profile);
-    } catch {
-      setFailed(true);
+      const next = await api.getMe();
+      setFailed(null);
+      setMe((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
+      return next;
+    } catch (e) {
+      setFailed(e);
+      return undefined;
     }
-  }, [userId]);
+  }, []);
+  const refreshBadges = useCallback(() => api.badges().then(setBadges, () => {}), []);
 
   useEffect(() => {
-    clearFeeds();
-    setMe(null);
-    setFailed(false);
-    if (!userId) return undefined;
+    api.onSignedOut(() => setMe(null));
     loadMe();
     const onShow = () => document.visibilityState === 'visible' && loadMe();
     document.addEventListener('visibilitychange', onShow);
     return () => document.removeEventListener('visibilitychange', onShow);
-  }, [userId, loadMe]);
+  }, [loadMe]);
 
-  const ctx = useMemo(() => ({ me, loadMe, say, font, setFont }), [me, loadMe, say, font]);
+  const id = me?.id;
+  useEffect(() => clearFeeds, [id]);
+
+  const ctx = useMemo(() => ({ me, loadMe, say, font, setFont, badges, refreshBadges }), [me, loadMe, say, font, badges, refreshBadges]);
 
   let screen;
-  if (!supabase) screen = <main><Empty>Supabase 연결 정보가 없습니다.<br />환경 변수를 설정해주세요.</Empty></main>;
-  else if (userId === null) screen = <Auth />;
-  else if (userId === undefined || !me || me.id !== userId) screen = <main>{failed && <Failed onRetry={loadMe} />}</main>;
+  if (me === undefined) screen = <main>{failed?.code ? <Empty>{errorText(failed)}<button className="link" onClick={loadMe}>다시 시도</button></Empty> : failed && <Failed onRetry={loadMe} />}</main>;
+  else if (me === null) screen = <Auth />;
   else if (me.status !== 'approved') screen = <Waiting />;
-  else screen = <Main />;
+  else screen = <Main key={me.id} />;
 
   return (
     <AppContext.Provider value={ctx}>
@@ -89,20 +88,24 @@ export default function App() {
 }
 
 function Main() {
+  const { me } = useApp();
   const route = useRoute();
   const [page, arg, board] = route.split('-');
+  const inMorning = page === 'board' || page === 'sermon';
   const lastTab = useRef('share');
   if (KINDS[page]) lastTab.current = page;
-  if (page === 'board' || page === 'sermon') lastTab.current = 'morning';
+  if (inMorning) lastTab.current = 'morning';
+  if (['room', 'chat', 'people', 'club'].includes(page)) lastTab.current = 'comm';
   const tab = lastTab.current;
 
   let screen;
   let nav = true;
+  let canWrite = true;
   if (page === 'post' && arg) {
     screen = <Post key={arg} id={arg} tab={tab} />;
     nav = false;
   } else if (page === 'write' && KINDS[arg]) {
-    screen = <Write key={route} kind={arg} sermonId={arg === 'morning' ? board : undefined} />;
+    screen = <Write key={route} kind={arg} sermonId={arg === 'morning' ? board : undefined} groupId={arg === 'comm' ? board : undefined} />;
     nav = false;
   } else if (page === 'edit' && arg) {
     screen = <Write key={route} id={arg} />;
@@ -110,21 +113,37 @@ function Main() {
   } else if (page === 'newboard' || (page === 'editboard' && arg)) {
     screen = <SermonForm key={route} id={arg} />;
     nav = false;
+  } else if (page === 'chat' && arg) {
+    screen = <Chat key={route} id={Number(arg)} />;
+    nav = false;
+  } else if (page === 'club' && arg) {
+    screen = <ClubForm key={route} id={arg === 'new' ? undefined : Number(arg)} />;
+    nav = false;
+  } else if (page === 'give' && arg) {
+    screen = <Give key={route} itemId={arg} to={route.split('-').slice(2).join('-')} />;
+    nav = false;
+  } else if (['people', 'shop', 'talent', 'org'].includes(page)) {
+    screen = { people: <People key={route} id={Number(arg)} />, shop: <Shop tab={tab} />, talent: <Talent />, org: <Org /> }[page];
+    canWrite = false;
+  } else if (page === 'me' || page === 'members') {
+    screen = page === 'me' ? <Me tab={tab} /> : <Members />;
+    canWrite = false;
+  } else if (page === 'room' && arg) {
+    screen = <Room key={route} id={Number(arg)} />;
+    canWrite = me.groups.includes(Number(arg));
   } else if (page === 'board' && arg) screen = <Board key={route} id={arg} />;
   else if (page === 'sermon' && arg) screen = <Sermon key={route} id={arg} />;
   else if (page === 'alerts') screen = <Alerts tab={tab} />;
-  else if (page === 'me') screen = <Me tab={tab} />;
-  else if (page === 'members') screen = <Members />;
   else screen = <Feed key={tab} kind={tab} />;
 
   return (
     <>
       {screen}
-      {nav && <WriteButton key={`write-button-${route}`} board={page === 'board' || page === 'sermon' ? arg : undefined} />}
+      {nav && canWrite && <WriteButton key={`write-button-${route}`} board={inMorning ? arg : undefined} group={page === 'room' ? arg : undefined} />}
       {nav && (
         <nav aria-label="주요 메뉴">
           {Object.entries(KINDS).map(([key, k]) => (
-            <button key={key} aria-current={key === (page === 'board' || page === 'sermon' ? 'morning' : page) ? 'page' : undefined}
+            <button key={key} aria-current={key === (inMorning ? 'morning' : page === 'room' ? 'comm' : page) ? 'page' : undefined}
               onClick={() => (key === page ? document.querySelector('main')?.scrollTo(0, 0) : go(key))}>
               <i><Icon name={k.icon} size={26} /></i>{k.name}
             </button>

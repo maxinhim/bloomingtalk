@@ -5,9 +5,11 @@ import { boardName, errorText } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
 import { BackHeader, Empty, Failed, Icon, Photo, Segments, useApp } from '../ui.jsx';
 import { forget } from './Feed.jsx';
+import { Cards, Sticker } from '../Items.jsx';
+import DecoSheet from './DecoSheet.jsx';
 import { hasSermonText, SermonPeek } from './SermonParts.jsx';
 
-const BLANK = { ref: '', body: '', items: ['', '', ''], title: '', place: '', is_private: false };
+const BLANK = { ref: '', body: '', items: ['', '', ''], title: '', place: '', is_private: false, sticker: null, cards: [], group: null };
 const draftKey = (me, kind) => `draft-${me}-${kind}`;
 
 function loadDraft(key) {
@@ -18,42 +20,46 @@ function loadDraft(key) {
   }
 }
 
-// kind가 있으면 새 글, id가 있으면 수정. 묵상은 sermonId의 게시판(없으면 가장 최근 게시판)에 올린다
-export default function Write({ kind, id, sermonId }) {
+// kind가 있으면 새 글, id가 있으면 수정. 묵상은 sermonId의 게시판(없으면 가장 최근 게시판)에, 모임 글은 groupId의 모임에 올린다
+export default function Write({ kind, id, sermonId, groupId }) {
   const { me } = useApp();
-  const [ready, setReady] = useState(kind && kind !== 'morning' ? {} : null);
+  const [ready, setReady] = useState(['thanks', 'share'].includes(kind) ? {} : null);
   const [failed, setFailed] = useState(false);
   const load = async () => {
     setFailed(false);
     try {
-      const original = id ? await api.getPost(id, me.id) : undefined;
+      const original = id ? await api.getPost(id) : undefined;
       const board = original?.sermon_id ?? sermonId;
       const sermon = kind === 'morning' || original?.sermon_id ? await (board ? api.getSermon(board) : api.latestSermon()) : undefined;
-      setReady({ original, sermon });
+      const groups = kind === 'comm' ? (await api.listGroups()).filter((g) => g.joined) : [];
+      setReady({ original, sermon, groups });
     } catch {
       setFailed(true);
     }
   };
   useEffect(() => { if (!ready) load(); }, []);
 
-  const problem = id && !ready?.original?.mine ? '수정할 수 없는 글이에요.' : kind === 'morning' && !ready?.sermon && '아직 이번 주 게시판이 없어요.';
+  const problem = id && !ready?.original?.mine ? '수정할 수 없는 글이에요.' : kind === 'morning' && !ready?.sermon ? '아직 이번 주 게시판이 없어요.'
+    : kind === 'comm' && !ready?.groups.length && '아직 들어간 모임이 없어요.';
   if (!ready || problem) {
-    return <><BackHeader title={id ? '글 수정' : KINDS[kind].write} fallback="morning" /><main>{failed ? <Failed onRetry={load} /> : ready && <Empty>{problem}</Empty>}</main></>;
+    return <><BackHeader title={id ? '글 수정' : KINDS[kind].write} fallback={kind ?? 'share'} /><main>{failed ? <Failed onRetry={load} /> : ready && <Empty>{problem}</Empty>}</main></>;
   }
-  const { original, sermon } = ready;
+  const { original, sermon, groups } = ready;
   if (!id) {
     const draft = loadDraft(draftKey(me.id, kind));
-    return <Editor kind={kind} sermon={sermon} initial={{ ...draft, ref: draft.body ? draft.ref : sermon?.passage ?? '' }} />;
+    const group = [Number(groupId), draft.group, me.farm_id].find((g) => groups?.some((x) => x.id === g)) ?? groups?.[0]?.id;
+    return <Editor kind={kind} sermon={sermon} groups={groups} initial={{ ...draft, group, ref: draft.body ? draft.ref : sermon?.passage ?? '' }} />;
   }
-  const { ref, body, items, title, place, is_private } = original;
-  return <Editor kind={original.kind} original={original} sermon={sermon} initial={{ ref, body, items, title, place, is_private }} />;
+  const { ref, body, items, title, place, is_private, sticker, cards } = original;
+  return <Editor kind={original.kind} original={original} sermon={sermon} initial={{ ref, body, items, title, place, is_private, sticker, cards }} />;
 }
 
-function Editor({ kind, original, sermon, initial }) {
+function Editor({ kind, original, sermon, groups, initial }) {
   const { me, say } = useApp();
   const [d, setD] = useState(initial);
   const [photo, setPhoto] = useState(null);
-  const [keepPhoto, setKeepPhoto] = useState(!!original?.image_path);
+  const [keepPhoto, setKeepPhoto] = useState(!!original?.photo_id);
+  const [picking, setPicking] = useState(null);
   const [busy, setBusy] = useState(false);
   const focusLast = useRef(false);
   const set = (change) => setD((prev) => ({ ...prev, ...change }));
@@ -79,17 +85,20 @@ function Editor({ kind, original, sermon, initial }) {
     if (kind === 'morning' && !d.body.trim()) return say('묵상을 적어주세요');
     if (kind === 'thanks' && !d.items.some((x) => x.trim())) return say('감사한 일을 적어주세요');
     if (kind === 'share' && !d.title.trim()) return say('물건 이름을 적어주세요');
+    if (kind === 'comm' && !d.body.trim() && !photo && !keepPhoto) return say('나눌 이야기를 적어주세요');
     setBusy(true);
     try {
-      await api.savePost(me.id, kind, { ...d, photo: photo?.blob, keepPhoto }, { original, sermonId: sermon?.id });
+      const { earned } = await api.savePost({
+        ...d, id: original?.id, kind, sermon: sermon?.id, photo: photo?.blob, photo_id: keepPhoto ? original?.photo_id : null,
+      });
       if (original) {
         say('저장했어요');
         back(`post-${original.id}`);
       } else {
         localStorage.removeItem(draftKey(me.id, kind));
-        const list = sermon ? `board-${sermon.id}` : kind;
+        const list = sermon ? `board-${sermon.id}` : kind === 'comm' ? `room-${d.group}` : kind;
         forget(list);
-        say('올렸어요');
+        say(earned ? `올렸어요. 달란트 ${earned}개를 받았어요` : '올렸어요');
         finish(list);
       }
     } catch (err) {
@@ -106,6 +115,16 @@ function Editor({ kind, original, sermon, initial }) {
     <><label htmlFor="body">{label}</label>
       <textarea className="f" id="body" rows={7} maxLength={3000} placeholder={placeholder} value={d.body} onChange={(e) => set({ body: e.target.value })} /></>
   );
+  const heading = (label, placeholder) => (
+    <><label htmlFor="title">{label}</label>
+      <div className="trow">
+        <button type="button" className={d.sticker ? 'on1' : ''} aria-label={d.sticker ? '스티커 바꾸기' : '제목에 스티커 붙이기'} onClick={() => setPicking('sticker')}>
+          {d.sticker ? <Sticker id={d.sticker} /> : <><Icon name="deco" size={22} /><span>스티커</span></>}
+        </button>
+        <input className="f" id="title" maxLength={60} placeholder={placeholder} value={d.title} onChange={(e) => set({ title: e.target.value })} />
+      </div></>
+  );
+  const pickItem = (item) => (picking === 'sticker' ? set({ sticker: item?.id ?? null }) : set({ cards: [...d.cards, item.id] }));
   const preview = photo?.url ?? (keepPhoto ? original?.image : null);
 
   return (
@@ -117,9 +136,19 @@ function Editor({ kind, original, sermon, initial }) {
       <main>
         <form id="write" onSubmit={submit}>
           {sermon && <div className="mine"><h2>내 묵상</h2><span className="t">{boardName(sermon.preached_on)} 게시판</span></div>}
-          {kind === 'morning' && <>{field('ref', '말씀', '예: 시편 23편 1절')}{area('묵상', '말씀을 읽고 든 생각을 적어보세요')}</>}
+          {kind === 'comm' && (
+            <>
+              {!original && (
+                <><p className="lab">올릴 모임</p>
+                  <div className="pick">{groups.map((g) => <button key={g.id} type="button" className="chip" aria-pressed={g.id === d.group} onClick={() => set({ group: g.id })}>{g.name}</button>)}</div></>
+              )}
+              {heading('제목', '제목 (선택)')}{area('나눌 이야기', '모임 식구들과 나누고 싶은 이야기를 적어보세요')}
+            </>
+          )}
+          {kind === 'morning' && <>{heading('제목', '제목 (선택)')}{field('ref', '말씀', '예: 시편 23편 1절')}{area('묵상', '말씀을 읽고 든 생각을 적어보세요')}</>}
           {kind === 'thanks' && (
             <>
+              {heading('제목', '제목 (선택)')}
               <p className="lab">오늘의 감사</p>
               {d.items.map((x, i) => (
                 <div className="g3" key={i}><Icon name="heart" size={20} />
@@ -135,16 +164,23 @@ function Editor({ kind, original, sermon, initial }) {
               )}
             </>
           )}
-          {kind === 'share' && <>{field('title', '물건 이름', '예: 원목 의자')}{area('설명', '물건 상태와 전달 가능한 때를 적어주세요')}{field('place', '전달 장소', '예: 교회 1층 로비')}</>}
+          {kind === 'share' && <>{heading('물건 이름', '예: 원목 의자')}{area('설명', '물건 상태와 전달 가능한 때를 적어주세요')}{field('place', '전달 장소', '예: 교회 1층 로비')}</>}
           {preview
             ? <div className="pv"><Photo src={preview} /><button type="button" onClick={() => { setPhoto(null); setKeepPhoto(false); }}>사진 빼기</button></div>
             : <label className="photo"><Icon name="camera" />사진 추가<input type="file" accept="image/*" onChange={pick} /></label>}
-          {kind !== 'share' && (
+          <p className="lab">말씀카드·엽서</p>
+          <Cards ids={d.cards} onRemove={(i) => set({ cards: d.cards.filter((_, j) => j !== i) })} />
+          <button type="button" className="add" onClick={() => setPicking('card')}><Icon name="plus" size={22} />글 아래에 붙이기</button>
+          {['morning', 'thanks'].includes(kind) && (
             <><p className="lab">공개 범위</p>
               <Segments options={[[false, '교인 모두'], [true, '나만 보기']]} value={d.is_private} onChange={(v) => set({ is_private: v })} /></>
           )}
         </form>
       </main>
+      {picking && (
+        <DecoSheet only={picking} sticker={d.sticker} used={[...d.cards, ...(d.sticker ? [d.sticker] : [])]}
+          owned={original ? [...original.cards, ...(original.sticker ? [original.sticker] : [])] : []} onPick={pickItem} onClose={() => setPicking(null)} />
+      )}
     </>
   );
 }

@@ -1,28 +1,29 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase.js';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { errorText } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
-import { Avatar, BackHeader, ChurchLogo, Segments, useApp } from '../ui.jsx';
-import { showMine } from './Feed.jsx';
+import giftImage from '../assets/gift.webp';
+import { COIN } from '../Items.jsx';
+import { Avatar, BackHeader, ChurchLogo, FarmPicker, Icon, Segments, Sheet, useApp, useLoad } from '../ui.jsx';
+import { clearFeeds, showMine } from './Feed.jsx';
 
 export default function Me({ tab }) {
-  const { me, loadMe, say, font, setFont } = useApp();
+  const { me, loadMe, say, font, setFont, badges, refreshBadges } = useApp();
   const [name, setName] = useState(me.name);
-  const [counts, setCounts] = useState({});
-  const [pending, setPending] = useState(0);
-
-  useEffect(() => {
-    api.countMine(me.id).then(setCounts);
-    if (me.is_admin) api.countPending().then(setPending);
-  }, [me.id, me.is_admin]);
+  const [place, setPlace] = useState({ community: me.community_id, farm: me.farm_id });
+  const [asking, setAsking] = useState(false);
+  const { data: counts = {} } = useLoad(api.countMine);
+  const { data: org } = useLoad(api.listOrg);
+  useEffect(() => { refreshBadges(); }, []);
 
   async function save(e) {
     e.preventDefault();
     if (!name.trim()) return say('이름을 입력해주세요');
+    if (org?.length > 0 && !place.farm) return say('공동체와 목장을 골라주세요');
     try {
-      await api.rename(me.id, name.trim());
+      await api.saveMe(name.trim(), place.farm);
+      clearFeeds();
       await loadMe();
       say('저장했어요');
     } catch (err) {
@@ -36,25 +37,63 @@ export default function Me({ tab }) {
       <main>
         <form className="me" onSubmit={save}>
           <Avatar name={me.name} size="l" />
-          <div className="nm">
-            <input className="f" aria-label="이름" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} />
-            <button className="btn g">이름 저장</button>
-          </div>
+          <div className="nm"><input className="f" aria-label="이름" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} /></div>
+          {org?.length > 0 && <div className="orgp"><FarmPicker org={org} value={place} onChange={setPlace} /></div>}
+          <button className="btn">저장</button>
         </form>
         <div className="cnt">
           {Object.entries(KINDS).map(([key, k]) => (
             <button key={key} onClick={() => { showMine(key); go(key); }}><b>{counts[key] ?? '-'}</b>{k.name}</button>
           ))}
         </div>
+        <div className="rows">
+          <button onClick={() => go('talent')}><img src={COIN} alt="" /><span>내 달란트</span><b>{badges.talent}</b></button>
+          <button onClick={() => go('shop')}><img src={giftImage} alt="" /><span>달란트 상점</span></button>
+        </div>
         {me.is_admin && (
-          <><p className="lab">관리자</p>
-            <button className={`btn ${pending ? '' : 'g'}`} onClick={() => go('members')}>교인 관리{pending > 0 && ` · 승인 대기 ${pending}명`}</button></>
+          <>
+            <p className="lab">관리자</p>
+            <div className="rows" style={{ marginTop: 0 }}>
+              <button onClick={() => go('members')}><Icon name="people" size={26} /><span>교인 관리</span>{badges.pending > 0 && <span className="st" style={{ flex: 'none' }}>승인 대기 {badges.pending}명</span>}</button>
+              <button onClick={() => go('org')}><Icon name="people" size={26} /><span>공동체·목장 관리</span></button>
+            </div>
+          </>
         )}
         <p className="lab">글자 크기</p>
         <Segments options={[['normal', '보통'], ['large', '크게'], ['huge', '아주 크게']]} value={font} onChange={setFont} />
         <ChurchLogo className="church" />
-        <button className="link" onClick={() => supabase.auth.signOut({ scope: 'local' })}>로그아웃</button>
+        <button className="link" onClick={() => setAsking(true)}>비밀번호 바꾸기</button>
+        <button className="link" style={{ marginTop: 0 }} onClick={() => api.logout().then(loadMe, (e) => say(errorText(e)))}>로그아웃</button>
       </main>
+      {asking && <PasswordSheet onClose={() => setAsking(false)} />}
     </>
+  );
+}
+
+function PasswordSheet({ onClose }) {
+  const { say } = useApp();
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  async function save(e) {
+    e.preventDefault();
+    try {
+      await api.changePassword(current, next);
+      onClose();
+      say('비밀번호를 바꿨어요');
+    } catch (err) {
+      say(errorText(err));
+    }
+  }
+  return (
+    <Sheet label="비밀번호 바꾸기" onClose={onClose}>
+      <form onSubmit={save}>
+        <label htmlFor="current" style={{ marginTop: 0 }}>지금 비밀번호</label>
+        <input className="f" id="current" type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
+        <label htmlFor="next">새 비밀번호</label>
+        <input className="f" id="next" type="password" autoComplete="new-password" minLength={8} required placeholder="8자 이상" value={next} onChange={(e) => setNext(e.target.value)} />
+        <button className="btn" style={{ marginTop: 20 }}>바꾸기</button>
+      </form>
+      <button className="btn g" onClick={onClose}>닫기</button>
+    </Sheet>
   );
 }

@@ -1,0 +1,126 @@
+import * as auth from './auth.js';
+import { db, hasDatabase, tx } from './db.js';
+import { Fail, need } from './fail.js';
+import * as groups from './groups.js';
+import * as posts from './posts.js';
+import { RULES } from '../shared/shop.js';
+import { buy, lock, take, store } from './wallet.js';
+
+const me = (_a, user) => user && { id: user.id, name: user.name, status: user.status, is_admin: user.is_admin, farm_id: user.farm_id, community_id: user.community_id, aff: user.aff, groups: user.groups };
+
+// 머리글의 숫자들: 안 읽은 알림, 가진 달란트, 승인 대기(관리자)
+const badges = (_a, u) => db.one(`select talent,
+    (select count(*) from notifications where user_id = $1 and not is_read) as unread,
+    case when $2 then (select count(*) from users where status = 'pending') else 0 end as pending
+  from users where id = $1`, [u.id, u.is_admin]);
+
+async function alerts(_a, u) {
+  const rows = await db.rows(`select n.id, n.kind, n.item, n.is_read, n.created_at, n.post_id, n.group_id, a.name as actor, p.kind as post_kind, g.name as group_name
+    from notifications n join users a on a.id = n.actor_id left join posts p on p.id = n.post_id left join groups g on g.id = n.group_id
+    where n.user_id = $1 and (p.id is null or ${posts.VISIBLE}) order by n.id desc limit 50`, [u.id, u.groups]);
+  await db.run('update notifications set is_read = true where user_id = $1 and not is_read', [u.id]);
+  return rows;
+}
+
+const today = "(created_at at time zone 'Asia/Seoul')::date = (now() at time zone 'Asia/Seoul')::date";
+
+async function shop(_a, u) {
+  const [{ talent }, inventory, gifts] = await Promise.all([
+    db.one('select talent from users where id = $1', [u.id]),
+    db.rows('select item, qty from inventory where user_id = $1 and qty > 0', [u.id]),
+    db.rows(`select x.id, x.item, x.body, x.created_at, x.from_id = $1 as sent, w.name as other from gifts x
+      join users w on w.id = case when x.from_id = $1 then x.to_id else x.from_id end
+      where $1 in (x.from_id, x.to_id) order by x.id desc limit 30`, [u.id]),
+  ]);
+  return { talent, inventory: Object.fromEntries(inventory.map((i) => [i.item, i.qty])), gifts };
+}
+
+async function talent(_a, u) {
+  const [{ talent: total }, log, done] = await Promise.all([
+    db.one('select talent from users where id = $1', [u.id]),
+    db.rows('select id, note, amount, created_at from ledger where user_id = $1 order by id desc limit 30', [u.id]),
+    db.rows(`select rule, count(*) as n from ledger where user_id = $1 and rule is not null and ${today} group by rule`, [u.id]),
+  ]);
+  return { talent: total, log, today: Object.fromEntries(Object.keys(RULES).map((r) => [r, done.find((d) => d.rule === r)?.n ?? 0])) };
+}
+
+const buyItem = (a, u) => tx((q) => buy(q, u.id, a.item));
+
+const gift = (a, u) => tx(async (q) => {
+  const body = typeof a.body === 'string' ? a.body.trim() : '';
+  need(a.to !== u.id && await q.one("select 1 from users where id = $1 and status = 'approved'", [a.to]), 'gone', 404);
+  await lock(q, u.id);
+  need(await take(q, u.id, a.item), 'no_item');
+  await store(q, a.to, [a.item]);
+  await q.run('insert into gifts (from_id, to_id, item, body) values ($1, $2, $3, $4)', [u.id, a.to, a.item, body]);
+  await q.run("insert into notifications (user_id, actor_id, kind, item) values ($1, $2, 'gift', $3)", [a.to, u.id, a.item]);
+});
+
+// 누구나 / 로그인한 사람 / 승인된 교인 / 관리자
+const OPEN = { me, org: groups.org };
+const ACCOUNT = { signup: auth.signup, login: auth.login, logout: auth.logout };
+const MEMBER = {
+  badges, alerts, shop, talent, gift, buy: buyItem, changePassword: auth.changePassword,
+  posts: posts.posts, post: posts.post, savePost: posts.savePost, deletePost: posts.deletePost, setShareStatus: posts.setShareStatus,
+  decorate: posts.decorate, setLike: posts.setLike, comments: posts.comments, addComment: posts.addComment, deleteComment: posts.deleteComment,
+  countMine: posts.countMine, boards: posts.boards, sermon: posts.sermon, latestSermon: posts.latestSermon,
+  groups: groups.groups, people: groups.people, circle: groups.circle, saveClub: groups.saveClub, deleteClub: groups.deleteClub,
+  applyClub: groups.applyClub, leaveClub: groups.leaveClub, answerClub: groups.answerClub, chat: groups.chat, say: groups.say, saveMe: groups.saveMe,
+};
+const ADMIN = {
+  saveSermon: posts.saveSermon, deleteSermon: posts.deleteSermon, saveOrg: groups.saveOrg, deleteOrg: groups.deleteOrg, importData: groups.importData,
+  members: groups.members, setMemberStatus: groups.setMemberStatus, moveMember: groups.moveMember, resetPassword: auth.resetPassword,
+};
+
+async function call(name, args, ctx) {
+  if (Object.hasOwn(OPEN, name)) return OPEN[name](args, ctx.user, ctx);
+  if (Object.hasOwn(ACCOUNT, name)) return ACCOUNT[name](args, ctx);
+  need(ctx.user, 'signed_out', 401);
+  need(ctx.user.status === 'approved', 'forbidden', 403);
+  if (Object.hasOwn(MEMBER, name)) return MEMBER[name](args, ctx.user, ctx);
+  need(Object.hasOwn(ADMIN, name), 'invalid');
+  need(ctx.user.is_admin, 'forbidden', 403);
+  return ADMIN[name](args, ctx.user, ctx);
+}
+
+// 데이터베이스가 막은 것을 안내할 수 있는 실패로 바꾼다
+function explain(e) {
+  if (e instanceof Fail) return e.code;
+  if (['23514', '22P02', '23502', '22001', '22007', '22008', '22021', '22003'].includes(e.code)) return 'invalid';
+  if (e.code === '23505') return 'duplicate';
+  if (e.code === '23503') return 'in_use';
+  if (e.code === '42P01') return 'no_db';
+  if (e.code === '53000' || e.code === 'XX000') return 'db_limit';
+  console.error(e);
+  return 'server';
+}
+
+export const sameOrigin = (request) => {
+  const origin = request.headers.get('origin');
+  return !origin || (URL.canParse(origin) && new URL(origin).host === request.headers.get('host'));
+};
+
+// 요청 하나에 [이름, 인자]를 여러 개 담아 보내면 결과도 순서대로 돌려준다
+export async function handleRpc(request) {
+  const reply = (body, status = 200, headers = {}) => Response.json(body, { status, headers: { 'cache-control': 'no-store', ...headers } });
+  if (!hasDatabase()) return reply({ error: 'no_db' }, 503);
+  if (!sameOrigin(request) || !request.headers.get('content-type')?.startsWith('application/json')) return reply({ error: 'forbidden' }, 403);
+  const calls = await request.json().catch(() => null);
+  if (!Array.isArray(calls) || !calls.length || calls.length > 12) return reply({ error: 'invalid' }, 400);
+
+  const ctx = { ip: request.headers.get('x-real-ip') ?? 'local', token: auth.readToken(request) };
+  try {
+    ctx.user = await auth.currentUser(ctx.token);
+  } catch (e) {
+    return reply({ error: explain(e) }, 503);
+  }
+  const results = await Promise.all(calls.map(async (c) => {
+    try {
+      need(Array.isArray(c) && typeof c[0] === 'string');
+      return { ok: (await call(c[0], c[1] && typeof c[1] === 'object' ? c[1] : {}, ctx)) ?? null };
+    } catch (e) {
+      return { error: explain(e) };
+    }
+  }));
+  return reply(results, 200, ctx.cookie ? { 'set-cookie': ctx.cookie } : {});
+}
