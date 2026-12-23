@@ -16,7 +16,7 @@ export const AFF = 'left join groups f on f.id = u.farm_id left join groups c on
 
 const SELECT = `select p.id, p.kind, p.title, p.ref, p.body, p.items, p.place, p.photo_id, p.sticker, p.cards, p.share_status,
     case when p.is_private then 'me' else coalesce(t.type, 'all') end as audience,
-    p.sermon_id, p.group_id, p.created_at, p.author_id = $1 as mine, u.name as author, c.name || '-' || f.name as aff,
+    case when p.author_id = $1 then p.audience_id end as audience_id, p.sermon_id, p.group_id, p.created_at, p.author_id = $1 as mine, u.name as author, c.name || '-' || f.name as aff,
     s.preached_on, g.name as group_name,
     (select count(*) from likes l where l.post_id = p.id) as like_count,
     exists (select 1 from likes l where l.post_id = p.id and l.user_id = $1) as liked,
@@ -58,13 +58,19 @@ const mustOwn = async (q, postId, me) => {
   return p;
 };
 
-// 공개 범위: all(교인 모두), community(내 공동체), farm(내 목장), me(나만)
+// 공개 범위: all(교인 모두), community(내 공동체), farm(내 목장), me(나만).
+// 목장이 없는 담당 교역자는 자기 공동체의 목장 하나를 골라 a.farm으로 보낸다
 async function readAudience(q, a, old, me) {
   // 새로 고치지 않은 예전 화면은 is_private만 보낸다
   if (a.audience === undefined) return a.is_private === true ? { is_private: true, audience_id: null } : { is_private: false, audience_id: old?.audience_id ?? null };
   if (['all', 'me'].includes(a.audience)) return { is_private: a.audience === 'me', audience_id: null };
   need(['community', 'farm'].includes(a.audience));
   // 고칠 때 범위를 바꾸지 않았으면, 그사이 소속이 바뀌었어도 처음 고른 모임을 지킨다
+  const pick = a.audience === 'farm' && me.is_pastor && a.farm ? id(a.farm) : null;
+  if (pick && pick !== old?.audience_id) {
+    need(await q.one("select 1 from groups where id = $1 and parent_id = $2 and type = 'farm' and not is_pastor", [pick, me.community_id]), 'farm_required');
+    return { is_private: false, audience_id: pick };
+  }
   const kept = old?.audience_id && await q.one('select id from groups where id = $1 and type = $2', [old.audience_id, a.audience]);
   const gid = kept ? kept.id : a.audience === 'community' ? me.community_id : !me.is_pastor && me.farm_id;
   need(gid, 'farm_required');

@@ -4,17 +4,16 @@ import { back, finish } from '../lib/router.js';
 import { sermonName } from '../lib/dates.js';
 import { errorText } from '../lib/format.js';
 import { AUDIENCE, KINDS } from '../lib/kinds.js';
-import { BackHeader, Empty, Failed, Icon, Photo, Segments, useApp } from '../ui.jsx';
+import { BackHeader, Empty, Failed, Icon, Photo, Segments, farmName, realFarms, useApp } from '../ui.jsx';
 import { forget } from './Feed.jsx';
 import { Cards, Sticker } from '../Items.jsx';
 import DecoSheet from './DecoSheet.jsx';
 import { hasSermonText, SermonPeek } from './SermonParts.jsx';
 
-const BLANK = { ref: '', body: '', items: ['', '', ''], title: '', place: '', audience: 'all', sticker: null, cards: [], group: null };
+const BLANK = { ref: '', body: '', items: ['', '', ''], title: '', place: '', audience: 'all', farm: null, sticker: null, cards: [], group: null };
 const draftKey = (me, kind) => `draft-${me}-${kind}`;
 
-// 고를 수 있는 공개 범위. 담당 교역자는 목장이 없다. 고치는 글이 이미 쓰던 범위는 늘 남긴다
-const audiences = (me, now) => Object.keys(AUDIENCE).filter((x) => x === now || !({ community: !me.community_id, farm: !me.groups.includes(me.farm_id) }[x]));
+const AUDIENCES = Object.entries(AUDIENCE).map(([key, { name }]) => [key, name]);
 
 function loadDraft(key) {
   try {
@@ -28,7 +27,7 @@ function loadDraft(key) {
 // kind가 있으면 새 글, id가 있으면 수정. 묵상은 sermonId의 설교(없으면 가장 최근 설교)에, 모임 글은 groupId의 모임에 올린다
 export default function Write({ kind, id, sermonId, groupId }) {
   const { me } = useApp();
-  const [ready, setReady] = useState(['thanks', 'share'].includes(kind) ? {} : null);
+  const [ready, setReady] = useState(kind === 'share' || (kind === 'thanks' && !me.is_pastor) ? {} : null);
   const [failed, setFailed] = useState(false);
   const load = async () => {
     setFailed(false);
@@ -37,7 +36,9 @@ export default function Write({ kind, id, sermonId, groupId }) {
       const board = original?.sermon_id ?? sermonId;
       const sermon = kind === 'morning' || original?.sermon_id ? await (board ? api.getSermon(board) : api.latestSermon()) : undefined;
       const groups = kind === 'comm' ? (await api.listGroups()).filter((g) => g.joined) : [];
-      setReady({ original, sermon, groups });
+      // 담당 교역자는 목장이 없어 자기 공동체의 목장 가운데 하나를 고른다
+      const mine = me.is_pastor && ['morning', 'thanks'].includes(original?.kind ?? kind) && (await api.listOrg()).find((c) => c.id === me.community_id);
+      setReady({ original, sermon, groups, farms: mine ? realFarms(mine) : null });
     } catch {
       setFailed(true);
     }
@@ -49,18 +50,17 @@ export default function Write({ kind, id, sermonId, groupId }) {
   if (!ready || problem) {
     return <><BackHeader title={id ? '글 수정' : KINDS[kind].write} fallback={kind ?? 'share'} /><main>{failed ? <Failed onRetry={load} /> : ready && <Empty>{problem}</Empty>}</main></>;
   }
-  const { original, sermon, groups } = ready;
+  const { original, sermon, groups, farms } = ready;
   if (!id) {
     const draft = loadDraft(draftKey(me.id, kind));
-    const audience = audiences(me).includes(draft.audience) ? draft.audience : 'me';
     const group = [Number(groupId), draft.group, me.farm_id].find((g) => groups?.some((x) => x.id === g)) ?? groups?.[0]?.id;
-    return <Editor kind={kind} sermon={sermon} groups={groups} initial={{ ...draft, audience, group, ref: '' }} />;
+    return <Editor kind={kind} sermon={sermon} groups={groups} farms={farms} initial={{ ...draft, group, ref: '' }} />;
   }
   const { ref, body, items, title, place, audience, sticker, cards } = original;
-  return <Editor kind={original.kind} original={original} sermon={sermon} initial={{ ref, body, items, title, place, audience, sticker, cards }} />;
+  return <Editor kind={original.kind} original={original} sermon={sermon} farms={farms} initial={{ ref, body, items, title, place, audience, farm: audience === 'farm' ? original.audience_id : null, sticker, cards }} />;
 }
 
-function Editor({ kind, original, sermon, groups, initial }) {
+function Editor({ kind, original, sermon, groups, farms, initial }) {
   const { me, say } = useApp();
   const [d, setD] = useState(initial);
   const [photo, setPhoto] = useState(null);
@@ -69,6 +69,10 @@ function Editor({ kind, original, sermon, groups, initial }) {
   const [busy, setBusy] = useState(false);
   const focusLast = useRef(false);
   const set = (change) => setD((prev) => ({ ...prev, ...change }));
+
+  // 공동체나 목장에 공개하려는데 소속이 없는지, 담당 교역자라 목장을 골라야 하는지
+  const homeless = ['community', 'farm'].includes(d.audience) && !me.community_id && d.audience !== original?.audience;
+  const choosing = d.audience === 'farm' && !!farms;
 
   useEffect(() => {
     if (!original) localStorage.setItem(draftKey(me.id, kind), JSON.stringify(d));
@@ -92,6 +96,8 @@ function Editor({ kind, original, sermon, groups, initial }) {
     if (kind === 'thanks' && !d.items.some((x) => x.trim())) return say('감사한 일을 적어주세요');
     if (kind === 'share' && !d.title.trim()) return say('물건 이름을 적어주세요');
     if (kind === 'comm' && !d.body.trim() && !photo && !keepPhoto) return say('나눌 이야기를 적어주세요');
+    if (homeless) return say('내 정보에서 공동체와 목장을 먼저 정해주세요');
+    if (choosing && !d.farm) return say('공개할 목장을 골라주세요');
     setBusy(true);
     try {
       const { earned } = await api.savePost({
@@ -180,8 +186,17 @@ function Editor({ kind, original, sermon, groups, initial }) {
           <button type="button" className="add" onClick={() => setPicking('card')}><Icon name="plus" size={22} />글 아래에 붙이기</button>
           {['morning', 'thanks'].includes(kind) && (
             <><p className="lab">공개 범위</p>
-              <Segments options={audiences(me, original?.audience).map((x) => [x, AUDIENCE[x].name])} value={d.audience} onChange={(v) => set({ audience: v })} />
-              <p className="t hint" aria-live="polite">{AUDIENCE[d.audience].note}</p></>
+              <Segments options={AUDIENCES} value={d.audience} onChange={(v) => set({ audience: v })} />
+              {choosing && (
+                <select className="f" aria-label="공개할 목장" value={d.farm ?? ''} onChange={(e) => set({ farm: Number(e.target.value) || null })}>
+                  <option value="">공개할 목장을 골라주세요</option>
+                  {d.farm && !farms.some((f) => f.id === d.farm) && <option value={d.farm}>처음 고른 목장</option>}
+                  {farms.map((f) => <option key={f.id} value={f.id}>{farmName(f)}</option>)}
+                </select>
+              )}
+              <p className="t hint" aria-live="polite">
+                {homeless ? '내 정보에서 공동체와 목장을 먼저 정해주세요' : choosing ? '고른 목장 사람들만 볼 수 있어요' : AUDIENCE[d.audience].note}
+              </p></>
           )}
         </form>
       </main>

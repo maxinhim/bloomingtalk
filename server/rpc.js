@@ -7,7 +7,7 @@ import * as posts from './posts.js';
 import { RULES } from '../shared/shop.js';
 import { buy, lock, take, store } from './wallet.js';
 
-const me = (_a, user) => user && { id: user.id, name: user.name, status: user.status, is_admin: user.is_admin, is_owner: user.is_owner, farm_id: user.farm_id, community_id: user.community_id, aff: user.aff, groups: user.groups };
+const me = (_a, user) => user && { id: user.id, name: user.name, status: user.status, is_admin: user.is_admin, is_owner: user.is_owner, farm_id: user.farm_id, is_pastor: !!user.is_pastor, community_id: user.community_id, aff: user.aff, groups: user.groups };
 
 // 머리글의 숫자들: 안 읽은 알림, 가진 달란트, 승인 대기(대표 관리자)
 const badges = (_a, u) => db.one(`select talent,
