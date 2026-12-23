@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
-import { sermonName } from '../lib/dates.js';
 import { errorText, when } from '../lib/format.js';
 import { Aff, Avatar, Icon, Sheet, useApp } from '../ui.jsx';
 import { Sticker } from '../Items.jsx';
@@ -30,7 +29,7 @@ export function PostBody({ post, clamp }) {
   );
 }
 
-export function PostAuthor({ post, showBoard, onDeleted }) {
+export function PostAuthor({ post, onDeleted }) {
   const { me, say } = useApp();
   const [sheet, setSheet] = useState(null);
   const name = post.author;
@@ -49,7 +48,7 @@ export function PostAuthor({ post, showBoard, onDeleted }) {
   return (
     <div className="who">
       <Avatar name={name} />
-      <div><b>{name}</b><Aff>{post.aff}</Aff><span>{when(post.created_at)}{post.is_private && ' · 나만 보기'}{showBoard && post.preached_on && ` · ${sermonName(post.preached_on)}`}</span></div>
+      <div><b>{name}</b><Aff>{post.aff}</Aff><span>{when(post.created_at)}{post.is_private && ' · 나만 보기'}</span></div>
       {(post.mine || me.is_owner) && <button className="ic" aria-label="글 메뉴" onClick={() => setSheet('menu')}><Icon name="more" /></button>}
       {sheet === 'menu' && (
         <Sheet label="글 메뉴" onClose={() => setSheet(null)}>

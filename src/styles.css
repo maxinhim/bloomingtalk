@@ -185,56 +185,22 @@ main.login{background:url(./assets/login-bg.webp) 50% 100%/cover no-repeat}
 .err{color:var(--love);font-size:.9375rem;margin-top:14px}
 
 /* 주일설교: 한 주씩 넘기는 줄 */
-.weeknav{display:flex;align-items:center;gap:4px;margin-bottom:8px}
-.weeknav .ic,.calhead .ic{color:var(--brand)}
-.next svg{transform:scaleX(-1)}
-.weeknav .ic:disabled,.calhead .ic:disabled{color:#c9d2db;cursor:default}
-.weeknav .day{flex:1;display:flex;align-items:center;gap:11px;min-height:58px;padding:8px 16px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--soft)}
-.day>svg:first-child{color:var(--brand)}
-.day>svg:last-child{color:var(--sub)}
-.day span{flex:1;line-height:1.35}
-.day small{display:block;color:var(--sub);font-size:.75rem}
-.day b{font-size:1.1875rem;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
-
-/* 달력: 한 줄이 한 주이자 설교 하나 */
-.calhead{display:flex;align-items:center;justify-content:space-between;margin:-8px 0 6px}
-.calhead .month{display:flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;font-size:1.125rem;font-weight:600;letter-spacing:-.02em}
-.month svg{color:var(--sub);transition:transform .25s var(--ease)}
-.month[aria-expanded=true] svg{transform:rotate(180deg)}
-.weeks{display:grid;align-content:start;gap:3px;min-height:316px}
-.wk{display:grid;grid-template-columns:repeat(7,1fr);align-items:center;min-height:46px;border-radius:23px;color:#9aa5b0;font-size:.9375rem;font-variant-numeric:tabular-nums;transition:background .2s}
-.wk span{display:grid;place-items:center}
-.wk i{font-style:normal;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;position:relative}
-.wk.names{min-height:28px;font-size:.8125rem;color:var(--sub)}
-.wk.names span:first-child{color:var(--brand);font-weight:600}
-.wk:disabled{cursor:default;opacity:.6}
-.wk.has{color:var(--ink)}
-.wk.has .mark i{background:var(--tint);color:var(--brand);font-weight:600}
-.wk .add i{border:1.5px dashed #b9cfe3;color:var(--brand)}
-.wk .out{opacity:.4}
-.wk .mark.out,.wk .add.out{opacity:.65}
-.wk[aria-pressed=true]{background:var(--tint)}
-.wk[aria-pressed=true] .mark i{background:var(--card)}
-.wk .sel.out{opacity:1}
-.wk[aria-pressed=true] .sel i{background:var(--brand);color:var(--onbrand)}
-.now i::after{content:"";position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:currentColor}
-.months{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;min-height:316px;align-content:center}
-.months button{min-height:58px;border-radius:20px;font-size:1rem}
-.months .has{background:var(--tint);color:var(--brand);font-weight:600}
-.months [aria-pressed=true]{background:var(--brand);color:var(--onbrand)}
-.months button:disabled{color:#b3bcc5;cursor:default}
-#sheet .legend{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;padding:0 0 4px;font-size:.8125rem;font-weight:400;color:var(--sub)}
-.legend span{display:flex;align-items:center;gap:6px}
-.legend i{width:12px;height:12px;border-radius:50%}
-.dot1{background:#c5def3}
-.dot2{border:1.5px dashed #8fb2d1}
+.weeknav{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.weeknav .ic{width:46px;height:46px;flex:none;background:var(--card);border:1px solid #cfd9e3;color:var(--brand)}
+.weeknav .next svg{transform:scaleX(-1)}
+.weeknav .ic:disabled{background:none;border-color:var(--line);color:#c9d2db;cursor:default}
+.weeknav .day{flex:1;min-height:62px;padding:8px 10px;line-height:1.4;text-align:center;background:var(--card);border:1px solid #cfd9e3;border-radius:22px;box-shadow:var(--soft)}
+.weeknav b{display:block;font-size:1.1875rem;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+.weeknav small{display:block;color:var(--brand);font-size:.8125rem;font-weight:500}
+.weeknav .day:disabled{cursor:default}
+.day:disabled small{color:var(--sub);font-weight:400}
 
 /* 설교 */
 .sermon{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px 16px 14px;margin:8px 0;box-shadow:var(--soft)}
 .sermon h2{font-size:1.125rem;font-weight:600;line-height:1.45;letter-spacing:-.025em}
 .sermon .t{margin-top:2px;font-size:.875rem}
-.sermon .btn{min-height:46px;margin-top:12px;background:var(--tint);color:var(--brand);font-size:.9375rem}
-.sermon .link{margin:4px 0 -8px}
+.manage{display:flex;gap:8px;margin-top:12px}
+.manage button{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;border-radius:22px;background:var(--tint);color:var(--brand);font-size:.875rem;font-weight:600}
 .lede{font-size:1.0625rem;font-weight:300;line-height:1.75;padding:18px 2px 6px}
 .point{border-top:1px solid var(--line);margin-top:16px;padding-top:18px}
 .point h3{margin:0;font-size:1.0625rem;font-weight:600;line-height:1.5;letter-spacing:-.02em}

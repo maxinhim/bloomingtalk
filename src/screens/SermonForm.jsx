@@ -22,7 +22,7 @@ function lastSunday() {
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 }
 
-// 관리자용. id가 없으면 새 설교, date는 달력에서 고른 날짜
+// 관리자용. id가 없으면 새 설교, date는 미리 채울 날짜
 export default function SermonForm({ id, date }) {
   const { me } = useApp();
   const { sermon, failed, load } = useSermon(id);
