@@ -2,6 +2,7 @@ import * as auth from './auth.js';
 import { db, hasDatabase, tx } from './db.js';
 import { Fail, need } from './fail.js';
 import * as groups from './groups.js';
+import * as notices from './notices.js';
 import * as posts from './posts.js';
 import { RULES } from '../shared/shop.js';
 import { buy, lock, take, store } from './wallet.js';
@@ -66,8 +67,10 @@ const MEMBER = {
   countMine: posts.countMine, boards: posts.boards, sermon: posts.sermon, latestSermon: posts.latestSermon,
   groups: groups.groups, people: groups.people, circle: groups.circle, saveClub: groups.saveClub, deleteClub: groups.deleteClub,
   applyClub: groups.applyClub, leaveClub: groups.leaveClub, answerClub: groups.answerClub, chat: groups.chat, say: groups.say, saveMe: groups.saveMe,
+  notice: notices.notice,
 };
 const ADMIN = {
+  saveNotice: notices.saveNotice,
   saveSermon: posts.saveSermon, deleteSermon: posts.deleteSermon, saveOrg: groups.saveOrg, deleteOrg: groups.deleteOrg, importData: groups.importData,
   members: groups.members, setMemberStatus: groups.setMemberStatus, moveMember: groups.moveMember, resetPassword: auth.resetPassword,
 };

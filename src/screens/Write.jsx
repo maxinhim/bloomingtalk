@@ -49,7 +49,7 @@ export default function Write({ kind, id, sermonId, groupId }) {
   if (!id) {
     const draft = loadDraft(draftKey(me.id, kind));
     const group = [Number(groupId), draft.group, me.farm_id].find((g) => groups?.some((x) => x.id === g)) ?? groups?.[0]?.id;
-    return <Editor kind={kind} sermon={sermon} groups={groups} initial={{ ...draft, group, ref: draft.body ? draft.ref : sermon?.passage ?? '' }} />;
+    return <Editor kind={kind} sermon={sermon} groups={groups} initial={{ ...draft, group, ref: '' }} />;
   }
   const { ref, body, items, title, place, is_private, sticker, cards } = original;
   return <Editor kind={original.kind} original={original} sermon={sermon} initial={{ ref, body, items, title, place, is_private, sticker, cards }} />;
@@ -147,7 +147,7 @@ function Editor({ kind, original, sermon, groups, initial }) {
               {heading('제목', '제목 (선택)')}{area('나눌 이야기', '모임 식구들과 나누고 싶은 이야기를 적어보세요')}
             </>
           )}
-          {kind === 'morning' && <>{heading('제목', '제목 (선택)')}{field('ref', '말씀', '예: 시편 23편 1절')}{area('묵상', '말씀을 읽고 든 생각을 적어보세요')}</>}
+          {kind === 'morning' && <>{heading('제목', '제목 (선택)')}{area('묵상', '말씀을 읽고 든 생각을 적어보세요')}</>}
           {kind === 'thanks' && (
             <>
               {heading('제목', '제목 (선택)')}

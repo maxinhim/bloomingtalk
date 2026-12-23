@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 // 주소의 # 뒤를 화면 경로로 쓴다. 휴대폰의 뒤로 가기 버튼도 그대로 동작한다.
 // 앱 안에서 몇 번 이동했는지는 history.state에 적어 둔다.
-const read = () => window.location.hash.slice(1) || 'share';
+const read = () => window.location.hash.slice(1) || 'home';
 const depth = () => window.history.state?.depth ?? 0;
 const listeners = new Set();
 const notify = () => listeners.forEach((fn) => fn());

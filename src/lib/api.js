@@ -127,6 +127,10 @@ export const getTalent = () => call('talent');
 export const buy = (item) => call('buy', { item });
 export const gift = (to, item, body) => call('gift', { to, item, body });
 
+// 메인 화면의 교회 광고
+export const getNotice = () => call('notice');
+export const saveNotice = (fields) => call('saveNotice', fields);
+
 // 관리자 ------------------------------------------------------------------
 
 export const listMembers = () => call('members');

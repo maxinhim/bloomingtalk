@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import appLogo from '../assets/app-logo.webp';
 import giftImage from '../assets/gift.webp';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { when } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
-import { Avatar, Empty, Failed, Icon, Photo, ShareBadge, useApp } from '../ui.jsx';
-import { Cards, COIN, isShiny } from '../Items.jsx';
+import { Empty, Failed, Icon, Photo, ShareBadge, useApp } from '../ui.jsx';
+import AppHeader from '../AppHeader.jsx';
+import { Cards, isShiny } from '../Items.jsx';
 import { GroupList } from './Groups.jsx';
 import { Heading, PostActions, PostAuthor, PostBody } from './PostParts.jsx';
 import { Calendar, latestBoard, SermonCard, WeekNav } from './SermonWeek.jsx';
@@ -85,7 +85,7 @@ export const PAGE = 20;
 
 // 아침묵상의 '주일설교'는 boardId의 설교(없으면 가장 최근 설교)와 그 묵상 글을 보여준다
 export default function Feed({ kind, boardId }) {
-  const { me, badges, refreshBadges } = useApp();
+  const { refreshBadges } = useApp();
   const key = boardId ? `board-${boardId}` : kind;
   remember(key);
   const [filter, setFilter] = useState(memory[key].filter);
@@ -132,16 +132,7 @@ export default function Feed({ kind, boardId }) {
 
   return (
     <>
-      <header>
-        <h1 className="logo"><img src={appLogo} alt="사랑이톡" /></h1>
-        <button className="purse" onClick={() => go('shop')} aria-label={`달란트 ${badges.talent}개, 상점 열기`}><img src={COIN} alt="" />{badges.talent}</button>
-        <button className="ic" onClick={() => go('alerts')} aria-label={badges.unread ? `알림 ${badges.unread}개` : '알림'}>
-          <Icon name="bell" size={25} />{badges.unread > 0 && <span className="dot">{badges.unread > 99 ? '99+' : badges.unread}</span>}
-        </button>
-        <button className="ic" onClick={() => go('me')} aria-label={badges.pending ? `내 정보, 승인 대기 ${badges.pending}명` : '내 정보'}>
-          <Avatar name={me.name} size="s" />{badges.pending > 0 && <span className="dot">{badges.pending}</span>}
-        </button>
-      </header>
+      <AppHeader />
       <main {...main}>
         <div className="chips">
           {KINDS[kind].filters.map(([name, label]) => (

@@ -7,6 +7,8 @@ import { AppContext, Empty, Failed, Icon, useApp } from './ui.jsx';
 import WriteButton from './WriteButton.jsx';
 import Auth, { Waiting } from './screens/Auth.jsx';
 import Feed, { clearFeeds } from './screens/Feed.jsx';
+import Home from './screens/Home.jsx';
+import NoticeForm from './screens/NoticeForm.jsx';
 import Post from './screens/Post.jsx';
 import Write from './screens/Write.jsx';
 import Alerts from './screens/Alerts.jsx';
@@ -92,8 +94,8 @@ function Main() {
   const route = useRoute();
   const [page, arg, board] = route.split('-');
   const inMorning = page === 'board' || page === 'sermon';
-  const lastTab = useRef('share');
-  if (KINDS[page]) lastTab.current = page;
+  const lastTab = useRef('home');
+  if (KINDS[page] || page === 'home') lastTab.current = page;
   if (inMorning) lastTab.current = 'morning';
   if (['room', 'chat', 'people', 'club'].includes(page)) lastTab.current = 'comm';
   const tab = lastTab.current;
@@ -112,6 +114,9 @@ function Main() {
     nav = false;
   } else if (page === 'newboard' || (page === 'editboard' && arg)) {
     screen = page === 'newboard' ? <SermonForm key={route} date={route.slice('newboard-'.length)} /> : <SermonForm key={route} id={arg} />;
+    nav = false;
+  } else if (page === 'notice') {
+    screen = <NoticeForm />;
     nav = false;
   } else if (page === 'chat' && arg) {
     screen = <Chat key={route} id={Number(arg)} />;
@@ -134,7 +139,10 @@ function Main() {
   } else if (page === 'board' && arg) screen = <Feed key={route} kind="morning" boardId={Number(arg)} />;
   else if (page === 'sermon' && arg) screen = <Sermon key={route} id={arg} />;
   else if (page === 'alerts') screen = <Alerts tab={tab} />;
-  else screen = <Feed key={tab} kind={tab} />;
+  else if (tab === 'home') {
+    screen = <Home />;
+    canWrite = false;
+  } else screen = <Feed key={tab} kind={tab} />;
 
   return (
     <>

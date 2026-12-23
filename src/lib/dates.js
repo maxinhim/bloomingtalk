@@ -39,4 +39,5 @@ const DAYS = ['주일', '월요일', '화요일', '수요일', '목요일', '금
 export const sermonDay = (date) => `${dayLabel(date)}${weekday(date) ? ' ' : ''}설교`;
 // 연도를 따로 보여주지 않는 곳에서는 올해가 아닐 때만 연도를 붙인다
 export const sermonName = (date) => `${date.slice(0, 4) === today().slice(0, 4) ? '' : `${date.slice(0, 4)}년 `}${sermonDay(date)}`;
-export const dayLabel = (date) => `${+date.slice(5, 7)}월 ${+date.slice(8)}일 ${DAYS[weekday(date)]}`;
+export const monthDay = (date) => `${+date.slice(5, 7)}월 ${+date.slice(8)}일`;
+export const dayLabel = (date) => `${monthDay(date)} ${DAYS[weekday(date)]}`;

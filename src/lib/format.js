@@ -9,7 +9,6 @@ export function when(iso) {
   return `${year}${at.getMonth() + 1}월 ${at.getDate()}일`;
 }
 
-// '2026-12-20' -> '26년 12월 20일'
 export const clock = (iso) => new Date(iso).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
 export const dayName = (iso) => new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
 
