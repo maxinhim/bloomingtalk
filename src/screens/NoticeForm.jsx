@@ -10,7 +10,7 @@ import { forget } from './Feed.jsx';
 let keys = 0;
 const withKeys = (items) => items.map((x) => ({ ...x, key: ++keys }));
 
-// 관리자용. 주보 PDF를 고르면 '교회 광고'를 채워주고, 확인한 뒤 올린다
+// 관리자용. 주보(한글 파일이나 PDF)를 고르면 '교회 광고'를 채워주고, 확인한 뒤 올린다
 export default function NoticeForm() {
   const { me, say } = useApp();
   const [d, setD] = useState(null);
@@ -41,8 +41,8 @@ export default function NoticeForm() {
         setD({ week: week ?? sundayOf(today()), items: withKeys(items) });
         say(`광고 ${items.length}개를 가져왔어요. 확인하고 올려주세요`);
       }
-    } catch {
-      say('이 파일은 열 수 없어요. PDF인지 확인해주세요');
+    } catch (err) {
+      say(err.code === 'locked' ? '암호가 걸린 파일이에요. 암호를 풀고 다시 골라주세요' : '이 파일은 열 수 없어요. HWP나 PDF로 저장해주세요');
     }
     setReading(false);
   }
@@ -76,8 +76,8 @@ export default function NoticeForm() {
         {failed && <Failed onRetry={load} />}
         {d && (
           <form id="notice" onSubmit={submit}>
-            <label className="photo pdf"><Icon name="calendar" /><span><b>{reading ? '주보를 읽는 중이에요' : '주보 PDF 고르기'}</b><small>교회 광고만 가져와요. 교우소식과 새가족은 빼요</small></span>
-              <input type="file" accept="application/pdf,.pdf" disabled={reading} onChange={pick} /></label>
+            <label className="photo pdf"><Icon name="calendar" /><span><b>{reading ? '주보를 읽는 중이에요' : '주보 파일 고르기'}</b><small>한글(HWP)이나 PDF에서 교회 광고만 가져와요</small></span>
+              <input type="file" accept=".hwp,.pdf,application/pdf,application/x-hwp,application/haansofthwp,application/vnd.hancom.hwp" disabled={reading} onChange={pick} /></label>
             <label htmlFor="week">주보 날짜</label>
             <input className="f" id="week" type="date" required value={d.week} onChange={(e) => setD({ ...d, week: e.target.value })} />
             <p className="lab">광고 {d.items.length > 0 && `${d.items.length}개`}</p>

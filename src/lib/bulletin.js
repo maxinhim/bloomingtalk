@@ -1,4 +1,4 @@
-// 주보 PDF에서 '교회 광고' 칸만 읽는다. 파일은 이 기기 안에서만 열고 어디로도 보내지 않는다
+// 주보(한글 파일이나 PDF)에서 '교회 광고' 칸만 읽는다. 파일은 이 기기 안에서만 열고 어디로도 보내지 않는다
 
 // 한 쪽의 글자 조각을 읽는 순서의 줄로 묶는다. 두 쪽을 펼친 주보는 왼쪽과 오른쪽을 따로 읽는다
 export function toLines(pieces, width, height) {
@@ -47,10 +47,10 @@ export function findWeek(name, lines) {
   return date && !Number.isNaN(Date.parse(date)) ? date : null;
 }
 
-export async function readBulletin(file) {
+async function readPdf(data) {
   const [pdfjs, worker] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.mjs'), import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')]);
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-  const task = pdfjs.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false });
+  const task = pdfjs.getDocument({ data, isEvalSupported: false });
   try {
     const pdf = await task.promise;
     const lines = [];
@@ -61,8 +61,15 @@ export async function readBulletin(file) {
       const pieces = items.filter((i) => i.str).map((i) => ({ str: i.str, x: i.transform[4], y: i.transform[5], width: i.width, size: Math.hypot(i.transform[2], i.transform[3]) }));
       lines.push(...toLines(pieces, width, height));
     }
-    return { items: findNotices(lines), week: findWeek(file.name, lines) };
+    return lines;
   } finally {
     await task.destroy();
   }
+}
+
+export async function readBulletin(file) {
+  const data = await file.arrayBuffer();
+  const isHwp = new Uint8Array(data, 0, 4).join() === '208,207,17,224';
+  const lines = isHwp ? (await import('./hwp.js')).readHwp(data) : await readPdf(data);
+  return { items: findNotices(lines), week: findWeek(file.name, lines) };
 }
