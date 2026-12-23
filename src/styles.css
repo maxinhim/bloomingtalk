@@ -1,8 +1,8 @@
-:root{color-scheme:light dark;font-size:16px;
+:root{color-scheme:only light;font-size:16px;
 /* 교회 아이콘의 파랑 #005baa를 옅게 풀어 쓴다 */
---brand:light-dark(#005baa,#8cc4f7);--onbrand:light-dark(#fff,#06203a);--tint:light-dark(#edf5fc,#18293a);--glow:light-dark(#8dc3f0a6,#1c5c9a66);--love:light-dark(#d9455a,#ff8f9d);
---bg:light-dark(#fff,#101418);--card:light-dark(#fff,#171d23);--ink:light-dark(#1c252e,#e9eef3);--sub:light-dark(#66727e,#9aa7b3);--line:light-dark(#e6ebf0,#29323b);--fill:light-dark(#f6f8fa,#1d242b);--stage:light-dark(#eef4fa,#0a0d10);
---soft:0 1px 2px light-dark(#1b3a5a0a,#0003),0 8px 24px light-dark(#1b3a5a0d,#0003);--ease:cubic-bezier(.22,.8,.3,1)}
+--brand:#005baa;--onbrand:#fff;--tint:#edf5fc;--glow:#8dc3f04d;--love:#d9455a;
+--bg:#fff;--card:#fff;--ink:#1c252e;--sub:#66727e;--line:#e6ebf0;--fill:#f6f8fa;--stage:#eef4fa;
+--soft:0 1px 2px #1b3a5a0a,0 8px 24px #1b3a5a0d;--ease:cubic-bezier(.22,.8,.3,1)}
 *{box-sizing:border-box;min-width:0}
 html,body,#root{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.7 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.011em;word-break:keep-all;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
@@ -71,7 +71,7 @@ article{background:var(--card);border:1px solid var(--line);border-radius:24px;p
 .noimg{display:grid!important;place-items:center;background:var(--tint);color:var(--brand)}
 .noimg svg{opacity:.6}
 .st{padding:1px 10px;border-radius:12px;background:var(--tint);color:var(--brand);font-weight:500;font-size:.8125rem;white-space:nowrap}
-.st.b{background:light-dark(#fdf4e6,#33291a);color:light-dark(#8d5a12,#eec287)}
+.st.b{background:#fdf4e6;color:#8d5a12}
 .st.c{background:var(--fill);color:var(--sub)}
 .empty{text-align:center;color:var(--sub);padding:56px 0}
 .empty svg{margin:0 auto 14px;color:var(--brand);opacity:.6}
@@ -108,7 +108,7 @@ form label,.lab{display:block;font-weight:500;font-size:.875rem;color:var(--sub)
 .g3{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .g3>svg{color:var(--brand);opacity:.65}
 .add{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--sub)}
-form .photo{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:18px;border:1px dashed light-dark(#cbd5df,#3b4752);font-size:.9375rem;cursor:pointer;margin:20px 0 0}
+form .photo{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:18px;border:1px dashed #cbd5df;font-size:.9375rem;cursor:pointer;margin:20px 0 0}
 .photo:focus-within{outline:2px solid var(--brand)}
 .photo input{position:absolute;opacity:0;width:1px;height:1px}
 .pv{position:relative}
@@ -168,19 +168,19 @@ main.login{background:radial-gradient(95% 340px at 50% 150px,var(--glow),transpa
 .verse{display:flex;gap:9px;padding:3px 0}
 .verse sup{flex:none;min-width:1.1em;font-size:.75rem;line-height:1.7rem;color:var(--brand);text-align:right}
 /* 묵상을 쓰면서 여닫는 설교 요약. 글쓰기 영역과 헷갈리지 않게 파란 카드로 띄운다 */
-.peek{--edge:light-dark(#b5d3ee,#315a83);flex:none;display:flex;flex-direction:column;max-height:34%;margin:8px 10px 2px;overflow:hidden;background:light-dark(#e2effa,#16314c);border:1px solid var(--edge);border-radius:20px;box-shadow:0 6px 20px light-dark(#1b3a5a1f,#0006);z-index:3}
+.peek{--edge:#b5d3ee;flex:none;display:flex;flex-direction:column;max-height:34%;margin:8px 10px 2px;overflow:hidden;background:#e2effa;border:1px solid var(--edge);border-radius:20px;box-shadow:0 6px 20px #1b3a5a1f;z-index:3}
 .peek>button{flex:none;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 16px;text-align:left;color:var(--brand);font-weight:600;font-size:.9375rem}
 .peek>button span{flex:1}
 .peek>button small{font-size:.8125rem;font-weight:500}
 .peek>button svg:last-child{transition:transform .25s var(--ease);margin-left:-4px}
 .peek>button[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
 .peekbody{overflow-y:auto;overscroll-behavior:contain;padding:8px 14px 14px;border-top:1px solid var(--edge);font-size:.9375rem;line-height:1.6}
-.peek .seg{padding:3px;background:light-dark(#ffffff80,#0c1f32)}
-.peek .seg [aria-pressed=true]{background:light-dark(#fff,#2b5580);color:light-dark(#005baa,#fff);box-shadow:none}
+.peek .seg{padding:3px;background:#ffffff80}
+.peek .seg [aria-pressed=true]{background:#fff;color:#005baa;box-shadow:none}
 .peek .seg button{min-height:36px;font-size:.875rem}
-.peek .seg button,.peek small{color:light-dark(#4b6076,#b4c8db)}
+.peek .seg button,.peek small{color:#4b6076}
 .peek .point{border-color:var(--edge)}
-.peek .point .apply{background:light-dark(#ffffffb3,#0c1f3299)}
+.peek .point .apply{background:#ffffffb3}
 .peek .lede{font-size:.9375rem;font-weight:400;line-height:1.6;padding:10px 2px 0}
 .peek .point{margin-top:12px;padding-top:12px}
 .peek .point h3{font-size:1rem}
@@ -193,9 +193,9 @@ main.login{background:radial-gradient(95% 340px at 50% 150px,var(--glow),transpa
 #sheet>div{width:100%;background:var(--bg);border-radius:28px 28px 0 0;padding:26px 20px max(24px,env(safe-area-inset-bottom));display:grid;gap:10px;animation:up .3s var(--ease)}
 @keyframes up{from{transform:translateY(40px)}}
 #sheet p{text-align:center;font-weight:500;color:var(--ink);font-size:1rem;padding-bottom:8px}
-#toast{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);background:light-dark(#1c252ee6,#e9eef3f0);color:var(--bg);padding:10px 20px;border-radius:24px;font-size:.875rem;z-index:10;white-space:nowrap;animation:fade .2s}
+#toast{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);background:#1c252ee6;color:var(--bg);padding:10px 20px;border-radius:24px;font-size:.875rem;z-index:10;white-space:nowrap;animation:fade .2s}
 .fab{position:relative;height:0;margin:0!important;z-index:5}
-.fab .veil{position:fixed;inset:0;background:light-dark(#ffffff99,#10141899);animation:fade .2s}
+.fab .veil{position:fixed;inset:0;background:#ffffff99;animation:fade .2s}
 .fab .plus{position:absolute;right:18px;bottom:18px;width:56px;height:56px;border-radius:50%;background:var(--brand);color:var(--onbrand);display:grid;place-items:center;box-shadow:0 8px 24px #005baa47;transition:transform .15s}
 .fab .plus:active{transform:scale(.94)}
 .fab .plus svg{transition:transform .3s var(--ease)}
