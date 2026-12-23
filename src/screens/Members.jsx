@@ -59,7 +59,7 @@ export default function Members() {
         <p className="lab">{title} {list.length}</p>
         {list.map((m) => (
           <div className="member" key={m.id}>
-            <Avatar name={m.name} size="s" />
+            <Avatar name={m.name} photo={m.avatar} size="s" />
             <div><b>{m.name}</b>{m.is_admin && <span className="st role">{m.is_owner ? '대표 관리자' : '관리자'}</span>}<span className="t">{[m.aff, !m.is_admin && `${when(m.created_at)} 가입`].filter(Boolean).join(' · ')}</span></div>
             {action(m)}
           </div>

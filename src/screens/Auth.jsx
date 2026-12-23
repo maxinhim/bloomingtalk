@@ -3,7 +3,7 @@ import * as api from '../lib/api.js';
 import { errorText } from '../lib/format.js';
 import appLogo from '../assets/app-logo.webp';
 import icon from '../assets/icon.webp';
-import { ChurchLogo, FarmPicker, useApp, useLoad } from '../ui.jsx';
+import { AvatarPicker, ChurchLogo, FarmPicker, useApp, useLoad } from '../ui.jsx';
 
 const Brand = () => (
   <>
@@ -12,11 +12,15 @@ const Brand = () => (
   </>
 );
 
+// 안내 풍선. 꼬리가 바로 아래 칸을 가리킨다
+const Tip = ({ id, className = '', children }) => <p id={id} className={`tip ${className}`}>{children}</p>;
+
 export default function Auth() {
   const { loadMe } = useApp();
   const [joining, setJoining] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [avatar, setAvatar] = useState(null);
   const [place, setPlace] = useState({ community: null, farm: null });
   const { data: org, load: loadOrg } = useLoad(api.listOrg);
 
@@ -32,7 +36,7 @@ export default function Auth() {
     setBusy(true);
     setError('');
     try {
-      await (joining ? api.signup({ email, password, name, farm: place.farm }) : api.login({ email, password }));
+      await (joining ? api.signup({ email, password, name, farm: place.farm, avatar }) : api.login({ email, password }));
       if (await loadMe() === undefined) setError('연결이 원활하지 않아요. 다시 눌러주세요.');
     } catch (failed) {
       setError(errorText(failed));
@@ -46,8 +50,22 @@ export default function Auth() {
         <Brand />
         <h1>묵상과 감사, 나눔을 함께해요</h1>
         {joining && <p className="lead">가입하면 관리자가 확인한 뒤 승인해요.</p>}
-        {joining && <><label htmlFor="name">이름</label><input className="f" id="name" name="name" autoComplete="name" maxLength={20} required placeholder="교회에서 쓰는 이름" />
-          {org?.length > 0 && <FarmPicker org={org} value={place} onChange={setPlace} />}</>}
+        {joining && (
+          <>
+            <Tip className="up">프로필 사진을 설정할 수 있어요</Tip>
+            <AvatarPicker photo={avatar} onPick={setAvatar} />
+            <label htmlFor="name">이름</label>
+            <Tip id="tip-name">반드시 <b>실명</b>으로 입력해주세요</Tip>
+            <input className="f" id="name" name="name" autoComplete="name" maxLength={20} required aria-describedby="tip-name" placeholder="실명" />
+            {org?.length > 0 && (
+              <>
+                <Tip className="gap">반드시 <b>실제 소속된 공동체와 목장</b>을 골라주세요</Tip>
+                <FarmPicker org={org} value={place} onChange={setPlace} />
+              </>
+            )}
+            <p className="warn">실명과 실제 목장대로 설정하지 않으면 아이디가 임의로 삭제될 수 있어요.</p>
+          </>
+        )}
         <label htmlFor="email">이메일</label>
         <input className="f" id="email" name="email" type="email" autoComplete="email" required placeholder="example@email.com" />
         <label htmlFor="password">비밀번호</label>

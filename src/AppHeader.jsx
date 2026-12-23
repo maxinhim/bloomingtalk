@@ -18,7 +18,7 @@ export default function AppHeader() {
         <Icon name="bell" size={25} />{badges.unread > 0 && <span className="dot">{badges.unread > 99 ? '99+' : badges.unread}</span>}
       </button>
       <button className="ic" onClick={() => go('me')} aria-label={badges.pending ? `내 정보, 승인 대기 ${badges.pending}명` : '내 정보'}>
-        <Avatar name={me.name} size="s" />{badges.pending > 0 && <span className="dot">{badges.pending}</span>}
+        <Avatar name={me.name} photo={me.avatar} size="s" />{badges.pending > 0 && <span className="dot">{badges.pending}</span>}
       </button>
     </header>
   );

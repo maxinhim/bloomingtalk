@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import logo from './assets/logo.png';
+import * as api from './lib/api.js';
 import { back } from './lib/router.js';
 import { SHARE_STATUS } from './lib/kinds.js';
 import emptyMorning from './assets/empty-morning.webp';
@@ -36,7 +37,39 @@ export const Icon = ({ name, size = 24 }) => (
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PATHS[name]}</svg>
 );
 
-export const Avatar = ({ name = '', size = '' }) => <span className={`av ${size}`} aria-hidden="true">{[...name][0]}</span>;
+// 프로필 사진이 없거나 불러오지 못하면 이름의 첫 글자를 보여준다. photo는 사진 번호나 방금 고른 사진의 주소
+export const Avatar = ({ name = '', photo, size = '' }) => {
+  const [broken, setBroken] = useState(null);
+  return (
+    <span className={`av ${size}`} aria-hidden="true">
+      {photo && photo !== broken
+        ? <img src={photo.startsWith('data:') ? photo : `/api/photo?avatar=${photo}`} alt="" loading="lazy" onError={() => setBroken(photo)} />
+        : [...name][0] ?? <Icon name="person" size={34} />}
+    </span>
+  );
+};
+
+// 프로필 사진 고르기. 고른 사진은 정사각형으로 줄여 onPick에 넘긴다
+export function AvatarPicker({ name, photo, onPick }) {
+  const { say } = useApp();
+  async function pick(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      onPick(await api.face(file));
+    } catch {
+      say('이 사진은 열 수 없어요');
+    }
+  }
+  return (
+    <label className="face">
+      <Avatar name={name} photo={photo} size="l" />
+      <span className="cam"><Icon name="camera" size={18} /></span>
+      <input type="file" accept="image/*" aria-label={photo ? '프로필 사진 바꾸기' : '프로필 사진 넣기'} onChange={pick} />
+    </label>
+  );
+}
 
 // 흰색 로고 그림을 틀로 삼아 화면 색에 맞춰 칠한다 (styles.css의 .word)
 export const ChurchLogo = ({ className = '' }) => (

@@ -47,7 +47,7 @@ export function PostAuthor({ post, onDeleted }) {
 
   return (
     <div className="who">
-      <Avatar name={name} />
+      <Avatar name={name} photo={post.avatar} />
       <div><b>{name}</b><Aff>{post.aff}</Aff><span>{when(post.created_at)}{{ community: ' · 공동체만', farm: ' · 목장만', me: ' · 나만 보기' }[post.audience]}</span></div>
       {(post.mine || me.is_owner) && <button className="ic" aria-label="글 메뉴" onClick={() => setSheet('menu')}><Icon name="more" /></button>}
       {sheet === 'menu' && (

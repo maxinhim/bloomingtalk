@@ -220,7 +220,7 @@ export function People({ id }) {
         {waiting.length > 0 && <h2 className="sect">가입 신청 {waiting.length}</h2>}
         {waiting.map((p) => (
           <div className="member" key={p.id}>
-            <Avatar name={p.name} /><div><b>{p.name}</b><Aff>{p.aff}</Aff></div>
+            <Avatar name={p.name} photo={p.avatar} /><div><b>{p.name}</b><Aff>{p.aff}</Aff></div>
             <button className="btn g" onClick={() => answer(p, false)}>거절</button>
             <button className="btn" onClick={() => answer(p, true)}>승인</button>
           </div>
@@ -228,7 +228,7 @@ export function People({ id }) {
         {data && <h2 className="sect">교인 {inside.length}</h2>}
         {inside.map((p) => (
           <div className="member" key={p.id}>
-            <Avatar name={p.name} />
+            <Avatar name={p.name} photo={p.avatar} />
             <div><b>{p.name}</b><Aff>{p.aff}</Aff>{(p.me || p.leads) && <span className="t">{[p.me && '나', p.leads && role].filter(Boolean).join(' · ')}</span>}</div>
             {!p.me && <button className="btn g" onClick={() => setGiving(p)}>선물하기</button>}
           </div>

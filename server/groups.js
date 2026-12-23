@@ -105,7 +105,7 @@ const mustLead = async (q, gid, me) => need(await q.one('select 1 from groups wh
 export async function people(a, me) {
   const gid = id(a.id);
   mustJoin(gid, me);
-  return db.rows(`select u.id, u.name, c.name || '-' || f.name as aff, u.id = $2 as me, coalesce(m.status = 'wait', false) as waiting,
+  return db.rows(`select u.id, u.name, u.avatar, c.name || '-' || f.name as aff, u.id = $2 as me, coalesce(m.status = 'wait', false) as waiting,
       case when g.type = 'club' then u.id = g.owner_id when g.type = 'farm' then g.leader <> '' and u.name = g.leader else f.is_pastor end as leads
     from groups g join users u on u.status = 'approved' ${AFF}
     left join members m on m.group_id = g.id and m.user_id = u.id
@@ -114,7 +114,7 @@ export async function people(a, me) {
 }
 
 // 선물할 수 있는, 나와 같은 모임의 사람들
-export const circle = (_a, me) => db.rows(`select u.id, u.name, c.name || '-' || f.name as aff from users u ${AFF}
+export const circle = (_a, me) => db.rows(`select u.id, u.name, u.avatar, c.name || '-' || f.name as aff from users u ${AFF}
   where u.status = 'approved' and u.id <> $1 and (c.id = $2 or exists (
     select 1 from members m where m.user_id = u.id and m.status = 'in' and m.group_id = any($3::bigint[])))
   order by u.name`, [me.id, me.community_id, me.clubs]);
@@ -167,7 +167,7 @@ export const answerClub = (a, me) => tx(async (q) => {
 
 // 단체 채팅 ----------------------------------------------------------------
 
-const CHAT = `select m.id, m.body, m.created_at, m.author_id = $2 as mine, m.author_id, u.name as author
+const CHAT = `select m.id, m.body, m.created_at, m.author_id = $2 as mine, m.author_id, u.name as author, u.avatar
   from messages m join users u on u.id = m.author_id where m.group_id = $1`;
 
 // after 뒤에 온 대화. 없으면 최근 100개, before가 있으면 그 앞의 100개
@@ -191,7 +191,7 @@ export async function say(a, me) {
 
 // 교인 -------------------------------------------------------------------
 
-export const members = () => db.rows(`select u.id, u.name, u.status, u.is_admin, u.is_owner, u.farm_id, u.created_at, c.name || '-' || f.name as aff
+export const members = () => db.rows(`select u.id, u.name, u.avatar, u.status, u.is_admin, u.is_owner, u.farm_id, u.created_at, c.name || '-' || f.name as aff
   from users u ${AFF} order by u.is_owner desc, u.is_admin desc, coalesce(f.is_pastor, false) desc, u.created_at desc`);
 
 export async function setMemberStatus(a) {

@@ -49,7 +49,7 @@ export async function tx(work) {
 }
 
 // 기본 방식(16진수)은 두 배로 커지므로 base64로 받아 전송량을 줄인다
-export async function readPhoto(id) {
-  const row = await db.one("select encode(bytes, 'base64') as data from photos where id = $1", [id]);
+export async function readPhoto(id, table = 'photos') {
+  const row = await db.one(`select encode(bytes, 'base64') as data from ${table} where id = $1`, [id]);
   return row && Buffer.from(row.data, 'base64');
 }

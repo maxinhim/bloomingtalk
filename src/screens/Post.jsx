@@ -96,7 +96,7 @@ export default function Post({ id, tab }) {
         {comments.length === 0 && <p className="t" style={{ padding: '14px 0' }}>따뜻한 첫 댓글을 남겨보세요.</p>}
         {comments.map((c) => (
           <div className="cm" key={c.id}>
-            <Avatar name={c.author} size="s" />
+            <Avatar name={c.author} photo={c.avatar} size="s" />
             <div><b>{c.author}</b><Aff>{c.aff}</Aff> <span className="t">{when(c.created_at)}</span><p className="txt">{c.body}</p></div>
             {(c.mine || me.is_owner) && <button onClick={() => run(() => api.deleteComment(c.id))}>삭제</button>}
           </div>

@@ -35,7 +35,7 @@ function call(name, args = {}) {
 
 export const getMe = () => call('me');
 export const listOrg = () => call('org');
-export const signup = (fields) => call('signup', fields);
+export const signup = ({ avatar, ...fields }) => call('signup', { ...fields, avatar: base64(avatar) });
 export const login = (fields) => call('login', fields);
 export const logout = () => call('logout');
 export const saveMe = (name, farm) => call('saveMe', { name, farm });
@@ -45,28 +45,47 @@ export const countMine = () => call('countMine');
 
 // 사진 -------------------------------------------------------------------
 
-// 긴 변 1200px의 JPEG로 줄인다. 위치 정보 같은 메타데이터도 함께 지워진다.
-export async function shrink(file) {
+// 사진을 JPEG로 다시 그린다. 위치 정보 같은 메타데이터도 함께 지워진다.
+async function redraw(file, frame) {
   const src = URL.createObjectURL(file);
   try {
     const img = new Image();
     img.src = src;
     await img.decode();
-    const scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+    const { width, height, scale } = frame(img.naturalWidth, img.naturalHeight);
     const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    Object.assign(canvas, { width, height });
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.8));
-    if (!blob) throw new Error('image');
-    return blob;
+    ctx.fillRect(0, 0, width, height);
+    ctx.imageSmoothingQuality = 'high';
+    const w = img.naturalWidth * scale;
+    const h = img.naturalHeight * scale;
+    ctx.drawImage(img, (width - w) / 2, (height - h) / 2, w, h);
+    return canvas;
   } finally {
     URL.revokeObjectURL(src);
   }
 }
+
+// 긴 변 1200px
+export async function shrink(file) {
+  const canvas = await redraw(file, (w, h) => {
+    const scale = Math.min(1, 1200 / Math.max(w, h));
+    return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)), scale };
+  });
+  const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.8));
+  if (!blob) throw new Error('image');
+  return blob;
+}
+
+// 프로필 사진. 가운데를 256px 정사각형으로 잘라 data: 주소로 돌려준다
+export async function face(file) {
+  const canvas = await redraw(file, (w, h) => ({ width: 256, height: 256, scale: 256 / Math.min(w, h) }));
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+const base64 = (dataUrl) => dataUrl?.split(',')[1];
+export const setAvatar = (image) => call('setAvatar', { image: base64(image) });
 
 async function upload(blob) {
   const res = await fetch('/api/photo', { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob });

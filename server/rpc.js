@@ -4,10 +4,11 @@ import { Fail, need } from './fail.js';
 import * as groups from './groups.js';
 import * as notices from './notices.js';
 import * as posts from './posts.js';
+import { setAvatar } from './photo.js';
 import { RULES } from '../shared/shop.js';
 import { buy, lock, take, store } from './wallet.js';
 
-const me = (_a, user) => user && { id: user.id, name: user.name, status: user.status, is_admin: user.is_admin, is_owner: user.is_owner, farm_id: user.farm_id, is_pastor: !!user.is_pastor, community_id: user.community_id, aff: user.aff, groups: user.groups };
+const me = (_a, user) => user && { id: user.id, name: user.name, avatar: user.avatar, status: user.status, is_admin: user.is_admin, is_owner: user.is_owner, farm_id: user.farm_id, is_pastor: !!user.is_pastor, community_id: user.community_id, aff: user.aff, groups: user.groups };
 
 // 머리글의 숫자들: 안 읽은 알림, 가진 달란트, 승인 대기(대표 관리자)
 const badges = (_a, u) => db.one(`select talent,
@@ -16,7 +17,7 @@ const badges = (_a, u) => db.one(`select talent,
   from users where id = $1`, [u.id, u.is_owner]);
 
 async function alerts(_a, u) {
-  const rows = await db.rows(`select n.id, n.kind, n.item, n.is_read, n.created_at, n.post_id, n.group_id, a.name as actor, p.kind as post_kind, g.name as group_name
+  const rows = await db.rows(`select n.id, n.kind, n.item, n.is_read, n.created_at, n.post_id, n.group_id, a.name as actor, a.avatar, p.kind as post_kind, g.name as group_name
     from notifications n join users a on a.id = n.actor_id left join posts p on p.id = n.post_id left join groups g on g.id = n.group_id
     where n.user_id = $1 and (p.id is null or ${posts.VISIBLE}) order by n.id desc limit 50`, [u.id, u.groups]);
   await db.run('update notifications set is_read = true where user_id = $1 and not is_read', [u.id]);
@@ -66,7 +67,7 @@ const MEMBER = {
   decorate: posts.decorate, setLike: posts.setLike, comments: posts.comments, addComment: posts.addComment, deleteComment: posts.deleteComment,
   countMine: posts.countMine, boards: posts.boards, sermon: posts.sermon, latestSermon: posts.latestSermon,
   groups: groups.groups, people: groups.people, circle: groups.circle, saveClub: groups.saveClub, deleteClub: groups.deleteClub,
-  applyClub: groups.applyClub, leaveClub: groups.leaveClub, answerClub: groups.answerClub, chat: groups.chat, say: groups.say, saveMe: groups.saveMe,
+  applyClub: groups.applyClub, leaveClub: groups.leaveClub, answerClub: groups.answerClub, chat: groups.chat, say: groups.say, saveMe: groups.saveMe, setAvatar,
   notice: notices.notice,
 };
 const ADMIN = {

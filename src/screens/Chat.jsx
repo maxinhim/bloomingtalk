@@ -148,7 +148,7 @@ function Talk({ group }) {
             <div key={m.id}>
               {newDay && <p className="day">{day}</p>}
               <div className={`msg ${m.mine ? 'my' : ''} ${next ? 'next' : ''}`}>
-                {!m.mine && <Avatar name={m.author} size="s" />}
+                {!m.mine && <Avatar name={m.author} photo={m.avatar} size="s" />}
                 <div>
                   {!m.mine && !next && <b>{m.author}</b>}
                   <div className="line"><span className="bub">{m.body}</span><time>{clock(m.created_at)}</time></div>

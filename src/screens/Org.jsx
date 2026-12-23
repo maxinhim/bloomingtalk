@@ -75,7 +75,7 @@ export default function Org() {
         ))}
         {tab === 'people' && members?.map((m) => (
           <div className="member" key={m.id}>
-            <Avatar name={m.name} /><div><b>{m.name}</b><span className="t">{m.aff ?? '소속 없음'}</span></div>
+            <Avatar name={m.name} photo={m.avatar} /><div><b>{m.name}</b><span className="t">{m.aff ?? '소속 없음'}</span></div>
             <button className="btn g" onClick={() => setSheet({ type: 'move', member: m })}>소속 수정</button>
           </div>
         ))}

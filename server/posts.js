@@ -16,7 +16,7 @@ export const AFF = 'left join groups f on f.id = u.farm_id left join groups c on
 
 const SELECT = `select p.id, p.kind, p.title, p.ref, p.body, p.items, p.place, p.photo_id, p.sticker, p.cards, p.share_status,
     case when p.is_private then 'me' else coalesce(t.type, 'all') end as audience,
-    case when p.author_id = $1 then p.audience_id end as audience_id, p.sermon_id, p.group_id, p.created_at, p.author_id = $1 as mine, u.name as author, c.name || '-' || f.name as aff,
+    case when p.author_id = $1 then p.audience_id end as audience_id, p.sermon_id, p.group_id, p.created_at, p.author_id = $1 as mine, u.name as author, u.avatar, c.name || '-' || f.name as aff,
     s.preached_on, g.name as group_name,
     (select count(*) from likes l where l.post_id = p.id) as like_count,
     exists (select 1 from likes l where l.post_id = p.id and l.user_id = $1) as liked,
@@ -167,7 +167,7 @@ export const setLike = (a, me) => tx(async (q) => {
 // 댓글 -------------------------------------------------------------------
 
 export async function comments(a, me) {
-  return db.rows(`select m.id, m.body, m.created_at, m.author_id = $1 as mine, u.name as author, c.name || '-' || f.name as aff
+  return db.rows(`select m.id, m.body, m.created_at, m.author_id = $1 as mine, u.name as author, u.avatar, c.name || '-' || f.name as aff
     from comments m join posts p on p.id = m.post_id join users u on u.id = m.author_id ${AFF}
     where ${VISIBLE} and p.id = $3 order by m.id`, [me.id, me.groups, id(a.id)]);
 }

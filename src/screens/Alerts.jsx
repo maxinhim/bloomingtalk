@@ -41,7 +41,7 @@ export default function Alerts({ tab }) {
         {alerts?.length === 0 && <Empty>아직 알림이 없어요.</Empty>}
         {alerts?.map((a) => (
           <button key={a.id} className={`al ${a.is_read ? '' : 'new'}`} onClick={() => open(a)}>
-            <Avatar name={a.actor} />
+            <Avatar name={a.actor} photo={a.avatar} />
             <span><b>{a.actor}</b>{TEXT[a.kind](a)}<span className="t">{when(a.created_at)}</span></span>
           </button>
         ))}

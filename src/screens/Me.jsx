@@ -5,7 +5,7 @@ import { errorText } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
 import giftImage from '../assets/gift.webp';
 import { COIN } from '../Items.jsx';
-import { Avatar, BackHeader, ChurchLogo, FarmPicker, Icon, Segments, Sheet, useApp, useLoad } from '../ui.jsx';
+import { AvatarPicker, BackHeader, ChurchLogo, FarmPicker, Icon, Segments, Sheet, useApp, useLoad } from '../ui.jsx';
 import { clearFeeds, showMine } from './Feed.jsx';
 
 export default function Me({ tab }) {
@@ -16,6 +16,17 @@ export default function Me({ tab }) {
   const { data: counts = {} } = useLoad(api.countMine);
   const { data: org } = useLoad(api.listOrg);
   useEffect(() => { refreshBadges(); }, []);
+
+  async function changePhoto(image) {
+    try {
+      await api.setAvatar(image);
+      clearFeeds();
+      await loadMe();
+      say(image ? '프로필 사진을 바꿨어요' : '프로필 사진을 지웠어요');
+    } catch (err) {
+      say(errorText(err));
+    }
+  }
 
   async function save(e) {
     e.preventDefault();
@@ -36,7 +47,8 @@ export default function Me({ tab }) {
       <BackHeader title="내 정보" fallback={tab} />
       <main>
         <form className="me" onSubmit={save}>
-          <Avatar name={me.name} size="l" />
+          <AvatarPicker name={me.name} photo={me.avatar} onPick={changePhoto} />
+          {me.avatar && <button type="button" className="off" onClick={() => changePhoto(null)}>사진 지우기</button>}
           <div className="nm"><input className="f" aria-label="이름" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} /></div>
           {org?.length > 0 && <div className="orgp"><FarmPicker org={org} value={place} onChange={setPlace} /></div>}
           <button className="btn">저장</button>

@@ -27,7 +27,7 @@ function Preview({ item }) {
   return (
     <div className="view1">
       <article className={`smp ${isShiny(item.id) ? 'hi' : ''}`}>
-        <div className="who"><Avatar name={me.name} /><div><b>{me.name}</b><Aff>{me.aff}</Aff><span>방금</span></div></div>
+        <div className="who"><Avatar name={me.name} photo={me.avatar} /><div><b>{me.name}</b><Aff>{me.aff}</Aff><span>방금</span></div></div>
         <div className="ttl"><Sticker id={item.id} /><h2>내 글 제목</h2></div>
       </article>
     </div>

@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'nod
 import { promisify } from 'node:util';
 import { db, tx } from './db.js';
 import { need } from './fail.js';
+import { putAvatar } from './photo.js';
 
 const COOKIE = '__Host-sid';
 const DAYS = 365;
@@ -29,7 +30,7 @@ async function open(q, userId) {
   return cookie(token, DAYS * 86400);
 }
 
-const USER = `select u.id, u.name, u.status, u.is_admin, u.is_owner, u.farm_id, f.is_pastor, f.parent_id as community_id,
+const USER = `select u.id, u.name, u.status, u.is_admin, u.is_owner, u.avatar, u.farm_id, f.is_pastor, f.parent_id as community_id,
     c.name || '-' || f.name as aff,
     array(select m.group_id from members m where m.user_id = u.id and m.status = 'in') as clubs
   from users u left join groups f on f.id = u.farm_id left join groups c on c.id = f.parent_id`;
@@ -76,7 +77,7 @@ export async function setFarm(q, user, farm) {
   await startReading(q, user, before?.parent_id === parent_id ? [farm] : [farm, parent_id]);
 }
 
-export async function signup({ email, password, name, farm }, ctx) {
+export async function signup({ email, password, name, farm, avatar }, ctx) {
   email = text(email).toLowerCase();
   name = text(name);
   need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 200, 'bad_email');
@@ -93,6 +94,7 @@ export async function signup({ email, password, name, farm }, ctx) {
     const user = await q.one('insert into users (email, password_hash, name, status, is_admin, is_owner) values ($1, $2, $3, $4, $5, $5) returning id',
       [email, hash, name, first ? 'approved' : 'pending', first]);
     if (hasOrg) await setFarm(q, user.id, farm);
+    if (avatar) await putAvatar(q, user.id, avatar);
     return open(q, user.id);
   });
 }
