@@ -11,7 +11,7 @@ const scrollsSideways = (el, end) => {
 };
 
 // 바뀐 화면이 민 방향을 따라 들어오고, 고른 분류가 화면 밖에 있으면 보이게 한다
-function slideIn(step) {
+export function slideIn(step) {
   requestAnimationFrame(() => {
     document.querySelector('.chip[aria-pressed=true]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

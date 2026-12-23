@@ -6,6 +6,7 @@ import { useSwipe } from '../lib/swipe.js';
 import { when } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
 import { Empty, Failed, Icon, Photo, ShareBadge, useApp } from '../ui.jsx';
+import Chips from '../Chips.jsx';
 import AppHeader from '../AppHeader.jsx';
 import { Cards, isShiny } from '../Items.jsx';
 import { GroupList } from './Groups.jsx';
@@ -84,7 +85,7 @@ export function Posts({ data, setData, load, reload, kind, empty, showBoard }) {
 
 export const PAGE = 20;
 
-// 아침묵상의 '주일설교'는 boardId의 설교(없으면 가장 최근 설교)와 그 묵상 글을 보여준다
+// 아침묵상의 '전체'는 boardId의 설교(없으면 가장 최근 설교)와 그 묵상 글을 보여준다
 export default function Feed({ kind, boardId }) {
   const { refreshBadges } = useApp();
   const key = boardId ? `board-${boardId}` : kind;
@@ -136,11 +137,7 @@ export default function Feed({ kind, boardId }) {
     <>
       <AppHeader />
       <main {...main} {...swipe}>
-        <div className="chips">
-          {KINDS[kind].filters.map(([name, label]) => (
-            <button key={name} className="chip" aria-pressed={name === filter} onClick={() => choose(name)}>{label}</button>
-          ))}
-        </div>
+        <Chips options={KINDS[kind].filters} value={filter} onChoose={choose} />
         {failed && !data && <Failed onRetry={load} />}
         {boards && data && !data.board && <NoSermon boards={data.boards} />}
         {boards && data?.board && (
@@ -152,7 +149,7 @@ export default function Feed({ kind, boardId }) {
         )}
         {groups && data && <GroupList groups={data} filter={filter} />}
         {!boards && !groups && data && (
-          <Posts data={data} setData={setData} load={more} reload={load} kind={kind} showBoard empty={<>아직 글이 없어요.<br />첫 글을 남겨보세요.</>} />
+          <Posts data={data} setData={setData} load={more} reload={load} kind={kind} showBoard empty={<NoPosts filter={filter} />} />
         )}
       </main>
     </>
@@ -164,6 +161,16 @@ function openBoard(board, boards) {
   const key = `board-${board.id}`;
   memory[key] = { ...memory[key], filter: 'all', scroll: 0, data: { ...memory[key]?.data, boards, board } };
   go(key, { replace: true });
+}
+
+function NoPosts({ filter }) {
+  const { me } = useApp();
+  if (['community', 'farm'].includes(filter)) {
+    if (!me.farm_id) return <>아직 공동체와 목장을 고르지 않았어요.<button className="link" onClick={() => go('me')}>내 정보에서 고르기</button></>;
+    if (filter === 'farm' && !me.groups.includes(me.farm_id)) return <>담당 교역자는 목장이 따로 없어요.<br />공동체에서 함께 볼 수 있어요.</>;
+    return <>우리 {filter === 'farm' ? '목장' : '공동체'} 글이 아직 없어요.<br />첫 글을 남겨보세요.</>;
+  }
+  return <>아직 글이 없어요.<br />첫 글을 남겨보세요.</>;
 }
 
 function NoSermon({ boards }) {

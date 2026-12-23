@@ -25,11 +25,9 @@ const SELECT = `select p.id, p.kind, p.title, p.ref, p.body, p.items, p.place, p
 const FILTERS = {
   all: () => 'true',
   mine: () => 'p.author_id = $1',
-  open: () => "p.share_status = 'open'",
-  // 내 모임: 나와 같은 공동체이거나 같은 기타모임에 있는 사람들
-  circle: (add, me) => `(p.author_id = $1
-    or u.farm_id in (select id from groups where parent_id = ${add(me.community_id)}::bigint)
-    or exists (select 1 from members m where m.user_id = p.author_id and m.status = 'in' and m.group_id = any(${add(me.clubs)}::bigint[])))`,
+  // 나와 같은 공동체, 같은 목장 사람들이 쓴 글. 담당 교역자는 목장이 없다
+  community: (add, me) => `u.farm_id in (select id from groups where parent_id = ${add(me.community_id)}::bigint)`,
+  farm: (add, me) => `u.farm_id = ${add(me.is_pastor ? null : me.farm_id)}::bigint`,
 };
 
 export async function posts({ kind, filter = 'all', sermon, group, count = 20 }, me) {

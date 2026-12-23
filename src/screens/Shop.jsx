@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { back, go } from '../lib/router.js';
+import Chips from '../Chips.jsx';
 import { useSwipe } from '../lib/swipe.js';
 import { errorText, when } from '../lib/format.js';
 import { getItem, itemLabel, ITEMS, RULES, tier } from '../../shared/shop.js';
@@ -80,9 +81,7 @@ export default function Shop({ tab: from }) {
         {data && (
           <>
             <Wallet label="내 달란트" talent={data.talent}><button onClick={() => go('talent')}>모으는 방법</button></Wallet>
-            <div className="chips tabs4">
-              {TABS.map(([key, label]) => <button key={key} className="chip" aria-pressed={key === tab} onClick={() => choose(key)}>{label}</button>)}
-            </div>
+            <Chips options={TABS} value={tab} onChoose={choose} />
             {tab === 'sticker' && TIERS.map(([level, name, note]) => (
               <section key={level}><h2 className="sect">{name}<small>{note}</small></h2>
                 <Goods items={ITEMS.filter((x) => x.type === 'sticker' && tier(x) === level)} prices onPick={pick} /></section>
