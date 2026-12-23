@@ -117,7 +117,7 @@ export default function Feed({ kind }) {
   return (
     <>
       <header>
-        <h1 className="logo"><img src={emblem} alt="" />꽃피는톡</h1>
+        <h1 className="logo"><img src={emblem} alt="" />사랑이톡</h1>
         <button className="ic" onClick={() => go('alerts')} aria-label={unread ? `알림 ${unread}개` : '알림'}>
           <Icon name="bell" size={25} />{unread > 0 && <span className="dot">{unread > 99 ? '99+' : unread}</span>}
         </button>
