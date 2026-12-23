@@ -183,6 +183,15 @@ main.login{background:url(./assets/login-bg.webp) 50% 100%/cover no-repeat}
 .auth h1{font-size:1.1875rem;font-weight:300;letter-spacing:-.03em;text-align:center;margin-top:18px}
 .auth .lead{color:var(--sub);text-align:center;font-size:.9375rem;margin-top:4px}
 .auth .btn{margin-top:26px}
+.install a.go{text-decoration:none;display:flex;align-items:center;justify-content:center}
+.install .lead{margin-top:16px}
+.steps{list-style:none;counter-reset:s;margin:22px 0 0;padding:6px 18px;background:var(--card);border:1px solid var(--line);border-radius:22px}
+.steps li{counter-increment:s;display:flex;gap:12px;padding:14px 0;line-height:1.5}
+.steps li+li{border-top:1px solid var(--line)}
+.steps li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--tint);color:var(--brand);font-size:.8125rem;font-weight:600;line-height:24px;text-align:center}
+.steps b{font-weight:600}
+.steps small{display:block;color:var(--sub);font-size:.875rem}
+.steps svg{display:inline;vertical-align:-4px;color:var(--brand)}
 .err{color:var(--love);font-size:.9375rem;margin-top:14px}
 
 /* 주일설교: 한 주씩 넘기는 줄 */
