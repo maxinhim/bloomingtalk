@@ -68,13 +68,13 @@ article{background:var(--card);border:1px solid var(--line);border-radius:24px;p
 .item h2{font-size:1rem;font-weight:600;line-height:1.45}
 .meta{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:.8125rem;color:var(--sub);flex-wrap:wrap}
 .meta span{display:flex;gap:4px;align-items:center}
-.noimg{display:grid!important;place-items:center;background:var(--tint);color:var(--brand)}
-.noimg svg{opacity:.6}
 .st{padding:1px 10px;border-radius:12px;background:var(--tint);color:var(--brand);font-weight:500;font-size:.8125rem;white-space:nowrap}
 .st.b{background:#fdf4e6;color:#8d5a12}
 .st.c{background:var(--fill);color:var(--sub)}
 .empty{text-align:center;color:var(--sub);padding:56px 0}
 .empty svg{margin:0 auto 14px;color:var(--brand);opacity:.6}
+/* 그림의 옅은 바탕이 화면에 스며들게 가장자리를 흐린다 */
+.empty .art{display:block;width:220px;height:220px;margin:-24px auto 6px;-webkit-mask:radial-gradient(closest-side,#000 72%,transparent);mask:radial-gradient(closest-side,#000 72%,transparent)}
 .note{color:var(--sub);font-size:.8125rem;text-align:center;padding-top:20px}
 
 /* 글 보기 */
@@ -135,7 +135,7 @@ form .photo{display:flex;align-items:center;justify-content:center;gap:8px;min-h
 .church{width:150px;margin:44px auto 8px;opacity:.7}
 
 /* 로그인 */
-main.login{background:radial-gradient(95% 340px at 50% 150px,var(--glow),transparent)}
+main.login{background:url(./assets/login-bg.webp) 50% 100%/cover no-repeat}
 .auth{padding:44px 6px 24px}
 .auth .emblem{display:block;width:104px;height:104px;margin:0 auto 22px}
 .auth .word{width:200px;margin:0 auto}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import emblem from '../assets/emblem-small.png';
+import giftImage from '../assets/gift.webp';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { boardName, isThisWeek, when } from '../lib/format.js';
@@ -51,7 +52,7 @@ function useRemembered(key, filter, fetch) {
   return { data, setData, failed, load, main: { ref: view, onScroll, className: 'glow' } };
 }
 
-function Posts({ data, setData, load, share, empty, showBoard }) {
+function Posts({ data, setData, load, kind, empty, showBoard }) {
   const [busy, setBusy] = useState(false);
   const patch = (id, change) => setData((d) => ({ ...d, posts: d.posts.map((p) => (p.id === id ? { ...p, ...change } : p)) }));
   const drop = (id) => setData((d) => ({ ...d, posts: d.posts.filter((p) => p.id !== id) }));
@@ -60,10 +61,10 @@ function Posts({ data, setData, load, share, empty, showBoard }) {
     await load();
     setBusy(false);
   };
-  if (data.posts.length === 0) return <Empty>{empty}</Empty>;
+  if (data.posts.length === 0) return <Empty art={kind}>{empty}</Empty>;
   return (
     <>
-      {data.posts.map((p) => (share
+      {data.posts.map((p) => (kind === 'share'
         ? <ShareRow key={p.id} post={p} />
         : (
           <article key={p.id}>
@@ -133,7 +134,7 @@ export default function Feed({ kind }) {
         {failed && !data && <Failed onRetry={load} />}
         {boards && data && <Boards boards={data} />}
         {!boards && data && (
-          <Posts data={data} setData={setData} load={more} share={kind === 'share'} showBoard empty={<>아직 글이 없어요.<br />첫 글을 남겨보세요.</>} />
+          <Posts data={data} setData={setData} load={more} kind={kind} showBoard empty={<>아직 글이 없어요.<br />첫 글을 남겨보세요.</>} />
         )}
       </main>
     </>
@@ -144,7 +145,7 @@ function Boards({ boards }) {
   const { me } = useApp();
   return (
     <>
-      {boards.length === 0 && <Empty>아직 게시판이 없어요.</Empty>}
+      {boards.length === 0 && <Empty art="morning">아직 게시판이 없어요.</Empty>}
       {boards.map((b) => (
         <button key={b.id} className="week" onClick={() => go(`board-${b.id}`)}>
           <div className="top">{boardName(b.preached_on)}{isThisWeek(b.preached_on) && <span className="st">이번 주</span>}</div>
@@ -190,7 +191,7 @@ export function Board({ id }) {
               {hasSermonText(sermon) && <button className="btn" onClick={() => go(`sermon-${id}`)}>설교 요약</button>}
               {me.is_admin && <button className="link" onClick={() => go(`editboard-${id}`)}>게시판 수정</button>}
             </div>
-            <Posts data={data} setData={setData} load={more} empty={<>아직 묵상이 없어요.<br />첫 묵상을 남겨보세요.</>} />
+            <Posts data={data} setData={setData} load={more} kind="morning" empty={<>아직 묵상이 없어요.<br />첫 묵상을 남겨보세요.</>} />
           </>
         )}
       </main>
@@ -200,7 +201,7 @@ export function Board({ id }) {
 
 const ShareRow = ({ post }) => (
   <button className="item" onClick={() => go(`post-${post.id}`)}>
-    {post.image ? <Photo src={post.image} alt={post.title} /> : <span className="pic noimg"><Icon name="gift" size={32} /></span>}
+    {post.image ? <Photo src={post.image} alt={post.title} /> : <img className="pic" src={giftImage} alt="" />}
     <div>
       <h2>{post.title}</h2>
       <span className="t">{post.place && `${post.place} · `}{when(post.created_at)}</span>

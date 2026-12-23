@@ -2,6 +2,9 @@ import { createContext, useContext, useEffect, useRef } from 'react';
 import logo from './assets/logo.png';
 import { back } from './lib/router.js';
 import { SHARE_STATUS } from './lib/kinds.js';
+import emptyMorning from './assets/empty-morning.webp';
+import emptyShare from './assets/empty-share.webp';
+import emptyThanks from './assets/empty-thanks.webp';
 
 export const AppContext = createContext(null);
 export const useApp = () => useContext(AppContext);
@@ -56,7 +59,14 @@ export const BackHeader = ({ title, fallback, children }) => (
   </header>
 );
 
-export const Empty = ({ children }) => <div className="empty"><Icon name="heart" size={30} />{children}</div>;
+const EMPTY_ART = { morning: emptyMorning, thanks: emptyThanks, share: emptyShare };
+
+export const Empty = ({ art, children }) => (
+  <div className="empty">
+    {art ? <img className="art" src={EMPTY_ART[art]} alt="" /> : <Icon name="heart" size={30} />}
+    {children}
+  </div>
+);
 
 export const Failed = ({ onRetry }) => (
   <div className="empty">불러오지 못했어요.<button className="link" onClick={onRetry}>다시 시도</button></div>
