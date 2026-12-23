@@ -113,7 +113,7 @@ export async function dropPosts(q, where, params) {
 export async function deletePost(a, me) {
   const gone = await tx(async (q) => {
     const p = await mustSee(q, a.id, me);
-    need(p.author_id === me.id || me.is_admin, 'forbidden', 403);
+    need(p.author_id === me.id || me.is_owner, 'forbidden', 403);
     return dropPosts(q, 'p.id = $1', [p.id]);
   });
   await purgePhotos(gone);
@@ -164,7 +164,7 @@ export const addComment = (a, me) => tx(async (q) => {
 });
 
 export async function deleteComment(a, me) {
-  need(await db.run('delete from comments where id = $1 and (author_id = $2 or $3)', [id(a.id), me.id, me.is_admin]), 'gone', 404);
+  need(await db.run('delete from comments where id = $1 and (author_id = $2 or $3)', [id(a.id), me.id, me.is_owner]), 'gone', 404);
 }
 
 export async function countMine(_a, me) {

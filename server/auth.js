@@ -125,13 +125,12 @@ export async function changePassword({ current, next }, me, ctx) {
   await db.run('delete from sessions where user_id = $1 and token_hash <> $2', [me.id, sha(ctx.token)]);
 }
 
-// 관리자의 비밀번호는 대표 관리자만 새로 만들 수 있다.
-// 관리자가 새 임시 비밀번호를 만들어 본인에게 알려준다. 전에 로그인한 기기는 모두 로그아웃된다
-export async function resetPassword({ id }, me) {
+// 대표 관리자가 새 임시 비밀번호를 만들어 본인에게 알려준다. 전에 로그인한 기기는 모두 로그아웃된다
+export async function resetPassword({ id }) {
   const letters = 'abcdefghjkmnpqrstuvwxyz23456789';
   const password = Array.from({ length: 10 }, () => letters[randomInt(letters.length)]).join('');
   const hash = await hashPassword(password);
-  need(await db.run('update users set password_hash = $2 where id = $1 and not is_owner and (not is_admin or $3)', [id, hash, me.is_owner]), 'gone', 404);
+  need(await db.run('update users set password_hash = $2 where id = $1 and not is_owner', [id, hash]), 'gone', 404);
   await db.run('delete from sessions where user_id = $1', [id]);
   return { password };
 }

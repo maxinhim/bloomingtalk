@@ -42,11 +42,14 @@ const dropGroup = async (q, gid) => {
   return gone;
 };
 
-export async function deleteOrg(a) {
+export async function deleteOrg(a, me) {
   const gone = await tx(async (q) => {
     const gid = id(a.id);
     need(await q.one("select 1 from groups where id = $1 and type <> 'club' and not is_pastor for update", [gid]), 'gone', 404);
     need(!await q.one('select 1 from users where farm_id in (select id from groups where id = $1 or parent_id = $1) limit 1', [gid]), 'has_members', 409);
+    // 모임을 지우면 그 안의 글도 지워지므로, 글이 있으면 대표 관리자만 지울 수 있다
+    need(me.is_owner || !await q.one(`with g as (select id from groups where id = $1 or parent_id = $1)
+      select 1 from posts where group_id in (select id from g) union all select 1 from messages where group_id in (select id from g) limit 1`, [gid]), 'has_posts', 403);
     return dropGroup(q, gid);
   });
   await purgePhotos(gone);
@@ -130,8 +133,8 @@ export const saveClub = (a, me) => tx(async (q) => {
 export async function deleteClub(a, me) {
   const gone = await tx(async (q) => {
     const gid = id(a.id);
-    // 관리자도 문제가 있는 모임을 지울 수 있다
-    if (me.is_admin) need(await q.one("select 1 from groups where id = $1 and type = 'club' for update", [gid]), 'gone', 404);
+    // 대표 관리자도 문제가 있는 모임을 지울 수 있다
+    if (me.is_owner) need(await q.one("select 1 from groups where id = $1 and type = 'club' for update", [gid]), 'gone', 404);
     else await mustLead(q, gid, me);
     return dropGroup(q, gid);
   });

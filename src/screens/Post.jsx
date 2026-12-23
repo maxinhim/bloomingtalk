@@ -98,7 +98,7 @@ export default function Post({ id, tab }) {
           <div className="cm" key={c.id}>
             <Avatar name={c.author} size="s" />
             <div><b>{c.author}</b><Aff>{c.aff}</Aff> <span className="t">{when(c.created_at)}</span><p className="txt">{c.body}</p></div>
-            {(c.mine || me.is_admin) && <button onClick={() => run(() => api.deleteComment(c.id))}>삭제</button>}
+            {(c.mine || me.is_owner) && <button onClick={() => run(() => api.deleteComment(c.id))}>삭제</button>}
           </div>
         ))}
         <div ref={end} />

@@ -3,6 +3,7 @@ import * as api from '../lib/api.js';
 import { errorText, when } from '../lib/format.js';
 import { Avatar, BackHeader, Empty, Failed, Sheet, useApp } from '../ui.jsx';
 
+// 대표 관리자만 쓴다
 export default function Members() {
   const { me, say } = useApp();
   const [members, setMembers] = useState(null);
@@ -17,7 +18,7 @@ export default function Members() {
       setFailed(true);
     }
   };
-  useEffect(() => { if (me.is_admin) load(); }, [me.is_admin]);
+  useEffect(() => { if (me.is_owner) load(); }, [me.is_owner]);
 
   async function reset(member) {
     try {
@@ -74,12 +75,12 @@ export default function Members() {
     <>
       <BackHeader title="교인 관리" fallback="me" />
       <main>
-        {!me.is_admin && <Empty>관리자만 볼 수 있어요.</Empty>}
+        {!me.is_owner && <Empty>대표 관리자만 볼 수 있어요.</Empty>}
         {failed && !members && <Failed onRetry={load} />}
         {members && (
           <>
             {group('승인 대기', 'pending', (m) => <>{block(m)}{approve(m)}</>)}
-            {group('교인', 'approved', (m) => !m.is_owner && (me.is_owner || !m.is_admin) && manage(m))}
+            {group('교인', 'approved', (m) => !m.is_owner && manage(m))}
             {group('차단됨', 'blocked', approve)}
           </>
         )}
@@ -87,7 +88,7 @@ export default function Members() {
       {asking?.step === 'menu' && (
         <Sheet key="menu" label="교인 관리" onClose={() => setAsking(null)}>
           <p>{asking.member.name}님</p>
-          {me.is_owner && <button className="btn g" onClick={() => setAsking({ ...asking, step: 'admin' })}>{asking.member.is_admin ? '관리자 해제하기' : '관리자로 지정하기'}</button>}
+          <button className="btn g" onClick={() => setAsking({ ...asking, step: 'admin' })}>{asking.member.is_admin ? '관리자 해제하기' : '관리자로 지정하기'}</button>
           <button className="btn g" onClick={() => setAsking({ ...asking, step: 'reset' })}>비밀번호 새로 만들기</button>
           {!asking.member.is_admin && <button className="btn g on" onClick={() => setAsking({ ...asking, step: 'block' })}>차단하기</button>}
           <button className="btn g" onClick={() => setAsking(null)}>닫기</button>
@@ -97,7 +98,7 @@ export default function Members() {
         <Sheet key="admin" label="관리자 지정" onClose={() => setAsking(null)}>
           {asking.member.is_admin
             ? <p>{asking.member.name}님의 관리자 권한을 뺄까요?<span className="t">교인으로는 그대로 쓸 수 있어요</span></p>
-            : <p>{asking.member.name}님을 관리자로 지정할까요?<span className="t">광고와 설교 올리기, 교인 승인과 차단, 비밀번호 새로 만들기, 공동체·목장 관리, 다른 사람의 글 삭제를 할 수 있어요</span></p>}
+            : <p>{asking.member.name}님을 관리자로 지정할까요?<span className="t">광고와 설교 올리기, 공동체·목장 관리를 할 수 있어요</span></p>}
           <button className="btn g" onClick={() => setAsking(null)}>취소</button>
           <button className="btn" onClick={() => appoint(asking.member, !asking.member.is_admin)}>{asking.member.is_admin ? '해제' : '지정'}</button>
         </Sheet>

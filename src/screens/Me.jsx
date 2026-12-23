@@ -54,7 +54,7 @@ export default function Me({ tab }) {
           <>
             <p className="lab">관리자</p>
             <div className="rows" style={{ marginTop: 0 }}>
-              <button onClick={() => go('members')}><Icon name="people" size={26} /><span>교인 관리</span>{badges.pending > 0 && <span className="st" style={{ flex: 'none' }}>승인 대기 {badges.pending}명</span>}</button>
+              {me.is_owner && <button onClick={() => go('members')}><Icon name="people" size={26} /><span>교인 관리</span>{badges.pending > 0 && <span className="st" style={{ flex: 'none' }}>승인 대기 {badges.pending}명</span>}</button>}
               <button onClick={() => go('org')}><Icon name="people" size={26} /><span>공동체·목장 관리</span></button>
             </div>
           </>

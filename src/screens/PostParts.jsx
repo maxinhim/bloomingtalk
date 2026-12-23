@@ -50,7 +50,7 @@ export function PostAuthor({ post, showBoard, onDeleted }) {
     <div className="who">
       <Avatar name={name} />
       <div><b>{name}</b><Aff>{post.aff}</Aff><span>{when(post.created_at)}{post.is_private && ' · 나만 보기'}{showBoard && post.preached_on && ` · ${sermonName(post.preached_on)}`}</span></div>
-      {(post.mine || me.is_admin) && <button className="ic" aria-label="글 메뉴" onClick={() => setSheet('menu')}><Icon name="more" /></button>}
+      {(post.mine || me.is_owner) && <button className="ic" aria-label="글 메뉴" onClick={() => setSheet('menu')}><Icon name="more" /></button>}
       {sheet === 'menu' && (
         <Sheet label="글 메뉴" onClose={() => setSheet(null)}>
           {post.mine && <button className="btn g" onClick={() => go(`edit-${post.id}`)}>수정하기</button>}

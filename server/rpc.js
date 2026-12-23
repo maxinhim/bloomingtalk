@@ -9,11 +9,11 @@ import { buy, lock, take, store } from './wallet.js';
 
 const me = (_a, user) => user && { id: user.id, name: user.name, status: user.status, is_admin: user.is_admin, is_owner: user.is_owner, farm_id: user.farm_id, community_id: user.community_id, aff: user.aff, groups: user.groups };
 
-// 머리글의 숫자들: 안 읽은 알림, 가진 달란트, 승인 대기(관리자)
+// 머리글의 숫자들: 안 읽은 알림, 가진 달란트, 승인 대기(대표 관리자)
 const badges = (_a, u) => db.one(`select talent,
     (select count(*) from notifications where user_id = $1 and not is_read) as unread,
     case when $2 then (select count(*) from users where status = 'pending') else 0 end as pending
-  from users where id = $1`, [u.id, u.is_admin]);
+  from users where id = $1`, [u.id, u.is_owner]);
 
 async function alerts(_a, u) {
   const rows = await db.rows(`select n.id, n.kind, n.item, n.is_read, n.created_at, n.post_id, n.group_id, a.name as actor, p.kind as post_kind, g.name as group_name
@@ -72,10 +72,10 @@ const MEMBER = {
 const ADMIN = {
   saveNotice: notices.saveNotice,
   saveSermon: posts.saveSermon, deleteSermon: posts.deleteSermon, saveOrg: groups.saveOrg, deleteOrg: groups.deleteOrg, importData: groups.importData,
-  members: groups.members, setMemberStatus: groups.setMemberStatus, moveMember: groups.moveMember, resetPassword: auth.resetPassword,
+  members: groups.members, moveMember: groups.moveMember,
 };
 
-const OWNER = { setAdmin: groups.setAdmin };
+const OWNER = { setAdmin: groups.setAdmin, setMemberStatus: groups.setMemberStatus, resetPassword: auth.resetPassword };
 
 async function call(name, args, ctx) {
   if (Object.hasOwn(OPEN, name)) return OPEN[name](args, ctx.user, ctx);
