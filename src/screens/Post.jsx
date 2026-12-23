@@ -7,7 +7,13 @@ import { KINDS, SHARE_STATUS, WANT_TEXT } from '../lib/kinds.js';
 import { Aff, Avatar, BackHeader, Empty, Failed, Icon, Photo, Segments, ShareBadge, useApp } from '../ui.jsx';
 import WriteButton from '../WriteButton.jsx';
 import { Cards } from '../Items.jsx';
+import { openDirect } from './Chat.jsx';
 import { Heading, PostActions, PostAuthor, PostBody } from './PostParts.jsx';
+
+// 전화번호면 눌러서 바로 걸 수 있게 한다
+const Contact = ({ text }) => (
+  <p className="contact"><span>연락처</span>{/^[\d\s+()-]{8,}$/.test(text) ? <a href={`tel:${text.replace(/[^\d+]/g, '')}`}>{text}</a> : text}</p>
+);
 
 export default function Post({ id, tab }) {
   const { me, say } = useApp();
@@ -64,6 +70,13 @@ export default function Post({ id, tab }) {
   const share = post.kind === 'share';
   const wanted = comments.some((c) => c.mine && c.body === WANT_TEXT);
 
+  const commentForm = (
+    <form className={share && !post.mine ? 'bar in' : 'bar'} onSubmit={send}>
+      <input ref={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={500} autoComplete="off" aria-label="댓글" placeholder="댓글을 입력하세요" />
+      <button className="send" aria-label="댓글 보내기" disabled={busy}><Icon name="send" /></button>
+    </form>
+  );
+
   return (
     <>
       {header}
@@ -73,6 +86,7 @@ export default function Post({ id, tab }) {
             <Photo src={post.image} alt={post.title} />
             <div style={{ margin: '20px 0 4px' }}><Heading sticker={post.sticker} title={post.title} big /></div>
             <div className="meta" style={{ margin: '0 0 16px' }}>{!post.mine && <ShareBadge status={post.share_status} />}{post.place && <span>{post.place}</span>}</div>
+            {post.contact && <Contact text={post.contact} />}
           </>
         )}
         <PostAuthor post={post} onDeleted={() => back(fallback)} />
@@ -85,7 +99,7 @@ export default function Post({ id, tab }) {
         )}
         {share && !post.mine && (
           <div className="want">
-            <button className="btn" disabled={busy || wanted || post.share_status !== 'open'}
+            <button className="btn soft" disabled={busy || wanted || post.share_status !== 'open'}
               onClick={() => run(() => api.addComment(id, WANT_TEXT), ({ earned }) => say(earned ? `댓글로 전했어요. 달란트 ${earned}개를 받았어요` : '댓글로 전했어요'))}>
               {post.share_status !== 'open' ? { reserved: '예약된 물건이에요', done: '나눔이 끝났어요' }[post.share_status] : wanted ? '받고 싶다고 전했어요' : '받고 싶어요'}
             </button>
@@ -101,13 +115,13 @@ export default function Post({ id, tab }) {
             {(c.mine || me.is_owner) && <button onClick={() => run(() => api.deleteComment(c.id))}>삭제</button>}
           </div>
         ))}
+        {share && !post.mine && commentForm}
         <div ref={end} />
       </main>
       <WriteButton board={post.sermon_id} group={post.group_id} />
-      <form className="bar" onSubmit={send}>
-        <input ref={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={500} autoComplete="off" aria-label="댓글" placeholder="댓글을 입력하세요" />
-        <button className="send" aria-label="댓글 보내기" disabled={busy}><Icon name="send" /></button>
-      </form>
+      {share && !post.mine
+        ? <div className="bar"><button className="btn" onClick={() => openDirect(post.author_id, `'${post.title}' 나눔 글을 보고 연락드려요.`)}>채팅하기</button></div>
+        : commentForm}
     </>
   );
 }

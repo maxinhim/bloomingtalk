@@ -9,3 +9,35 @@ self.addEventListener('fetch', (e) => {
   if (e.request.mode !== 'navigate') return;
   e.respondWith(fetch(e.request).catch(() => new Response(OFFLINE, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
 });
+
+// 새 메시지 알림. tag는 대화 화면의 경로(chat-번호, dm-번호)라서 대화마다 알림이 하나씩만 쌓인다
+const apple = /iPhone|iPad|Macintosh/.test(self.navigator.userAgent) && !/Chrome/.test(self.navigator.userAgent);
+
+const ask = (client, tag) => new Promise((done) => {
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = (e) => done(e.data === true);
+  setTimeout(done, 500, false);
+  client.postMessage({ type: 'push', tag }, [port2]);
+});
+
+self.addEventListener('push', (e) => {
+  const { title = '사랑이톡', body = '새 메시지가 왔어요', tag = 'alerts-message' } = e.data?.json() ?? {};
+  e.waitUntil((async () => {
+    const open = await self.clients.matchAll({ type: 'window' });
+    const watching = (await Promise.all(open.map((c) => ask(c, tag)))).includes(true);
+    // 애플은 알림을 띄우지 않으면 권한을 거두므로 늘 띄운다
+    if (watching && !apple) return;
+    await self.registration.showNotification(title, { body, tag, renotify: true, icon: '/icon-192.png', data: tag });
+  })());
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const tag = e.notification.data;
+  e.waitUntil((async () => {
+    const [client] = await self.clients.matchAll({ type: 'window' });
+    if (!client) return self.clients.openWindow(`/#${tag}`);
+    await client.focus();
+    client.postMessage({ type: 'open', tag });
+  })());
+});

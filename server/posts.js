@@ -14,7 +14,7 @@ export const VISIBLE = `(p.author_id = $1 or (not p.is_private and (p.audience_i
 // '공동체-목장' 글자를 만드는 연결. u가 글쓴이다
 export const AFF = 'left join groups f on f.id = u.farm_id left join groups c on c.id = f.parent_id';
 
-const SELECT = `select p.id, p.kind, p.title, p.ref, p.body, p.items, p.place, p.photo_id, p.sticker, p.cards, p.share_status,
+const SELECT = `select p.id, p.kind, p.title, p.ref, p.body, p.items, p.place, p.contact, p.author_id, p.photo_id, p.sticker, p.cards, p.share_status,
     case when p.is_private then 'me' else coalesce(t.type, 'all') end as audience,
     case when p.author_id = $1 then p.audience_id end as audience_id, p.sermon_id, p.group_id, p.created_at, p.author_id = $1 as mine, u.name as author, u.avatar, c.name || '-' || f.name as aff,
     s.preached_on, g.name as group_name,
@@ -83,7 +83,7 @@ export async function savePost(a, me) {
     const kind = old?.kind ?? a.kind;
     need(KINDS.includes(kind));
     const f = {
-      title: text(a.title), ref: text(a.ref), body: text(a.body), place: text(a.place),
+      title: text(a.title), ref: text(a.ref), body: text(a.body), place: text(a.place), contact: text(a.contact),
       items: (Array.isArray(a.items) ? a.items : []).map(text).filter(Boolean),
       photo_id: a.photo_id || null,
       ...(['morning', 'thanks'].includes(kind) && await readAudience(q, a, old, me)),

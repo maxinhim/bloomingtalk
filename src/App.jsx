@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as api from './lib/api.js';
 import { go, useRoute } from './lib/router.js';
 import { KINDS } from './lib/kinds.js';
+import { onPush, syncPush } from './lib/push.js';
 import { useSwipe } from './lib/swipe.js';
 import { errorText } from './lib/format.js';
 import { AppContext, Empty, Failed, Icon, useApp } from './ui.jsx';
@@ -12,13 +13,13 @@ import Home from './screens/Home.jsx';
 import NoticeForm from './screens/NoticeForm.jsx';
 import Post from './screens/Post.jsx';
 import Write from './screens/Write.jsx';
-import Alerts from './screens/Alerts.jsx';
+import Alerts, { NewChat } from './screens/Alerts.jsx';
 import Me from './screens/Me.jsx';
 import Members from './screens/Members.jsx';
 import Sermon from './screens/Sermon.jsx';
 import SermonForm from './screens/SermonForm.jsx';
 import { ClubForm, People, Room } from './screens/Groups.jsx';
-import Chat from './screens/Chat.jsx';
+import Chat, { Direct } from './screens/Chat.jsx';
 import Shop, { Give, Talent } from './screens/Shop.jsx';
 import Org from './screens/Org.jsx';
 
@@ -31,7 +32,7 @@ const loadFont = () => {
 export default function App() {
   // undefined는 확인하는 중, null은 로그인하지 않은 상태
   const [me, setMe] = useState(undefined);
-  const [badges, setBadges] = useState({ unread: 0, pending: 0, talent: 0 });
+  const [badges, setBadges] = useState({ unread: 0, messages: 0, pending: 0, talent: 0 });
   const [failed, setFailed] = useState(null);
   const [font, setFont] = useState(loadFont);
   const [toast, setToast] = useState('');
@@ -71,6 +72,28 @@ export default function App() {
 
   const id = me?.id;
   useEffect(() => clearFeeds, [id]);
+
+  // 새 메시지 숫자. 휴대폰 알림이 오면 바로, 아니면 앱을 만지고 있는 동안에만 1분마다 확인해 무료 사용량을 아낀다
+  const approved = me?.status === 'approved';
+  useEffect(() => {
+    if (!approved) return undefined;
+    syncPush();
+    let touched = Date.now();
+    const touch = () => { touched = Date.now(); };
+    const check = setInterval(() => {
+      if (document.visibilityState === 'visible' && Date.now() - touched < 5 * 60000) refreshBadges();
+    }, 60000);
+    const onShow = () => document.visibilityState === 'visible' && refreshBadges();
+    document.addEventListener('visibilitychange', onShow);
+    window.addEventListener('pointerdown', touch);
+    const off = onPush(refreshBadges);
+    return () => {
+      clearInterval(check);
+      document.removeEventListener('visibilitychange', onShow);
+      window.removeEventListener('pointerdown', touch);
+      off();
+    };
+  }, [id, approved, refreshBadges]);
 
   const ctx = useMemo(() => ({ me, loadMe, say, font, setFont, badges, refreshBadges }), [me, loadMe, say, font, badges, refreshBadges]);
 
@@ -126,6 +149,9 @@ function Main() {
   } else if (page === 'chat' && arg) {
     screen = <Chat key={route} id={Number(arg)} />;
     nav = false;
+  } else if (page === 'dm' && arg) {
+    screen = <Direct key={route} id={route.slice(3)} tab={tab} />;
+    nav = false;
   } else if (page === 'club' && arg) {
     screen = <ClubForm key={route} id={arg === 'new' ? undefined : Number(arg)} />;
     nav = false;
@@ -143,7 +169,10 @@ function Main() {
     canWrite = me.groups.includes(Number(arg));
   } else if (page === 'board' && arg) screen = <Feed key={route} kind="morning" boardId={Number(arg)} />;
   else if (page === 'sermon' && arg) screen = <Sermon key={route} id={arg} />;
-  else if (page === 'alerts') screen = <Alerts tab={tab} />;
+  else if (page === 'alerts' || page === 'newchat') {
+    screen = page === 'alerts' ? <Alerts tab={tab} messages={arg === 'message'} /> : <NewChat />;
+    canWrite = false;
+  }
   else if (tab === 'home') {
     screen = <Home />;
     canWrite = false;

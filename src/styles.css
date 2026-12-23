@@ -433,3 +433,14 @@ select.f:disabled{background-color:var(--fill);color:var(--sub);opacity:1}
 .upload input{position:absolute;opacity:0;width:1px;height:1px}
 .upload:focus-within{outline:2px solid var(--brand);outline-offset:2px}
 .two .btn{display:flex;align-items:center;justify-content:center;gap:6px}
+.bar .btn{flex:1}
+.bar.in{border:0;padding:12px 0}
+p.bar{justify-content:center}
+.contact{margin:0 0 16px;font-size:.9375rem}
+.contact span{color:var(--sub);margin-right:8px}
+.contact a{color:var(--brand);font-weight:600;text-decoration:none}
+.push{margin:12px 0 0}
+.seg .un{margin-left:6px}
+.talk>span:nth-child(2) .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.talk>.t{display:grid;justify-items:end;gap:4px;flex:none}
+header h1 .aff{margin-left:6px;font-weight:400}

@@ -3,6 +3,7 @@ import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { errorText } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
+import { disablePush, enablePush, PUSH_TEXT, pushState } from '../lib/push.js';
 import giftImage from '../assets/gift.webp';
 import { COIN } from '../Items.jsx';
 import { AvatarPicker, BackHeader, ChurchLogo, FarmPicker, Icon, Segments, Sheet, useApp, useLoad } from '../ui.jsx';
@@ -73,11 +74,29 @@ export default function Me({ tab }) {
         )}
         <p className="lab">글자 크기</p>
         <Segments options={[['normal', '보통'], ['large', '크게'], ['huge', '아주 크게']]} value={font} onChange={setFont} />
+        <PushSwitch />
         <ChurchLogo className="church" />
         <button className="link" onClick={() => setAsking(true)}>비밀번호 바꾸기</button>
         <button className="link" style={{ marginTop: 0 }} onClick={() => api.logout().then(loadMe, (e) => say(errorText(e)))}>로그아웃</button>
       </main>
       {asking && <PasswordSheet onClose={() => setAsking(false)} />}
+    </>
+  );
+}
+
+// 이 기기에서 새 메시지 알림을 받을지
+function PushSwitch() {
+  const { say } = useApp();
+  const [state, setState] = useState(pushState);
+  const change = async (on) => {
+    const next = on ? await enablePush() : await disablePush();
+    say(PUSH_TEXT[next]);
+    setState(next);
+  };
+  return (
+    <>
+      <p className="lab">새 메시지 알림 (이 기기)</p>
+      {['on', 'off'].includes(state) ? <Segments options={[[true, '받기'], [false, '끄기']]} value={state === 'on'} onChange={change} /> : <p className="t">{PUSH_TEXT[state]}</p>}
     </>
   );
 }

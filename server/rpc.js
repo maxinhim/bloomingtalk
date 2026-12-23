@@ -1,20 +1,22 @@
 import * as auth from './auth.js';
 import { db, hasDatabase, tx } from './db.js';
+import { direct, inbox, person, sayDirect, UNREAD } from './direct.js';
 import { Fail, need } from './fail.js';
 import * as groups from './groups.js';
 import * as notices from './notices.js';
 import * as posts from './posts.js';
 import { setAvatar } from './photo.js';
+import { dropPush, pushKey, savePush } from './push.js';
 import { RULES } from '../shared/shop.js';
 import { buy, lock, take, store } from './wallet.js';
 
 const me = (_a, user) => user && { id: user.id, name: user.name, avatar: user.avatar, status: user.status, is_admin: user.is_admin, is_owner: user.is_owner, farm_id: user.farm_id, is_pastor: !!user.is_pastor, community_id: user.community_id, aff: user.aff, groups: user.groups };
 
-// 머리글의 숫자들: 안 읽은 알림, 가진 달란트, 승인 대기(대표 관리자)
+// 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트, 승인 대기(대표 관리자)
 const badges = (_a, u) => db.one(`select talent,
-    (select count(*) from notifications where user_id = $1 and not is_read) as unread,
-    case when $2 then (select count(*) from users where status = 'pending') else 0 end as pending
-  from users where id = $1`, [u.id, u.is_owner]);
+    (select count(*) from notifications where user_id = $1 and not is_read) as unread, ${UNREAD} as messages,
+    case when $3 then (select count(*) from users where status = 'pending') else 0 end as pending
+  from users where id = $1`, [u.id, u.groups, u.is_owner]);
 
 async function alerts(_a, u) {
   const rows = await db.rows(`select n.id, n.kind, n.item, n.is_read, n.created_at, n.post_id, n.group_id, a.name as actor, a.avatar, p.kind as post_kind, g.name as group_name
@@ -68,7 +70,7 @@ const MEMBER = {
   countMine: posts.countMine, boards: posts.boards, sermon: posts.sermon, latestSermon: posts.latestSermon,
   groups: groups.groups, people: groups.people, circle: groups.circle, saveClub: groups.saveClub, deleteClub: groups.deleteClub,
   applyClub: groups.applyClub, leaveClub: groups.leaveClub, answerClub: groups.answerClub, chat: groups.chat, say: groups.say, saveMe: groups.saveMe, setAvatar,
-  notice: notices.notice,
+  inbox, person, direct, sayDirect, pushKey, savePush, dropPush, notice: notices.notice,
 };
 const ADMIN = {
   saveNotice: notices.saveNotice,

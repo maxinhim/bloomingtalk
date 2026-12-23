@@ -10,7 +10,7 @@ import { Cards, Sticker } from '../Items.jsx';
 import DecoSheet from './DecoSheet.jsx';
 import { hasSermonText, SermonPeek } from './SermonParts.jsx';
 
-const BLANK = { ref: '', body: '', items: ['', '', ''], title: '', place: '', audience: 'all', farm: null, sticker: null, cards: [], group: null };
+const BLANK = { ref: '', body: '', items: ['', '', ''], title: '', place: '', contact: '', audience: 'all', farm: null, sticker: null, cards: [], group: null };
 const draftKey = (me, kind) => `draft-${me}-${kind}`;
 
 const AUDIENCES = Object.entries(AUDIENCE).map(([key, { name }]) => [key, name]);
@@ -56,8 +56,8 @@ export default function Write({ kind, id, sermonId, groupId }) {
     const group = [Number(groupId), draft.group, me.farm_id].find((g) => groups?.some((x) => x.id === g)) ?? groups?.[0]?.id;
     return <Editor kind={kind} sermon={sermon} groups={groups} farms={farms} initial={{ ...draft, group, ref: '' }} />;
   }
-  const { ref, body, items, title, place, audience, sticker, cards } = original;
-  return <Editor kind={original.kind} original={original} sermon={sermon} farms={farms} initial={{ ref, body, items, title, place, audience, farm: audience === 'farm' ? original.audience_id : null, sticker, cards }} />;
+  const { ref, body, items, title, place, contact, audience, sticker, cards } = original;
+  return <Editor kind={original.kind} original={original} sermon={sermon} farms={farms} initial={{ ref, body, items, title, place, contact, audience, farm: audience === 'farm' ? original.audience_id : null, sticker, cards }} />;
 }
 
 function Editor({ kind, original, sermon, groups, farms, initial }) {
@@ -177,7 +177,7 @@ function Editor({ kind, original, sermon, groups, farms, initial }) {
               )}
             </>
           )}
-          {kind === 'share' && <>{heading('물건 이름', '예: 원목 의자')}{area('설명', '물건 상태와 전달 가능한 때를 적어주세요')}{field('place', '전달 장소', '예: 교회 1층 로비')}</>}
+          {kind === 'share' && <>{heading('물건 이름', '예: 원목 의자')}{area('설명', '물건 상태와 전달 가능한 때를 적어주세요')}{field('place', '전달 장소', '예: 교회 1층 로비')}{field('contact', '연락처', '예: 010-1234-5678 (선택)')}</>}
           {preview
             ? <div className="pv"><Photo src={preview} /><button type="button" onClick={() => { setPhoto(null); setKeepPhoto(false); }}>사진 빼기</button></div>
             : <label className="photo"><Icon name="camera" />사진 추가<input type="file" accept="image/*" onChange={pick} /></label>}

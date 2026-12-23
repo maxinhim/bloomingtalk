@@ -3,6 +3,7 @@ import { need } from './fail.js';
 import { purgePhotos } from './photo.js';
 import { AFF, dropPosts } from './posts.js';
 import { setFarm, startReading } from './auth.js';
+import { notify } from './push.js';
 
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
 const id = (v) => { const n = Number(v); need(Number.isSafeInteger(n) && n > 0); return n; };
@@ -186,7 +187,15 @@ export async function chat({ id: gid, after, before }, me) {
 
 export async function say(a, me) {
   mustJoin(id(a.id), me);
-  await db.run('insert into messages (group_id, author_id, body) values ($1, $2, $3)', [id(a.id), me.id, text(a.body)]);
+  const gid = id(a.id);
+  const body = text(a.body);
+  await db.run('insert into messages (group_id, author_id, body) values ($1, $2, $3)', [gid, me.id, body]);
+  // 담당 교역자는 목장 모임이 없으므로 목장 소속으로는 치지 않는다
+  const { name, users } = await db.one(`select case when g.type = 'farm' then pc.name || ' ' || g.name when g.type = 'community' then g.name || ' 공동체' else g.name end as name,
+      array(select u.id from users u left join groups f on f.id = u.farm_id where u.status = 'approved' and u.id <> $2
+        and (u.farm_id = g.id or f.parent_id = g.id or exists (select 1 from members m where m.group_id = g.id and m.user_id = u.id and m.status = 'in'))) as users
+    from groups g left join groups pc on pc.id = g.parent_id where g.id = $1`, [gid, me.id]);
+  notify(users, { title: name, body: `${me.name}: ${body}`, tag: `chat-${gid}` });
 }
 
 // 교인 -------------------------------------------------------------------

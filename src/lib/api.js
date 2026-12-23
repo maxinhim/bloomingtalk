@@ -150,6 +150,15 @@ export const gift = (to, item, body) => call('gift', { to, item, body });
 export const getNotice = () => call('notice');
 export const saveNotice = (fields) => call('saveNotice', fields);
 
+// 1:1 채팅과 휴대폰 알림
+export const getInbox = () => call('inbox');
+export const getPerson = (id) => call('person', { id });
+export const getDirect = (id, range) => call('direct', { id, ...range });
+export const sayDirect = (id, body) => call('sayDirect', { id, body });
+export const pushKey = () => call('pushKey');
+export const savePush = (device) => call('savePush', device);
+export const dropPush = (endpoint) => call('dropPush', { endpoint });
+
 // 관리자 ------------------------------------------------------------------
 
 export const listMembers = () => call('members');

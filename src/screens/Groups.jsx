@@ -230,7 +230,7 @@ export function People({ id }) {
           <div className="member" key={p.id}>
             <Avatar name={p.name} photo={p.avatar} />
             <div><b>{p.name}</b><Aff>{p.aff}</Aff>{(p.me || p.leads) && <span className="t">{[p.me && '나', p.leads && role].filter(Boolean).join(' · ')}</span>}</div>
-            {!p.me && <button className="btn g" onClick={() => setGiving(p)}>선물하기</button>}
+            {!p.me && <><button className="btn g" onClick={() => setGiving(p)}>선물</button><button className="btn g" onClick={() => go(`dm-${p.id}`)}>채팅</button></>}
           </div>
         ))}
       </main>
