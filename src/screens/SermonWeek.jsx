@@ -1,7 +1,7 @@
 // 아침묵상의 주일설교: 한 주씩 넘기는 줄, 설교 카드, 달력
 import { useState } from 'react';
 import { go } from '../lib/router.js';
-import { addDays, addMonths, dayLabel, monthOf, sundayOf, today, weeksOf } from '../lib/dates.js';
+import { addDays, addMonths, dayLabel, monthOf, sermonDay, sundayOf, today, weeksOf } from '../lib/dates.js';
 import { Icon, Sheet, useApp } from '../ui.jsx';
 
 // 오늘까지 가장 최근의 설교. 미리 등록한 설교뿐이면 그중 가장 가까운 것 (boards는 최근 날짜부터 온다)
@@ -17,9 +17,9 @@ export function WeekNav({ boards, board, onChoose }) {
   return (
     <div className="weeknav">
       <button className="ic" aria-label="이전 설교" disabled={!older} onClick={() => onChoose(older)}><Icon name="back" size={20} /></button>
-      <button className="day" aria-haspopup="dialog" aria-label={`${board.preached_on.slice(0, 4)}년 ${dayLabel(board.preached_on)}, 달력 열기`} onClick={() => setOpen(true)}>
+      <button className="day" aria-haspopup="dialog" aria-label={`${board.preached_on.slice(0, 4)}년 ${sermonDay(board.preached_on)}, 달력 열기`} onClick={() => setOpen(true)}>
         <Icon name="calendar" size={22} />
-        <span><small>{board.preached_on.slice(0, 4)}년{thisWeek(board.preached_on) && ' · 이번 주'}</small><b>{dayLabel(board.preached_on)}</b></span>
+        <span><small>{board.preached_on.slice(0, 4)}년{thisWeek(board.preached_on) && ' · 이번 주'}</small><b>{sermonDay(board.preached_on)}</b></span>
         <Icon name="down" size={18} />
       </button>
       <button className="ic next" aria-label="다음 설교" disabled={!newer} onClick={() => onChoose(newer)}><Icon name="back" size={20} /></button>
@@ -93,7 +93,7 @@ export function Calendar({ boards, selected, onChoose, onClose }) {
               };
               return (
                 <button key={days[0]} className={`wk ${sermons.length ? 'has' : ''}`} disabled={!sermons.length && !canAdd} aria-pressed={chosen} onClick={pick}
-                  aria-label={sermons.map((b) => `${dayLabel(b.preached_on)}, ${b.title}`).join(' / ') || `${dayLabel(days[0])}, ${canAdd ? '설교 등록하기' : '설교 없음'}`}>
+                  aria-label={sermons.map((b) => `${sermonDay(b.preached_on)}, ${b.title}`).join(' / ') || `${dayLabel(days[0])}, ${canAdd ? '설교 등록하기' : '설교 없음'}`}>
                   {days.map((d) => {
                     const mark = on(d) ? (on(d) === selected ? 'mark sel' : 'mark') : canAdd && d === days[0] ? 'add' : '';
                     return <span key={d} data-day={d} className={`${mark} ${d === now ? 'now' : ''} ${monthOf(d) === month ? '' : 'out'}`}><i>{+d.slice(8)}</i></span>;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
-import { boardName } from '../lib/format.js';
+import { sermonName } from '../lib/dates.js';
 import { BackHeader, Empty, Failed } from '../ui.jsx';
 import { hasSermonText, SermonTabs } from './SermonParts.jsx';
 
@@ -27,7 +27,7 @@ export default function Sermon({ id }) {
           <>
             <div style={{ padding: '12px 0 14px' }}>
               <h2 className="big" style={{ marginTop: 0 }}>{sermon.title}</h2>
-              <p className="t">{boardName(sermon.preached_on)} · {sermon.passage}</p>
+              <p className="t">{sermonName(sermon.preached_on)} · {sermon.passage}</p>
             </div>
             {hasSermonText(sermon) ? <SermonTabs sermon={sermon} /> : <Empty>아직 설교 내용이 없어요.</Empty>}
           </>

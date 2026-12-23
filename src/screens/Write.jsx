@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import * as api from '../lib/api.js';
 import { back, finish } from '../lib/router.js';
-import { boardName, errorText } from '../lib/format.js';
+import { sermonName } from '../lib/dates.js';
+import { errorText } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
 import { BackHeader, Empty, Failed, Icon, Photo, Segments, useApp } from '../ui.jsx';
 import { forget } from './Feed.jsx';
@@ -136,7 +137,7 @@ function Editor({ kind, original, sermon, groups, initial }) {
       {sermon && hasSermonText(sermon) && <SermonPeek sermon={sermon} />}
       <main>
         <form id="write" onSubmit={submit}>
-          {sermon && <div className="mine"><h2>내 묵상</h2><span className="t">{boardName(sermon.preached_on)} 설교</span></div>}
+          {sermon && <div className="mine"><h2>내 묵상</h2><span className="t">{sermonName(sermon.preached_on)}</span></div>}
           {kind === 'comm' && (
             <>
               {!original && (

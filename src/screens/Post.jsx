@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from '../lib/api.js';
 import { back } from '../lib/router.js';
-import { boardName, errorText, when } from '../lib/format.js';
+import { sermonName } from '../lib/dates.js';
+import { errorText, when } from '../lib/format.js';
 import { KINDS, SHARE_STATUS, WANT_TEXT } from '../lib/kinds.js';
 import { Aff, Avatar, BackHeader, Empty, Failed, Icon, Photo, Segments, ShareBadge, useApp } from '../ui.jsx';
 import WriteButton from '../WriteButton.jsx';
@@ -55,7 +56,7 @@ export default function Post({ id, tab }) {
   };
 
   const fallback = post?.sermon_id ? `board-${post.sermon_id}` : post?.group_id ? `room-${post.group_id}` : post?.kind ?? tab;
-  const header = <BackHeader title={post?.preached_on ? boardName(post.preached_on) : post ? post.group_name ?? KINDS[post.kind].name : ''} fallback={fallback} />;
+  const header = <BackHeader title={post?.preached_on ? sermonName(post.preached_on) : post ? post.group_name ?? KINDS[post.kind].name : ''} fallback={fallback} />;
   if (!post) {
     return <>{header}<main>{failed ? <Failed onRetry={load} /> : post === null && <Empty>삭제되었거나 볼 수 없는 글이에요.</Empty>}</main></>;
   }

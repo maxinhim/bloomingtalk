@@ -10,11 +10,6 @@ export function when(iso) {
 }
 
 // '2026-12-20' -> '26년 12월 20일'
-export function boardName(date) {
-  const [y, m, d] = date.split('-');
-  return `${y.slice(2)}년 ${+m}월 ${+d}일`;
-}
-
 export const clock = (iso) => new Date(iso).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
 export const dayName = (iso) => new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
 

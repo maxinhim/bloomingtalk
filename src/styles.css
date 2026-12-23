@@ -154,7 +154,7 @@ main.login{background:url(./assets/login-bg.webp) 50% 100%/cover no-repeat}
 .day>svg:last-child{color:var(--sub)}
 .day span{flex:1;line-height:1.35}
 .day small{display:block;color:var(--sub);font-size:.75rem}
-.day b{font-size:1.0625rem;font-weight:600;letter-spacing:-.02em}
+.day b{font-size:1.1875rem;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
 
 /* 달력: 한 줄이 한 주이자 설교 하나 */
 .calhead{display:flex;align-items:center;justify-content:space-between;margin:-8px 0 6px}
