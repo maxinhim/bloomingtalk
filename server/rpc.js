@@ -7,7 +7,7 @@ import * as posts from './posts.js';
 import { RULES } from '../shared/shop.js';
 import { buy, lock, take, store } from './wallet.js';
 
-const me = (_a, user) => user && { id: user.id, name: user.name, status: user.status, is_admin: user.is_admin, farm_id: user.farm_id, community_id: user.community_id, aff: user.aff, groups: user.groups };
+const me = (_a, user) => user && { id: user.id, name: user.name, status: user.status, is_admin: user.is_admin, is_owner: user.is_owner, farm_id: user.farm_id, community_id: user.community_id, aff: user.aff, groups: user.groups };
 
 // 머리글의 숫자들: 안 읽은 알림, 가진 달란트, 승인 대기(관리자)
 const badges = (_a, u) => db.one(`select talent,
@@ -57,7 +57,7 @@ const gift = (a, u) => tx(async (q) => {
   await q.run("insert into notifications (user_id, actor_id, kind, item) values ($1, $2, 'gift', $3)", [a.to, u.id, a.item]);
 });
 
-// 누구나 / 로그인한 사람 / 승인된 교인 / 관리자
+// 누구나 / 로그인한 사람 / 승인된 교인 / 관리자 / 대표 관리자
 const OPEN = { me, org: groups.org };
 const ACCOUNT = { signup: auth.signup, login: auth.login, logout: auth.logout };
 const MEMBER = {
@@ -75,12 +75,18 @@ const ADMIN = {
   members: groups.members, setMemberStatus: groups.setMemberStatus, moveMember: groups.moveMember, resetPassword: auth.resetPassword,
 };
 
+const OWNER = { setAdmin: groups.setAdmin };
+
 async function call(name, args, ctx) {
   if (Object.hasOwn(OPEN, name)) return OPEN[name](args, ctx.user, ctx);
   if (Object.hasOwn(ACCOUNT, name)) return ACCOUNT[name](args, ctx);
   need(ctx.user, 'signed_out', 401);
   need(ctx.user.status === 'approved', 'forbidden', 403);
   if (Object.hasOwn(MEMBER, name)) return MEMBER[name](args, ctx.user, ctx);
+  if (Object.hasOwn(OWNER, name)) {
+    need(ctx.user.is_owner, 'forbidden', 403);
+    return OWNER[name](args, ctx.user, ctx);
+  }
   need(Object.hasOwn(ADMIN, name), 'invalid');
   need(ctx.user.is_admin, 'forbidden', 403);
   return ADMIN[name](args, ctx.user, ctx);

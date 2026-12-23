@@ -29,7 +29,7 @@ async function open(q, userId) {
   return cookie(token, DAYS * 86400);
 }
 
-const USER = `select u.id, u.name, u.status, u.is_admin, u.farm_id, f.is_pastor, f.parent_id as community_id,
+const USER = `select u.id, u.name, u.status, u.is_admin, u.is_owner, u.farm_id, f.is_pastor, f.parent_id as community_id,
     c.name || '-' || f.name as aff,
     array(select m.group_id from members m where m.user_id = u.id and m.status = 'in') as clubs
   from users u left join groups f on f.id = u.farm_id left join groups c on c.id = f.parent_id`;
@@ -87,10 +87,10 @@ export async function signup({ email, password, name, farm }, ctx) {
   ctx.cookie = await tx(async (q) => {
     await q.run("select pg_advisory_xact_lock(hashtext('signup'))");
     need(!await q.one('select 1 from users where email = $1', [email]), 'email_exists', 409);
-    // 앱을 연 뒤 가장 먼저 가입한 사람이 관리자가 된다
+    // 앱을 연 뒤 가장 먼저 가입한 사람이 대표 관리자가 된다
     const first = !await q.one('select 1 from users limit 1');
     const hasOrg = await q.one("select 1 from groups where type = 'farm' limit 1");
-    const user = await q.one('insert into users (email, password_hash, name, status, is_admin) values ($1, $2, $3, $4, $5) returning id',
+    const user = await q.one('insert into users (email, password_hash, name, status, is_admin, is_owner) values ($1, $2, $3, $4, $5, $5) returning id',
       [email, hash, name, first ? 'approved' : 'pending', first]);
     if (hasOrg) await setFarm(q, user.id, farm);
     return open(q, user.id);
@@ -125,12 +125,13 @@ export async function changePassword({ current, next }, me, ctx) {
   await db.run('delete from sessions where user_id = $1 and token_hash <> $2', [me.id, sha(ctx.token)]);
 }
 
+// 관리자의 비밀번호는 대표 관리자만 새로 만들 수 있다.
 // 관리자가 새 임시 비밀번호를 만들어 본인에게 알려준다. 전에 로그인한 기기는 모두 로그아웃된다
-export async function resetPassword({ id }) {
+export async function resetPassword({ id }, me) {
   const letters = 'abcdefghjkmnpqrstuvwxyz23456789';
   const password = Array.from({ length: 10 }, () => letters[randomInt(letters.length)]).join('');
   const hash = await hashPassword(password);
-  need(await db.run('update users set password_hash = $2 where id = $1 and not is_admin', [id, hash]), 'gone', 404);
+  need(await db.run('update users set password_hash = $2 where id = $1 and not is_owner and (not is_admin or $3)', [id, hash, me.is_owner]), 'gone', 404);
   await db.run('delete from sessions where user_id = $1', [id]);
   return { password };
 }

@@ -186,12 +186,18 @@ export async function say(a, me) {
 
 // 교인 -------------------------------------------------------------------
 
-export const members = () => db.rows(`select u.id, u.name, u.status, u.is_admin, u.farm_id, u.created_at, c.name || '-' || f.name as aff
-  from users u ${AFF} order by u.created_at desc`);
+export const members = () => db.rows(`select u.id, u.name, u.status, u.is_admin, u.is_owner, u.farm_id, u.created_at, c.name || '-' || f.name as aff
+  from users u ${AFF} order by u.is_owner desc, u.is_admin desc, coalesce(f.is_pastor, false) desc, u.created_at desc`);
 
 export async function setMemberStatus(a) {
   need(['approved', 'blocked'].includes(a.status));
   need(await db.run('update users set status = $2 where id = $1 and not is_admin', [a.id, a.status]), 'gone', 404);
+}
+
+// 대표 관리자만 부를 수 있다
+export async function setAdmin(a) {
+  need(typeof a.on === 'boolean');
+  need(await db.run("update users set is_admin = $2 where id = $1 and not is_owner and status = 'approved'", [a.id, a.on]), 'gone', 404);
 }
 
 export const moveMember = (a) => tx((q) => setFarm(q, a.id, a.farm));

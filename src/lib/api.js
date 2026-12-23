@@ -135,6 +135,7 @@ export const saveNotice = (fields) => call('saveNotice', fields);
 
 export const listMembers = () => call('members');
 export const setMemberStatus = (id, status) => call('setMemberStatus', { id, status });
+export const setAdmin = (id, on) => call('setAdmin', { id, on });
 export const moveMember = (id, farm) => call('moveMember', { id, farm });
 export const resetPassword = (id) => call('resetPassword', { id });
 export const saveOrg = (fields) => call('saveOrg', fields);

@@ -163,6 +163,7 @@ form .photo{display:flex;align-items:center;justify-content:center;gap:8px;min-h
 .member{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .member div{flex:1;line-height:1.4}
 .member b{font-weight:600;font-size:.9375rem}
+.role{margin-left:7px}
 .member .btn{width:auto;min-height:44px;padding:0 17px;flex:none;font-size:.875rem}
 
 /* 교회 로고: 흰색 원본을 틀로 삼아 화면 색으로 칠한다 */
