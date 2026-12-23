@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as api from './lib/api.js';
 import { go, useRoute } from './lib/router.js';
 import { KINDS } from './lib/kinds.js';
+import { useSwipe } from './lib/swipe.js';
 import { errorText } from './lib/format.js';
 import { AppContext, Empty, Failed, Icon, useApp } from './ui.jsx';
 import WriteButton from './WriteButton.jsx';
@@ -89,6 +90,8 @@ export default function App() {
   );
 }
 
+const TABS = [['home', { name: '광고', icon: 'news' }], ...Object.entries(KINDS)];
+
 function Main() {
   const { me } = useApp();
   const route = useRoute();
@@ -99,6 +102,8 @@ function Main() {
   if (inMorning) lastTab.current = 'morning';
   if (['room', 'chat', 'people', 'club'].includes(page)) lastTab.current = 'comm';
   const tab = lastTab.current;
+
+  const swipe = useSwipe(TABS.map(([key]) => key), tab, go);
 
   let screen;
   let nav = true;
@@ -149,8 +154,8 @@ function Main() {
       {screen}
       {nav && canWrite && <WriteButton key={`write-button-${route}`} board={inMorning ? arg : undefined} group={page === 'room' ? arg : undefined} />}
       {nav && (
-        <nav aria-label="주요 메뉴">
-          {Object.entries(KINDS).map(([key, k]) => (
+        <nav aria-label="주요 메뉴" {...swipe}>
+          {TABS.map(([key, k]) => (
             <button key={key} aria-current={key === (inMorning ? 'morning' : page === 'room' ? 'comm' : page) ? 'page' : undefined}
               onClick={() => (key === page ? document.querySelector('main')?.scrollTo(0, 0) : go(key))}>
               <i><Icon name={k.icon} size={26} /></i>{k.name}

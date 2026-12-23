@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import giftImage from '../assets/gift.webp';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
+import { useSwipe } from '../lib/swipe.js';
 import { when } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
 import { Empty, Failed, Icon, Photo, ShareBadge, useApp } from '../ui.jsx';
@@ -125,6 +126,7 @@ export default function Feed({ kind, boardId }) {
     setFilter(next);
     main.ref.current.scrollTop = 0;
   };
+  const swipe = useSwipe(KINDS[kind].filters.map(([name]) => name), filter, choose);
   const more = () => {
     count.current = data.posts.length + PAGE;
     return load();
@@ -133,7 +135,7 @@ export default function Feed({ kind, boardId }) {
   return (
     <>
       <AppHeader />
-      <main {...main}>
+      <main {...main} {...swipe}>
         <div className="chips">
           {KINDS[kind].filters.map(([name, label]) => (
             <button key={name} className="chip" aria-pressed={name === filter} onClick={() => choose(name)}>{label}</button>

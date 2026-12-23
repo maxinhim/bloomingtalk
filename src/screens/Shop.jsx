@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { back, go } from '../lib/router.js';
+import { useSwipe } from '../lib/swipe.js';
 import { errorText, when } from '../lib/format.js';
 import { getItem, itemLabel, ITEMS, RULES, tier } from '../../shared/shop.js';
 import { Aff, Avatar, BackHeader, Empty, Failed, Sheet, useApp, useLoad } from '../ui.jsx';
@@ -40,6 +41,7 @@ export default function Shop({ tab: from }) {
   const { data, failed, load } = useLoad(api.getShop);
   const close = () => setSheet(null);
   const choose = (key) => { lastTab = key; setTab(key); };
+  const swipe = useSwipe(TABS.map(([key]) => key), tab, choose);
 
   async function purchase(item) {
     setBusy(true);
@@ -73,7 +75,7 @@ export default function Shop({ tab: from }) {
   return (
     <>
       <BackHeader title="달란트 상점" fallback={from} />
-      <main>
+      <main className="swipe" {...swipe}>
         {failed && <Failed onRetry={load} />}
         {data && (
           <>
