@@ -38,6 +38,8 @@ export async function saveOrg(a) {
 
 const dropGroup = async (q, gid) => {
   const gone = await dropPosts(q, 'p.group_id in (select id from groups where id = $1 or parent_id = $1)', [gid]);
+  // 이 모임에만 공개한 묵상과 일기는 지우지 않고 나만 보기로 남긴다
+  await q.run('update posts set is_private = true, audience_id = null where audience_id in (select id from groups where id = $1 or parent_id = $1)', [gid]);
   await q.run('delete from groups where id = $1', [gid]);
   return gone;
 };

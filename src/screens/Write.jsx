@@ -3,19 +3,23 @@ import * as api from '../lib/api.js';
 import { back, finish } from '../lib/router.js';
 import { sermonName } from '../lib/dates.js';
 import { errorText } from '../lib/format.js';
-import { KINDS } from '../lib/kinds.js';
+import { AUDIENCE, KINDS } from '../lib/kinds.js';
 import { BackHeader, Empty, Failed, Icon, Photo, Segments, useApp } from '../ui.jsx';
 import { forget } from './Feed.jsx';
 import { Cards, Sticker } from '../Items.jsx';
 import DecoSheet from './DecoSheet.jsx';
 import { hasSermonText, SermonPeek } from './SermonParts.jsx';
 
-const BLANK = { ref: '', body: '', items: ['', '', ''], title: '', place: '', is_private: false, sticker: null, cards: [], group: null };
+const BLANK = { ref: '', body: '', items: ['', '', ''], title: '', place: '', audience: 'all', sticker: null, cards: [], group: null };
 const draftKey = (me, kind) => `draft-${me}-${kind}`;
+
+// 고를 수 있는 공개 범위. 담당 교역자는 목장이 없다. 고치는 글이 이미 쓰던 범위는 늘 남긴다
+const audiences = (me, now) => Object.keys(AUDIENCE).filter((x) => x === now || !({ community: !me.community_id, farm: !me.groups.includes(me.farm_id) }[x]));
 
 function loadDraft(key) {
   try {
-    return { ...BLANK, ...JSON.parse(localStorage.getItem(key)) };
+    const { is_private, ...saved } = JSON.parse(localStorage.getItem(key)) ?? {};
+    return { ...BLANK, ...(is_private && { audience: 'me' }), ...saved };
   } catch {
     return BLANK;
   }
@@ -48,11 +52,12 @@ export default function Write({ kind, id, sermonId, groupId }) {
   const { original, sermon, groups } = ready;
   if (!id) {
     const draft = loadDraft(draftKey(me.id, kind));
+    const audience = audiences(me).includes(draft.audience) ? draft.audience : 'me';
     const group = [Number(groupId), draft.group, me.farm_id].find((g) => groups?.some((x) => x.id === g)) ?? groups?.[0]?.id;
-    return <Editor kind={kind} sermon={sermon} groups={groups} initial={{ ...draft, group, ref: '' }} />;
+    return <Editor kind={kind} sermon={sermon} groups={groups} initial={{ ...draft, audience, group, ref: '' }} />;
   }
-  const { ref, body, items, title, place, is_private, sticker, cards } = original;
-  return <Editor kind={original.kind} original={original} sermon={sermon} initial={{ ref, body, items, title, place, is_private, sticker, cards }} />;
+  const { ref, body, items, title, place, audience, sticker, cards } = original;
+  return <Editor kind={original.kind} original={original} sermon={sermon} initial={{ ref, body, items, title, place, audience, sticker, cards }} />;
 }
 
 function Editor({ kind, original, sermon, groups, initial }) {
@@ -175,7 +180,8 @@ function Editor({ kind, original, sermon, groups, initial }) {
           <button type="button" className="add" onClick={() => setPicking('card')}><Icon name="plus" size={22} />글 아래에 붙이기</button>
           {['morning', 'thanks'].includes(kind) && (
             <><p className="lab">공개 범위</p>
-              <Segments options={[[false, '교인 모두'], [true, '나만 보기']]} value={d.is_private} onChange={(v) => set({ is_private: v })} /></>
+              <Segments options={audiences(me, original?.audience).map((x) => [x, AUDIENCE[x].name])} value={d.audience} onChange={(v) => set({ audience: v })} />
+              <p className="t hint" aria-live="polite">{AUDIENCE[d.audience].note}</p></>
           )}
         </form>
       </main>

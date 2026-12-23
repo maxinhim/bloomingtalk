@@ -7,19 +7,22 @@ const KINDS = ['morning', 'thanks', 'share', 'comm'];
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
 const id = (v) => { const n = Number(v); need(Number.isSafeInteger(n) && n > 0); return n; };
 
-// 지금 볼 수 있는 글: 나만 보기 글은 본인만, 모임 글은 그 모임 사람만. $1은 나, $2는 내 모임들
-export const VISIBLE = '(not p.is_private or p.author_id = $1) and (p.group_id is null or p.group_id = any($2::bigint[]))';
+// 지금 볼 수 있는 글: 나만 보기 글은 본인만, 공동체나 목장에 공개한 글은 본인과 그 사람들만, 모임 글은 그 모임 사람만.
+// $1은 나, $2는 내 모임들
+export const VISIBLE = `(p.author_id = $1 or (not p.is_private and (p.audience_id is null or p.audience_id = any($2::bigint[]))))
+  and (p.group_id is null or p.group_id = any($2::bigint[]))`;
 // '공동체-목장' 글자를 만드는 연결. u가 글쓴이다
 export const AFF = 'left join groups f on f.id = u.farm_id left join groups c on c.id = f.parent_id';
 
-const SELECT = `select p.id, p.kind, p.title, p.ref, p.body, p.items, p.place, p.photo_id, p.sticker, p.cards, p.is_private, p.share_status,
+const SELECT = `select p.id, p.kind, p.title, p.ref, p.body, p.items, p.place, p.photo_id, p.sticker, p.cards, p.share_status,
+    case when p.is_private then 'me' else coalesce(t.type, 'all') end as audience,
     p.sermon_id, p.group_id, p.created_at, p.author_id = $1 as mine, u.name as author, c.name || '-' || f.name as aff,
     s.preached_on, g.name as group_name,
     (select count(*) from likes l where l.post_id = p.id) as like_count,
     exists (select 1 from likes l where l.post_id = p.id and l.user_id = $1) as liked,
     (select count(*) from comments m where m.post_id = p.id) as comment_count
   from posts p join users u on u.id = p.author_id ${AFF}
-  left join sermons s on s.id = p.sermon_id left join groups g on g.id = p.group_id
+  left join sermons s on s.id = p.sermon_id left join groups g on g.id = p.group_id left join groups t on t.id = p.audience_id
   where ${VISIBLE}`;
 
 const FILTERS = {
@@ -55,6 +58,19 @@ const mustOwn = async (q, postId, me) => {
   return p;
 };
 
+// 공개 범위: all(교인 모두), community(내 공동체), farm(내 목장), me(나만)
+async function readAudience(q, a, old, me) {
+  // 새로 고치지 않은 예전 화면은 is_private만 보낸다
+  if (a.audience === undefined) return a.is_private === true ? { is_private: true, audience_id: null } : { is_private: false, audience_id: old?.audience_id ?? null };
+  if (['all', 'me'].includes(a.audience)) return { is_private: a.audience === 'me', audience_id: null };
+  need(['community', 'farm'].includes(a.audience));
+  // 고칠 때 범위를 바꾸지 않았으면, 그사이 소속이 바뀌었어도 처음 고른 모임을 지킨다
+  const kept = old?.audience_id && await q.one('select id from groups where id = $1 and type = $2', [old.audience_id, a.audience]);
+  const gid = kept ? kept.id : a.audience === 'community' ? me.community_id : !me.is_pastor && me.farm_id;
+  need(gid, 'farm_required');
+  return { is_private: false, audience_id: gid };
+}
+
 export async function savePost(a, me) {
   const { result, gone } = await tx(async (q) => {
     const old = a.id ? await mustOwn(q, a.id, me) : null;
@@ -64,7 +80,7 @@ export async function savePost(a, me) {
       title: text(a.title), ref: text(a.ref), body: text(a.body), place: text(a.place),
       items: (Array.isArray(a.items) ? a.items : []).map(text).filter(Boolean),
       photo_id: a.photo_id || null,
-      is_private: ['morning', 'thanks'].includes(kind) && a.is_private === true,
+      ...(['morning', 'thanks'].includes(kind) && await readAudience(q, a, old, me)),
     };
     need(kind !== 'comm' || f.body || f.photo_id);
     if (f.photo_id && f.photo_id !== old?.photo_id) {
@@ -92,7 +108,7 @@ export async function savePost(a, me) {
     if (old?.photo_id && old.photo_id !== f.photo_id) {
       await q.run('delete from photos where id = $1', [old.photo_id]);
       gone = [old.photo_id];
-    } else if (old?.photo_id && f.is_private && !old.is_private) gone = [old.photo_id];
+    } else if (old?.photo_id && (f.is_private || f.audience_id) && !old.is_private && !old.audience_id) gone = [old.photo_id];
     return { result: { id: postId, earned }, gone };
   });
   await purgePhotos(gone);
@@ -172,8 +188,7 @@ export async function countMine(_a, me) {
 
 // 주일설교 ------------------------------------------------------
 
-export const boards = () => db.rows(`select id, preached_on, title, subtitle, passage, summary <> '' or scripture <> '' as has_text,
-  (select count(*) from posts p where p.sermon_id = s.id and not p.is_private) as count from sermons s order by preached_on desc`);
+export const boards = () => db.rows(`select id, preached_on, title, subtitle, passage, summary <> '' or scripture <> '' as has_text from sermons order by preached_on desc`);
 export const sermon = (a) => db.one('select * from sermons where id = $1', [id(a.id)]);
 // 오늘까지 가장 최근의 설교. 미리 등록한 설교뿐이면 그중 가장 가까운 것
 export const latestSermon = () => db.one(`select * from sermons
