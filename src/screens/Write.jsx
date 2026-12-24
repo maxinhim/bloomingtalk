@@ -24,8 +24,8 @@ function loadDraft(key) {
   }
 }
 
-// kind가 있으면 새 글, id가 있으면 수정. 묵상은 sermonId의 설교(없으면 가장 최근 설교)에, 모임 글은 groupId의 모임에 올린다
-export default function Write({ kind, id, sermonId, groupId }) {
+// kind가 있으면 새 글, id가 있으면 수정. 묵상은 sermonId의 설교(없으면 가장 최근 설교)에 올린다
+export default function Write({ kind, id, sermonId }) {
   const { me } = useApp();
   const [ready, setReady] = useState(kind === 'share' || (kind === 'thanks' && !me.is_pastor) ? {} : null);
   const [failed, setFailed] = useState(false);
@@ -35,26 +35,23 @@ export default function Write({ kind, id, sermonId, groupId }) {
       const original = id ? await api.getPost(id) : undefined;
       const board = original?.sermon_id ?? sermonId;
       const sermon = kind === 'morning' || original?.sermon_id ? await (board ? api.getSermon(board) : api.latestSermon()) : undefined;
-      const groups = kind === 'comm' ? (await api.listGroups()).filter((g) => g.joined) : [];
       // 담당 교역자는 목장이 없어 자기 공동체의 목장 가운데 하나를 고른다
       const mine = me.is_pastor && ['morning', 'thanks'].includes(original?.kind ?? kind) && (await api.listOrg()).find((c) => c.id === me.community_id);
-      setReady({ original, sermon, groups, farms: mine ? realFarms(mine) : null });
+      setReady({ original, sermon, farms: mine ? realFarms(mine) : null });
     } catch {
       setFailed(true);
     }
   };
   useEffect(() => { if (!ready) load(); }, []);
 
-  const problem = id && !ready?.original?.mine ? '수정할 수 없는 글이에요.' : kind === 'morning' && !ready?.sermon ? '아직 등록된 설교가 없어요.'
-    : kind === 'comm' && !ready?.groups.length && '아직 들어간 모임이 없어요.';
+  const problem = id && !ready?.original?.mine ? '수정할 수 없는 글이에요.' : kind === 'morning' && !ready?.sermon ? '아직 등록된 설교가 없어요.' : '';
   if (!ready || problem) {
     return <><BackHeader title={id ? '글 수정' : KINDS[kind].write} fallback={kind ?? 'share'} /><main>{failed ? <Failed onRetry={load} /> : ready && <Empty>{problem}</Empty>}</main></>;
   }
-  const { original, sermon, groups, farms } = ready;
+  const { original, sermon, farms } = ready;
   if (!id) {
     const draft = loadDraft(draftKey(me.id, kind));
-    const group = [Number(groupId), draft.group, me.farm_id].find((g) => groups?.some((x) => x.id === g)) ?? groups?.[0]?.id;
-    return <Editor kind={kind} sermon={sermon} groups={groups} farms={farms} initial={{ ...draft, group, ref: '' }} />;
+    return <Editor kind={kind} sermon={sermon} farms={farms} initial={{ ...draft, ref: '' }} />;
   }
   const { ref, body, items, title, place, contact, audience, sticker, cards } = original;
   return <Editor kind={original.kind} original={original} sermon={sermon} farms={farms} initial={{ ref, body, items, title, place, contact, audience, farm: audience === 'farm' ? original.audience_id : null, sticker, cards }} />;
@@ -108,7 +105,7 @@ function Editor({ kind, original, sermon, groups, farms, initial }) {
         back(`post-${original.id}`);
       } else {
         localStorage.removeItem(draftKey(me.id, kind));
-        const list = sermon ? `board-${sermon.id}` : kind === 'comm' ? `room-${d.group}` : kind;
+        const list = sermon ? `board-${sermon.id}` : kind;
         forget(list);
         if (sermon) forget('morning');
         say(earned ? `올렸어요. 달란트 ${earned}개를 받았어요` : '올렸어요');
@@ -150,13 +147,7 @@ function Editor({ kind, original, sermon, groups, farms, initial }) {
         <form id="write" onSubmit={submit}>
           {sermon && !hasSermonText(sermon) && <p className="t">{sermonName(sermon.preached_on)}</p>}
           {kind === 'comm' && (
-            <>
-              {!original && (
-                <><p className="lab">올릴 모임</p>
-                  <div className="pick">{groups.map((g) => <button key={g.id} type="button" className="chip" aria-pressed={g.id === d.group} onClick={() => set({ group: g.id })}>{g.name}</button>)}</div></>
-              )}
-              <div className="gs">{heading('제목', '제목 (선택)', true)}{area('나눌 이야기', '모임 식구들과 나누고 싶은 이야기를 적어보세요', true)}</div>
-            </>
+            <div className="gs">{heading('제목', '제목 (선택)', true)}{area('나눌 이야기', '모임 식구들과 나누고 싶은 이야기를 적어보세요', true)}</div>
           )}
           {kind === 'morning' && <div className="gs">{heading('제목', '제목 (선택)', true)}{area('묵상', '말씀을 읽고 든 생각을 적어보세요', true)}</div>}
           {kind === 'thanks' && (

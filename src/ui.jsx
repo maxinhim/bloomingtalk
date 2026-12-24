@@ -134,7 +134,7 @@ export function Fab({ onClick, children }) {
   );
 }
 
-const EMPTY_ART = { morning: emptyMorning, thanks: emptyThanks, share: emptyShare, comm: emptyThanks };
+const EMPTY_ART = { morning: emptyMorning, thanks: emptyThanks, share: emptyShare };
 
 export const Empty = ({ art, children }) => (
   <div className="empty">

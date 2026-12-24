@@ -10,7 +10,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TODAY = "(now() at time zone 'Asia/Seoul')::date";
 const dayText = (day) => `${+day.slice(5, 7)}월 ${+day.slice(8)}일`;
 
-// 메인 화면: 오늘부터의 운행과 내 신청. 신청한 사람의 수는 관리자에게만 보인다
+// 운행신청 탭: 오늘부터의 운행과 내 신청. 신청한 사람의 수는 관리자에게만 보인다
 export async function rides(_a, me) {
   const rows = await db.rows(`select r.id, r.title, r.day, r.starts, r.is_open, r.version, r.cars, a.place, a.stop,
       n.asks, n.people, n.waiting
@@ -127,7 +127,7 @@ export async function deleteRide(a, me) {
     await q.run('delete from rides where id = $1', [found.id]);
     return { r: found, users: told.map((x) => x.user_id) };
   });
-  if (users.length) notify(users, { title: `${r.title} 운행`, body: `${dayText(r.day)} 운행이 취소되었어요`, tag: 'home' });
+  if (users.length) notify(users, { title: `${r.title} 운행`, body: `${dayText(r.day)} 운행이 취소되었어요`, tag: 'rides' });
 }
 
 function readCars(list) {

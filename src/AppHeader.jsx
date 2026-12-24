@@ -1,7 +1,7 @@
 import icon from './assets/icon.webp';
-import comm from './assets/titles/comm.webp';
 import home from './assets/titles/home.webp';
 import morning from './assets/titles/morning.webp';
+import rides from './assets/titles/rides.webp';
 import share from './assets/titles/share.webp';
 import thanks from './assets/titles/thanks.webp';
 import { go } from './lib/router.js';
@@ -9,9 +9,9 @@ import { Avatar, Icon, useApp } from './ui.jsx';
 import { COIN } from './Items.jsx';
 
 // 화면 이름을 글자 로고로 그린 그림
-const TITLES = { home, morning, thanks, share, comm };
+const TITLES = { home, morning, thanks, share, rides };
 
-// 메인 화면과 네 탭의 머리글. 앱 아이콘과 지금 탭의 글자 로고를 보여주고, 누르면 메인 화면으로 간다
+// 다섯 탭의 머리글. 앱 아이콘과 지금 탭의 글자 로고를 보여주고, 누르면 메인 화면으로 간다
 export default function AppHeader({ tab, title }) {
   const { me, badges } = useApp();
   const news = badges.unread + badges.messages;

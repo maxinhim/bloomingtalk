@@ -10,7 +10,6 @@ import Chips from '../Chips.jsx';
 import WriteButton from '../WriteButton.jsx';
 import AppHeader from '../AppHeader.jsx';
 import { Cards, isShiny } from '../Items.jsx';
-import { GroupList } from './Groups.jsx';
 import { Heading, PostActions, PostAuthor, PostBody } from './PostParts.jsx';
 import { goRegister, latestBoard, SermonCard } from './SermonWeek.jsx';
 
@@ -18,7 +17,7 @@ import { goRegister, latestBoard, SermonCard } from './SermonWeek.jsx';
 const memory = {};
 export const forget = (key) => delete memory[key];
 export const clearFeeds = () => Object.keys(memory).forEach(forget);
-export const showMine = (kind) => { memory[kind] = { filter: kind === 'comm' ? 'all' : 'mine', scroll: 0 }; };
+export const showMine = (kind) => { memory[kind] = { filter: 'mine', scroll: 0 }; };
 
 // 기억해 둔 것을 먼저 보여주고, 화면이 열리거나 앱으로 돌아올 때 새로 불러온다
 export const remember = (key) => { memory[key] ??= { filter: 'all', scroll: 0 }; };
@@ -94,41 +93,33 @@ export default function Feed({ kind, boardId }) {
   const [filter, setFilter] = useState(memory[key].filter);
   const count = useRef(PAGE);
   const boards = kind === 'morning';
-  const groups = kind === 'comm';
-  // 모임 목록은 어느 카테고리에서나 같은 자료를 쓰므로 다시 부르지 않는다
-  const query = groups ? '' : filter;
 
   const fetch = useCallback(async (old) => {
     refreshBadges();
-    if (groups) return api.listGroups();
     count.current = Math.max(count.current, old?.posts?.length ?? 0);
     if (boards) {
       // 볼 설교를 이미 알면 목록과 글을 한 번에 받는다
       const known = boardId ?? old?.board?.id;
-      const posts = (sermon) => api.listPosts({ kind, sermon, filter: query, count: count.current });
+      const posts = (sermon) => api.listPosts({ kind, sermon, filter, count: count.current });
       const [all, feed] = await Promise.all([api.listBoards(), known && posts(known)]);
       const board = boardId ? all.find((b) => b.id === boardId) ?? null : latestBoard(all);
       return { boards: all, board, ...(board && (board.id === known ? feed : await posts(board.id))) };
     }
-    return api.listPosts({ kind, filter: query, count: count.current });
-  }, [kind, query, boards, boardId, groups, refreshBadges]);
+    return api.listPosts({ kind, filter, count: count.current });
+  }, [kind, filter, boards, boardId, refreshBadges]);
   const { data, setData, failed, load, main } = useRemembered(key, filter, fetch);
 
   const choose = (next) => {
     if (next === filter) return;
     count.current = PAGE;
-    if (!groups) {
-      // 아침묵상은 설교를 그대로 두고 글만 바꾼다
-      const kept = boards && data ? { boards: data.boards, board: data.board } : undefined;
-      memory[key].data = kept;
-      setData(kept);
-    }
+    // 아침묵상은 설교를 그대로 두고 글만 바꾼다
+    const kept = boards && data ? { boards: data.boards, board: data.board } : undefined;
+    memory[key].data = kept;
+    setData(kept);
     setFilter(next);
     main.ref.current.scrollTop = 0;
   };
   const swipe = useSwipe(KINDS[kind].filters.map(([name]) => name), filter, choose);
-  // 모임 글은 내가 들어간 모임에만 쓸 수 있다
-  const canWrite = !groups || (filter === 'all' && data?.some((g) => g.joined));
   const more = () => {
     count.current = data.posts.length + PAGE;
     return load();
@@ -147,12 +138,11 @@ export default function Feed({ kind, boardId }) {
             {data.posts && <Posts data={data} setData={setData} load={more} reload={load} kind={kind} empty={<NoPosts filter={filter} what="묵상" />} />}
           </>
         )}
-        {groups && data && <GroupList groups={data} filter={filter} />}
-        {!boards && !groups && data && (
+        {!boards && data && (
           <Posts data={data} setData={setData} load={more} reload={load} kind={kind} empty={<NoPosts filter={filter} />} />
         )}
       </main>
-      {canWrite && <WriteButton kind={kind} at={boardId} />}
+      <WriteButton kind={kind} at={boardId} />
     </>
   );
 }

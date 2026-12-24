@@ -17,11 +17,11 @@ import Me, { MeEdit } from './screens/Me.jsx';
 import Members from './screens/Members.jsx';
 import Sermon from './screens/Sermon.jsx';
 import SermonForm from './screens/SermonForm.jsx';
-import { ClubForm, People, Room } from './screens/Groups.jsx';
+import { ClubForm, People } from './screens/Groups.jsx';
 import Chat, { Direct } from './screens/Chat.jsx';
 import Shop, { Give, Talent } from './screens/Shop.jsx';
 import Org from './screens/Org.jsx';
-import { Ride, RideAsk, RideForm } from './screens/Rides.jsx';
+import { Ride, RideAsk, RideForm, Rides } from './screens/Rides.jsx';
 import RidePlan from './screens/RidePlan.jsx';
 
 const FONT_SIZES = { normal: '17px', large: '19px', huge: '21px' };
@@ -114,16 +114,16 @@ export default function App() {
   );
 }
 
-const TABS = [['home', { name: '광고', icon: 'news' }], ...Object.entries(KINDS)];
+const TABS = [['home', { name: '광고', icon: 'news' }], ...Object.entries(KINDS), ['rides', { name: '운행신청', icon: 'car' }]];
 
 function Main() {
   const route = useRoute();
   const [page, arg, board] = route.split('-');
   const inMorning = page === 'board' || page === 'sermon';
   const lastTab = useRef('home');
-  if (KINDS[page] || page === 'home') lastTab.current = page;
+  if (TABS.some(([key]) => key === page)) lastTab.current = page;
   if (inMorning) lastTab.current = 'morning';
-  if (['room', 'chat', 'people', 'club'].includes(page)) lastTab.current = 'comm';
+  if (['ride', 'newride', 'editride', 'askride', 'planride'].includes(page)) lastTab.current = 'rides';
   const tab = lastTab.current;
 
   const swipe = useSwipe(TABS.map(([key]) => key), tab, go);
@@ -134,7 +134,7 @@ function Main() {
     screen = <Post key={arg} id={arg} tab={tab} />;
     nav = false;
   } else if (page === 'write' && KINDS[arg]) {
-    screen = <Write key={route} kind={arg} sermonId={arg === 'morning' ? board : undefined} groupId={arg === 'comm' ? board : undefined} />;
+    screen = <Write key={route} kind={arg} sermonId={arg === 'morning' ? board : undefined} />;
     nav = false;
   } else if (page === 'edit' && arg) {
     screen = <Write key={route} id={arg} />;
@@ -159,7 +159,7 @@ function Main() {
     screen = <Direct key={route} id={route.slice(3)} tab={tab} />;
     nav = false;
   } else if (page === 'club' && arg) {
-    screen = <ClubForm key={route} id={arg === 'new' ? undefined : Number(arg)} />;
+    screen = <ClubForm key={route} id={Number(arg)} />;
     nav = false;
   } else if (page === 'give' && arg) {
     screen = <Give key={route} itemId={arg} to={route.split('-').slice(2).join('-')} />;
@@ -171,16 +171,14 @@ function Main() {
     nav = false;
   } else if (page === 'me' || page === 'members') {
     screen = page === 'me' ? <Me tab={tab} /> : <Members />;
-  } else if (page === 'room' && arg) {
-    screen = <Room key={route} id={Number(arg)} />;
   } else if (page === 'board' && arg) screen = <Feed key={route} kind="morning" boardId={Number(arg)} />;
   else if (page === 'sermon' && arg) screen = <Sermon key={route} id={arg} />;
   else if (page === 'alerts' || page === 'newchat') {
     screen = page === 'alerts' ? <Alerts tab={tab} messages={arg === 'message'} /> : <NewChat />;
   }
-  else if (tab === 'home') {
-    screen = <Home />;
-  } else screen = <Feed key={tab} kind={tab} />;
+  else if (tab === 'home') screen = <Home />;
+  else if (tab === 'rides') screen = <Rides />;
+  else screen = <Feed key={tab} kind={tab} />;
 
   return (
     <>
@@ -188,7 +186,7 @@ function Main() {
       {nav && (
         <nav aria-label="주요 메뉴" {...swipe}>
           {TABS.map(([key, k]) => (
-            <button key={key} aria-current={key === (inMorning ? 'morning' : page === 'room' ? 'comm' : page) ? 'page' : undefined}
+            <button key={key} aria-current={key === (inMorning ? 'morning' : page) ? 'page' : undefined}
               onClick={() => (key === page ? document.querySelector('main')?.scrollTo(0, 0) : go(key))}>
               <i><Icon name={k.icon} size={26} /></i>{k.name}
             </button>
