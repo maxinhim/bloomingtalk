@@ -1,7 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { device, getOffer, install, isInstalled, subscribe } from '../lib/install.js';
 import appLogo from '../assets/app-logo.webp';
-import icon from '../assets/icon.webp';
 
 const ShareIcon = () => (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-label="공유">
@@ -51,10 +50,10 @@ export default function Install() {
   let body;
   if (isInstalled()) {
     title = '이미 설치되어 있어요';
-    body = <a className="btn go" href="/">사랑이톡 열기</a>;
+    body = <a className="btn go" href="/">사톡 열기</a>;
   } else if (offer === 'done') {
     title = '설치했어요';
-    body = <p className="lead">{device === 'android' ? '홈 화면' : '바탕 화면이나 시작 메뉴'}에서 사랑이톡을 열어주세요.</p>;
+    body = <p className="lead">{device === 'android' ? '홈 화면' : '바탕 화면이나 시작 메뉴'}에서 사톡을 열어주세요.</p>;
   } else if (offer) {
     body = <button className="btn" onClick={install}>설치하기</button>;
   } else if (device === 'kakao') {
@@ -76,8 +75,7 @@ export default function Install() {
   return (
     <main className="login">
       <div className="auth install">
-        <img className="icon" src={icon} alt="" />
-        <img className="name" src={appLogo} alt="사랑이톡" />
+        <img className="name" src={appLogo} alt="사톡" />
         <h1>{title}</h1>
         {body}
         {!isInstalled() && offer !== 'done' && <a className="link go" href="/">설치하지 않고 열기</a>}

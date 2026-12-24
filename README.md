@@ -1,4 +1,4 @@
-# 사랑이톡 (사톡, SAtalk)
+# 사톡 (SAtalk)
 
 사랑이 꽃피는교회 교인용 웹 앱입니다. 아침묵상, 감사일기, 물건나눔, 차량 운행신청, 목장·공동체 단체 채팅, 달란트 상점이 있습니다.
 화면은 React(Vite), 서버는 Vercel Functions, 데이터베이스는 Vercel에 연결한 Neon(Postgres)입니다.
