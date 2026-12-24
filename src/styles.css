@@ -246,7 +246,7 @@ main.login{background:url(./assets/login-bg.webp) 50% 100%/cover no-repeat}
 .point li::before{content:"";position:absolute;left:2px;top:.95em;width:5px;height:5px;border-radius:50%;background:var(--brand);opacity:.45}
 .point .apply{background:var(--tint);border-radius:16px;padding:11px 15px;margin-top:10px}
 .point .apply b{color:var(--brand);font-weight:600;margin-right:7px}
-.passage{font-size:1.0625rem;font-weight:700;color:var(--brand);margin:-10px 0 4px}
+.passage{font-size:1.0625rem;font-weight:700;color:var(--brand);margin:-4px 0 4px}
 .verse{display:flex;gap:9px;padding:3px 0}
 .verse sup{flex:none;min-width:1.1em;font-size:.85rem;line-height:1.7rem;color:var(--brand);text-align:right}
 /* 묵상을 쓰면서 여닫는 설교 요약. 글쓰기 영역과 헷갈리지 않게 파란 카드로 띄운다 */
