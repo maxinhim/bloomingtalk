@@ -24,15 +24,17 @@ export async function rides(_a, me) {
 export async function ride(a, me) {
   const r = await db.one(`select id, title, day, starts, note, is_open, cars, version, planned_at, day < ${TODAY} as past from rides where id = $1`, [id(a.id)]);
   need(r, 'gone', 404);
-  const [mine, asks, old] = await Promise.all([
+  const [mine, riders, asks, old] = await Promise.all([
     db.one('select place, people, note, stop from ride_asks where ride_id = $1 and user_id = $2', [r.id, me.id]),
+    // 시간표에 함께 보이는 이름과 인원. 남긴 말과 아직 배정하지 않은 신청은 관리자에게만 준다
+    db.rows('select a.stop, a.people, u.name from ride_asks a join users u on u.id = a.user_id where a.ride_id = $1 and a.stop is not null order by a.id', [r.id]),
     me.is_admin ? db.rows(`select a.id, a.user_id, a.place, a.people, a.note, a.stop, a.rev, u.name, u.avatar, c.name || '-' || f.name as aff
       from ride_asks a join users u on u.id = a.user_id ${AFF} where a.ride_id = $1 order by a.id`, [r.id]) : undefined,
     r.version ? [] : db.rows('select cars from rides where version > 0 order by day desc, id desc limit 3'),
   ]);
   // 시간표가 나오기 전에는 지난 운행에서 섰던 곳을 보기로 보여준다
   const places = [...new Set(old.flatMap((o) => allStops(o.cars).map((x) => x.stop.place)))].slice(0, 60);
-  return { ...r, mine, asks, places };
+  return { ...r, mine, riders, asks, places };
 }
 
 // 시간표를 고치는 일과 신청이 겹쳐도 어긋나지 않게 운행 한 줄을 잠그고 바꾼다

@@ -536,7 +536,9 @@ form .pair .f{padding:14px 12px}
 .vehicle p{color:var(--sub);font-size:.9375rem}
 .vehicle li{display:flex;align-items:center;gap:8px;min-height:42px;border-top:1px solid var(--line)}
 .vehicle time{flex:none;width:6.1em;font-weight:600;font-variant-numeric:tabular-nums}
-.vehicle li span{flex:1}
+.vehicle li span{flex:1;line-height:1.45;padding:7px 0}
+.vehicle li small{display:block;color:var(--sub);font-size:.9rem}
+.vehicle .here small{color:inherit}
 .vehicle .here{margin:0 -10px;padding:0 10px;border:0;border-radius:12px;background:var(--brand);color:var(--onbrand)}
 .vehicle .here+li{border-top:0}
 .here b{font-size:.9rem;font-weight:600;white-space:nowrap}

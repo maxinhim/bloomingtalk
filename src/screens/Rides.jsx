@@ -17,12 +17,12 @@ function RideState({ ride: r }) {
   return <span className="st">{r.version ? '시간표 확정' : '신청받는 중'}</span>;
 }
 
-// 메인 화면 맨 아래의 '운행요청' 칸
+// 메인 화면 맨 아래의 '운행신청' 칸
 export function RideSection({ rides }) {
   const { me } = useApp();
   return (
     <section className="news rides">
-      <h2>운행요청</h2>
+      <h2>운행신청</h2>
       {rides.length === 0 && <p className="none">지금 신청받는 차량 운행이 없어요.</p>}
       <ul>{rides.map((r) => (
         <li key={r.id}>
@@ -195,7 +195,10 @@ function Asks({ ride: r }) {
   );
 }
 
+// 차량마다 정류장과 그곳에서 타는 사람. 교인 모두에게 보인다
 function Timetable({ ride: r, mine }) {
+  const at = (stop) => r.riders.filter((x) => x.stop === stop.id);
+  const total = (car) => car.stops.flatMap(at).reduce((n, x) => n + x.people, 0);
   return (
     <>
       <div className="tthead"><h2>운행 시간표</h2><span className="t">{when(r.planned_at)} 바뀜</span></div>
@@ -204,9 +207,10 @@ function Timetable({ ride: r, mine }) {
           <div className="top">
             <span className="gi"><Icon name="car" /></span>
             <div><h3>{[c.name, c.area].filter(Boolean).join(' · ')}</h3><p>{c.driver} <Call phone={c.phone} /></p></div>
+            {total(c) > 0 && <span className="st">{total(c)}명</span>}
           </div>
           <ul>{c.stops.map((s) => (
-            <li key={s.id} className={s.id === mine ? 'here' : ''}><time>{korTime(s.time)}</time><span>{s.place}</span>{s.id === mine && <b>내 자리</b>}</li>
+            <li key={s.id} className={s.id === mine ? 'here' : ''}><time>{korTime(s.time)}</time><span>{s.place}{at(s).length > 0 && <small>{at(s).map((x) => `${x.name} ${x.people}명`).join(', ')}</small>}</span>{s.id === mine && <b>내 자리</b>}</li>
           ))}</ul>
         </section>
       ))}
@@ -216,7 +220,7 @@ function Timetable({ ride: r, mine }) {
 
 // 교인용. 탈 곳을 직접 적거나 시간표에서 고른다
 export function RideAsk({ id }) {
-  const { me, say } = useApp();
+  const { say } = useApp();
   const { data: r, failed, load } = useLoad(() => api.getRide(id));
   const [d, setD] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -274,7 +278,7 @@ export function RideAsk({ id }) {
             </div>
             <label htmlFor="asknote">남길 말 (선택)</label>
             <input className="f" id="asknote" maxLength={100} placeholder="예: 연락처, 휠체어, 아이 카시트" value={d.note} onChange={(e) => setD({ ...d, note: e.target.value })} />
-            <p className="note">신청 내용은 {me.is_admin ? '관리자들만' : '관리자만'} 볼 수 있어요.</p>
+            <p className="note">이름과 인원은 시간표에서 교인 모두가 볼 수 있어요.<br />남길 말은 관리자만 볼 수 있어요.</p>
           </form>
         )}
       </main>
@@ -324,7 +328,7 @@ export function RideForm({ id }) {
             </div>
             <label htmlFor="ridenote">안내 (선택)</label>
             <textarea className="f" id="ridenote" rows={3} maxLength={500} placeholder="예: 토요일 저녁까지 신청해주세요" value={d.note} onChange={set('note')} />
-            <p className="note">{id ? '고치면 신청한 사람에게 알림이 가요.' : '올리면 메인 화면 맨 아래 운행요청에 나와요. 시간표는 신청을 보고 나서 만들 수 있어요.'}</p>
+            <p className="note">{id ? '고치면 신청한 사람에게 알림이 가요.' : '올리면 메인 화면 맨 아래 운행신청에 나와요. 시간표는 신청을 보고 나서 만들 수 있어요.'}</p>
           </form>
         )}
       </main>
