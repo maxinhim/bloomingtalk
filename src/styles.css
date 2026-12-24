@@ -1,7 +1,7 @@
 :root{color-scheme:only light;font-size:16px;
-/* 극세사 털의 연보라. 글자와 버튼에는 읽기 쉽게 진한 보라를 쓴다 */
---brand:#7352a6;--onbrand:#fff;--tint:#f0e9f9;--lav:#cdb9ea;--love:#d6455f;
---bg:#fff;--page:#f7f4fb;--card:#fff;--ink:#251f2e;--sub:#625a6d;--line:#ebe5f2;--edge:#d5c9e5;--fill:#f5f1fa;--stage:#e9e1f4;
+/* 앱 아이콘의 남보라. 바탕에는 같은 계열의 옅은 색을 쓴다 */
+--brand:#46286b;--onbrand:#fff;--tint:#ece8f4;--lav:#b5a6cf;--love:#d6455f;
+--bg:#fff;--page:#f6f5f9;--card:#fff;--ink:#1e212f;--sub:#5b5a6b;--line:#e7e4ee;--edge:#cbc4da;--fill:#f3f1f8;--stage:#e4e0ec;
 --soft:0 1px 2px #3d2a5a08,0 6px 20px #3d2a5a0d;--ease:cubic-bezier(.22,.8,.3,1)}
 *{box-sizing:border-box;min-width:0}
 html,body,#root{height:100%}
@@ -134,7 +134,7 @@ form .pdf{justify-content:flex-start;gap:14px;padding:14px 18px;margin-top:4px;b
 
 /* 글 보기 */
 .big{font-size:1.375rem;font-weight:600;line-height:1.4;letter-spacing:-.03em;margin:20px 0 4px}
-.seg{display:flex;background:#ebe4f4;border-radius:16px;padding:4px}
+.seg{display:flex;background:#e8e3f0;border-radius:16px;padding:4px}
 .seg button{flex:1;min-height:44px;border-radius:13px;color:var(--sub);font-size:.9375rem;transition:background .2s}
 .hint{margin-top:8px}
 .seg+.f{margin-top:10px}
@@ -223,7 +223,7 @@ main.login{background:url(./assets/login-bg.webp) 50% 100%/cover no-repeat}
 .err{color:var(--love);font-size:.9375rem;margin-top:14px}
 
 /* 주일설교: 화살표로 한 주씩 넘기고, 카드를 누르면 요약이 열린다 */
-.sermon{position:relative;background:#e9def7;border-radius:22px;margin-bottom:12px;padding:6px 6px 10px}
+.sermon{position:relative;background:#e3ddf0;border-radius:22px;margin-bottom:12px;padding:6px 6px 10px}
 .weeknav .ic{position:absolute;top:12px;left:12px;width:42px;height:42px;background:#fff;color:var(--brand)}
 .weeknav .next{left:auto;right:12px}
 .weeknav .next svg{transform:scaleX(-1)}
@@ -250,7 +250,7 @@ main.login{background:url(./assets/login-bg.webp) 50% 100%/cover no-repeat}
 .verse{display:flex;gap:9px;padding:3px 0}
 .verse sup{flex:none;min-width:1.1em;font-size:.85rem;line-height:1.7rem;color:var(--brand);text-align:right}
 /* 묵상을 쓰면서 여닫는 설교 요약. 글쓰기 영역과 헷갈리지 않게 파란 카드로 띄운다 */
-.peek{--edge:#d9c9f0;flex:none;display:flex;flex-direction:column;max-height:34%;margin:4px 16px 8px;overflow:hidden;background:#eee6f9;border:1px solid var(--edge);border-radius:18px;z-index:3}
+.peek{--edge:#cec4e0;flex:none;display:flex;flex-direction:column;max-height:34%;margin:4px 16px 8px;overflow:hidden;background:#eae5f4;border:1px solid var(--edge);border-radius:18px;z-index:3}
 .peek>button{flex:none;display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 16px;text-align:left;color:var(--brand);font-weight:600;font-size:.9375rem}
 .peek>button span{flex:1}
 .peek>button small{font-size:.9rem;font-weight:500}
@@ -258,7 +258,7 @@ main.login{background:url(./assets/login-bg.webp) 50% 100%/cover no-repeat}
 .peek>button[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
 .peekbody{overflow-y:auto;overscroll-behavior:contain;padding:8px 14px 14px;border-top:1px solid var(--edge);font-size:.9375rem;line-height:1.6}
 .peek .seg{padding:3px;background:#ffffff80}
-.peek .seg [aria-pressed=true]{background:#fff;color:#7352a6;box-shadow:none}
+.peek .seg [aria-pressed=true]{background:#fff;color:var(--brand);box-shadow:none}
 .peek .seg button{min-height:36px;font-size:.9rem}
 .peek .seg button,.peek small{color:#62567a}
 .peek .point{border-color:var(--edge)}
@@ -296,7 +296,7 @@ main.chat>*{animation:none}
 /* 달란트와 상점 */
 .purse{display:flex;align-items:center;gap:5px;min-height:44px;padding:0 6px;font-weight:600;font-size:.9375rem;font-variant-numeric:tabular-nums}
 .purse img{width:22px;height:22px}
-.wallet{display:flex;align-items:center;gap:12px;background:#e9def7;border-radius:22px;padding:14px 16px;margin:6px 0 4px}
+.wallet{display:flex;align-items:center;gap:12px;background:#e3ddf0;border-radius:22px;padding:14px 16px;margin:6px 0 4px}
 .wallet img{width:40px;height:40px}
 .wallet div{flex:1;line-height:1.3}
 .wallet b{font-size:1.375rem;font-weight:600;font-variant-numeric:tabular-nums}
@@ -314,7 +314,7 @@ main.chat>*{animation:none}
 .vc{container-type:inline-size;position:relative;display:block;width:100%;aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#fff;box-shadow:inset 0 0 0 1px var(--line);text-align:center;font-family:GB,serif;color:#33284a}
 .vc>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .vc>span{position:absolute;inset:0;display:grid;place-content:center;gap:4cqw;padding:0 6cqw;font-size:7cqw;line-height:1.6;white-space:pre-line}
-.vc small{font:500 4.2cqw/1.4 "Pretendard Variable",Pretendard,sans-serif;color:#6a5296}
+.vc small{font:500 4.2cqw/1.4 "Pretendard Variable",Pretendard,sans-serif;color:#46286b}
 .vc.pc{background:#fff}
 .vc.pc>img{inset:4cqw 4cqw auto;width:92cqw;height:54cqw;border-radius:2.5cqw}
 .vc.pc>span{inset:58cqw 0 0;font-size:7cqw;line-height:1.2}
@@ -409,7 +409,7 @@ select.f:disabled{background-color:var(--fill);color:var(--sub);opacity:1}
 #sheet p{text-align:center;font-weight:500;color:var(--ink);font-size:1rem;padding-bottom:8px}
 #toast{position:absolute;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);background:#2b2435f0;color:var(--bg);padding:10px 20px;border-radius:24px;font-size:.9rem;z-index:10;white-space:nowrap;animation:fade .2s}
 .fab{position:relative;height:0;margin:0!important;z-index:5}
-.plus{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:6px;height:54px;padding:0 22px 0 17px;border-radius:27px;background:var(--brand);color:var(--onbrand);font-weight:600;white-space:nowrap;box-shadow:0 8px 24px #7352a64d;transition:transform .15s}
+.plus{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:6px;height:54px;padding:0 22px 0 17px;border-radius:27px;background:var(--brand);color:var(--onbrand);font-weight:600;white-space:nowrap;box-shadow:0 8px 24px #46286b4d;transition:transform .15s}
 .plus:active{transform:scale(.96)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
@@ -503,7 +503,7 @@ main>.sect:first-child,main>section:first-child>.sect:first-child{padding-top:4p
 .ridetop h2{margin:8px 0 2px;font-size:1.5rem;font-weight:700;letter-spacing:-.04em;line-height:1.35}
 .ridetop p{color:var(--sub)}
 .ridetop .txt{margin-top:8px;color:var(--ink)}
-.mine{background:#e9def7;border-radius:22px;padding:18px 20px 20px;margin-bottom:12px;line-height:1.55}
+.mine{background:#e3ddf0;border-radius:22px;padding:18px 20px 20px;margin-bottom:12px;line-height:1.55}
 .mine h2{font-size:.9375rem;font-weight:600;color:var(--brand)}
 .mine strong{display:block;margin-top:4px;font-size:2rem;font-weight:700;line-height:1.3;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .mine .at{font-size:1.125rem;font-weight:600;letter-spacing:-.02em}
