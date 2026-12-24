@@ -67,14 +67,14 @@ export default function Members() {
     const list = members.filter((m) => m.status === status);
     return list.length > 0 && (
       <section>
-        <p className="lab">{title} {list.length}</p>
-        {list.map((m) => (
+        <h2 className="sect">{title} {list.length}</h2>
+        <div className="list">{list.map((m) => (
           <div className="member" key={m.id}>
             <Avatar name={m.name} photo={m.avatar} size="s" />
             <div><b>{m.name}</b>{m.is_admin && <span className="st role">{m.is_owner ? '대표 관리자' : '관리자'}</span>}<span className="t">{[m.aff, !m.is_admin && `${when(m.created_at)} 가입`].filter(Boolean).join(' · ')}</span></div>
             {action(m)}
           </div>
-        ))}
+        ))}</div>
       </section>
     );
   };

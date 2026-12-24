@@ -2,13 +2,13 @@ import { useCallback, useRef, useState } from 'react';
 import * as api from '../lib/api.js';
 import { back, go } from '../lib/router.js';
 import { errorText } from '../lib/format.js';
-import { Aff, Avatar, BackHeader, Empty, Failed, Icon, Segments, Sheet, farmName, useApp, useLoad } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Empty, Failed, Icon, Segments, Sheet, SubmitBar, farmName, useApp, useLoad } from '../ui.jsx';
 import { ITEMS } from '../../shared/shop.js';
 import { Goods } from '../Items.jsx';
+import WriteButton from '../WriteButton.jsx';
 import { forget, PAGE, Posts, remember, useRemembered } from './Feed.jsx';
 
-const mark = (g) => (g.type === 'farm' ? g.short.replace('목장', '').slice(0, 2) : [...g.short][0]);
-const GroupIcon = ({ group, style }) => <span className="gi" style={style} aria-hidden="true">{mark(group)}</span>;
+const GroupIcon = ({ style }) => <span className="gi" style={style} aria-hidden="true"><Icon name="people" size={25} /></span>;
 export const Unread = ({ count }) => (count > 0 ? <span className="un" aria-label={`안 읽은 대화 ${count}개`}>{count > 99 ? '99+' : count}</span> : null);
 
 const about = (g, farms) => {
@@ -17,7 +17,8 @@ const about = (g, farms) => {
   return g.description || `교인 ${g.people}명`;
 };
 
-function GroupRow({ group, name = group.name, note, tag = true }) {
+// 안 읽은 대화가 있으면 채팅을, 없으면 게시판을 연다
+function GroupRow({ group, name = group.name, note, tag = true, icon = true }) {
   let detail = note;
   if (group.joined && group.last_body) detail = `${group.last_mine ? '나' : group.last_author}: ${group.last_body}`;
   let badge = null;
@@ -25,10 +26,11 @@ function GroupRow({ group, name = group.name, note, tag = true }) {
   else if (group.waiting) badge = <span className="st b">승인 대기</span>;
   else if (group.joined && tag) badge = <span className="st">내 모임</span>;
   return (
-    <button className="group" onClick={() => go(`room-${group.id}`)}>
-      <GroupIcon group={group} />
+    <button className="group" onClick={() => go(`${group.joined && group.unread > 0 ? 'chat' : 'room'}-${group.id}`)}>
+      {icon && <GroupIcon />}
       <div><b>{name}</b><span className="t">{detail}</span></div>
       {badge}
+      {!icon && <Icon name="next" size={18} />}
     </button>
   );
 }
@@ -56,18 +58,18 @@ export function GroupList({ groups, filter }) {
     const mine = groups.filter((g) => g.joined);
     return (
       <>
-        {!me.farm_id && groups.some((g) => g.type === 'farm') && <button className="btn soft" onClick={() => go('me')}>내 공동체와 목장 고르기</button>}
+        {!me.farm_id && groups.some((g) => g.type === 'farm') && <button className="btn soft" onClick={() => go('me-edit')}>내 공동체와 목장 고르기</button>}
         {mine.map((g) => <GroupRow key={g.id} group={g} note={about(g, farmsOf(g.id).length)} tag={false} />)}
         {mine.length === 0 && <Empty art="comm">아직 들어간 모임이 없어요.</Empty>}
       </>
     );
   }
   if (filter === 'farm') {
-    return groups.filter((g) => g.type === 'community').map((c) => (
+    return <div className="list folds">{groups.filter((g) => g.type === 'community').map((c) => (
       <Fold key={c.id} title={c.name} note={`목장 ${farmsOf(c.id).length}개`} open={open === c.id} onToggle={() => toggle(c.id)}>
-        {farmsOf(c.id).map((g) => <GroupRow key={g.id} group={g} name={farmName({ name: g.short, leader: g.leader })} note={`교인 ${g.people}명`} />)}
+        {farmsOf(c.id).map((g) => <GroupRow key={g.id} group={g} name={farmName({ name: g.short, leader: g.leader })} note={`교인 ${g.people}명`} icon={false} />)}
       </Fold>
-    ));
+    ))}</div>;
   }
   const list = groups.filter((g) => g.type === filter);
   return (
@@ -104,8 +106,8 @@ export function RoomHeader({ group }) {
   return (
     <BackHeader title={group?.name ?? ''} fallback="comm">
       {group?.joined && (
-        <button className="ic" aria-label={`교인 ${group.people}명 보기`} onClick={() => go(`people-${group.id}`)}>
-          <Icon name="people" />{group.requests > 0 && <span className="dot">{group.requests}</span>}
+        <button className="ic people" aria-label={`교인 ${group.people}명 보기`} onClick={() => go(`people-${group.id}`)}>
+          교인{group.requests > 0 && <span className="dot">{group.requests}</span>}
         </button>
       )}
       {group?.joined && group.type === 'club' && <button className="ic" aria-label="모임 메뉴" onClick={() => setSheet('menu')}><Icon name="more" /></button>}
@@ -167,7 +169,7 @@ export function Room({ id }) {
         {group === null && <Empty>삭제된 모임이에요.</Empty>}
         {group && !group.joined && (
           <div className="empty">
-            <GroupIcon group={group} style={{ margin: '0 auto 14px' }} />
+            <GroupIcon style={{ margin: '0 auto 14px' }} />
             <h2 className="big" style={{ margin: '0 0 4px', color: 'var(--ink)' }}>{group.name}</h2>
             {group.description && <>{group.description}<br /></>}
             {group.owner && `리더 ${group.owner} · `}{group.type === 'farm' && group.leader && `목자 ${group.leader} · `}교인 {group.people}명
@@ -176,7 +178,7 @@ export function Room({ id }) {
                 : group.waiting ? '신청했어요. 리더가 승인하면 들어올 수 있어요.' : '가입한 사람만 글과 대화를 볼 수 있어요.'}
             </p>
             <div style={{ padding: '14px 24px 0' }}>
-              {group.type !== 'club' ? <button className="btn g" onClick={() => go('me')}>내 소속 바꾸기</button>
+              {group.type !== 'club' ? <button className="btn g" onClick={() => go('me-edit')}>내 소속 바꾸기</button>
                 : group.waiting ? <button className="btn g" onClick={() => run(api.leaveClub, '신청을 취소했어요')}>신청 취소</button>
                   : <button className="btn" onClick={() => run(api.applyClub, '가입을 신청했어요')}>가입 신청</button>}
             </div>
@@ -185,10 +187,11 @@ export function Room({ id }) {
         {group?.joined && (
           <>
             <div className="rseg"><RoomTabs group={group} tab="room" /></div>
-            <Posts data={data} setData={setData} load={more} reload={load} kind="comm" empty={<>아직 글이 없어요.<br />첫 이야기를 나눠보세요.</>} />
+            <Posts data={group.type === 'farm' ? { ...data, posts: data.posts.map((p) => ({ ...p, aff: null })) } : data} setData={setData} load={more} reload={load} kind="comm" empty={<>아직 글이 없어요.<br />첫 이야기를 나눠보세요.</>} />
           </>
         )}
       </main>
+      {group?.joined && <WriteButton kind="comm" at={id} />}
     </>
   );
 }
@@ -218,21 +221,21 @@ export function People({ id }) {
       <main>
         {failed && <Failed onRetry={load} />}
         {waiting.length > 0 && <h2 className="sect">가입 신청 {waiting.length}</h2>}
-        {waiting.map((p) => (
+        {waiting.length > 0 && <div className="list">{waiting.map((p) => (
           <div className="member" key={p.id}>
             <Avatar name={p.name} photo={p.avatar} /><div><b>{p.name}</b><Aff>{p.aff}</Aff></div>
             <button className="btn g" onClick={() => answer(p, false)}>거절</button>
             <button className="btn" onClick={() => answer(p, true)}>승인</button>
           </div>
-        ))}
+        ))}</div>}
         {data && <h2 className="sect">교인 {inside.length}</h2>}
-        {inside.map((p) => (
+        {inside.length > 0 && <div className="list">{inside.map((p) => (
           <div className="member" key={p.id}>
             <Avatar name={p.name} photo={p.avatar} />
-            <div><b>{p.name}</b><Aff>{p.aff}</Aff>{(p.me || p.leads) && <span className="t">{[p.me && '나', p.leads && role].filter(Boolean).join(' · ')}</span>}</div>
-            {!p.me && <><button className="btn g" onClick={() => setGiving(p)}>선물</button><button className="btn g" onClick={() => go(`dm-${p.id}`)}>채팅</button></>}
+            <div><b>{p.name}</b>{group.type !== 'farm' && <Aff>{p.aff}</Aff>}{(p.me || p.leads) && <span className="t">{[p.me && '나', p.leads && role].filter(Boolean).join(' · ')}</span>}</div>
+            {!p.me && <><button className="btn g" onClick={() => setGiving(p)}>선물</button><button className="btn soft" onClick={() => go(`dm-${p.id}`)}>채팅</button></>}
           </div>
-        ))}
+        ))}</div>}
       </main>
       {giving && <GiftSheet person={giving} onClose={() => setGiving(null)} />}
     </>
@@ -291,9 +294,7 @@ function ClubEditor({ title, group }) {
 
   return (
     <>
-      <BackHeader title={title} fallback={group.id ? `room-${group.id}` : 'comm'}>
-        <button className="done" form="club" disabled={busy}>{group.id ? '저장' : '만들기'}</button>
-      </BackHeader>
+      <BackHeader title={title} fallback={group.id ? `room-${group.id}` : 'comm'} />
       <main>
         <form id="club" onSubmit={submit}>
           <label htmlFor="name">모임 이름</label>
@@ -303,6 +304,7 @@ function ClubEditor({ title, group }) {
           {!group.id && <p className="note">만든 사람이 리더가 되어 가입 신청을 승인해요</p>}
         </form>
       </main>
+      <SubmitBar form="club" disabled={busy}>{group.id ? '저장' : '만들기'}</SubmitBar>
     </>
   );
 }

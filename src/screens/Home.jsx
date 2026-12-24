@@ -56,7 +56,7 @@ export default function Home() {
 
   return (
     <>
-      <AppHeader />
+      <AppHeader title="사랑이톡" />
       <main {...main}>
         {failed && !data && <Failed onRetry={load} />}
         {data && (

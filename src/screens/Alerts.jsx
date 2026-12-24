@@ -5,7 +5,7 @@ import { when } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
 import { getItem, itemLabel } from '../../shared/shop.js';
 import { enablePush, PUSH_TEXT, pushState } from '../lib/push.js';
-import { Aff, Avatar, BackHeader, Empty, Failed, Icon, Segments, useApp, useLoad } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Empty, Fab, Failed, Icon, Segments, useApp, useLoad } from '../ui.jsx';
 import { Unread } from './Groups.jsx';
 import { openBox } from './Shop.jsx';
 
@@ -30,13 +30,14 @@ export default function Alerts({ tab, messages }) {
   const label = (name, n) => (n > 0 ? <>{name}<span className="un">{n > 99 ? '99+' : n}</span></> : name);
   return (
     <>
-      <BackHeader title="알림" fallback={tab} />
+      <BackHeader title="알림·메시지" fallback={tab} />
       <main>
         <Segments value={messages ? 'alerts-message' : 'alerts'} onChange={(to) => go(to, { replace: true })}
           options={[['alerts', label('최근 활동', messages ? badges.unread : 0)], ['alerts-message', label('메시지', badges.messages)]]} />
         <PushCard />
         {messages ? <Inbox /> : <Activity />}
       </main>
+      {messages && <Fab onClick={() => go('newchat')}>새 채팅</Fab>}
     </>
   );
 }
@@ -67,14 +68,13 @@ function Inbox() {
   ].sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''));
   return (
     <>
-      <button className="add" onClick={() => go('newchat')}><Icon name="plus" size={22} />새 1:1 채팅</button>
-      {rows.map((r) => (
+      {rows.length > 0 && <div className="list">{rows.map((r) => (
         <button key={r.to} className="al talk" onClick={() => go(r.to)}>
           {r.room ? <span className="av" aria-hidden="true"><Icon name="people" size={20} /></span> : <Avatar name={r.name} photo={r.avatar} />}
           <span><b>{r.name}</b><span className="t">{r.body ? `${r.mine ? '나: ' : r.room ? `${r.author}: ` : ''}${r.body}` : '아직 대화가 없어요'}</span></span>
           <span className="t">{r.created_at && when(r.created_at)}<Unread count={r.unread} /></span>
         </button>
-      ))}
+      ))}</div>}
       {rows.length === 0 && <Empty>아직 메시지가 없어요.</Empty>}
     </>
   );
@@ -87,15 +87,15 @@ export function NewChat() {
   const found = people?.filter((p) => p.name.includes(find.trim()));
   return (
     <>
-      <BackHeader title="새 1:1 채팅" fallback="alerts-message" />
+      <BackHeader title="새 채팅" fallback="alerts-message" />
       <main>
         {failed && <Failed onRetry={load} />}
         {people?.length > 0 && <input className="f" aria-label="이름 찾기" placeholder="이름 찾기" value={find} onChange={(e) => setFind(e.target.value)} />}
-        {found?.map((p) => (
+        {found?.length > 0 && <div className="list" style={{ marginTop: 12 }}>{found.map((p) => (
           <button key={p.id} className="al" onClick={() => go(`dm-${p.id}`, { replace: true })}>
             <Avatar name={p.name} photo={p.avatar} /><span><b>{p.name}</b><Aff>{p.aff}</Aff></span>
           </button>
-        ))}
+        ))}</div>}
         {found?.length === 0 && <Empty>{find.trim() ? '찾는 이름이 없어요.' : '아직 같은 모임 사람이 없어요.'}</Empty>}
       </main>
     </>
@@ -116,12 +116,12 @@ function Activity() {
     <>
       {failed && <Failed onRetry={load} />}
         {alerts?.length === 0 && <Empty>아직 활동이 없어요.</Empty>}
-        {alerts?.map((a) => (
+        {alerts?.length > 0 && <div className="list">{alerts.map((a) => (
           <button key={a.id} className={`al ${a.is_read ? '' : 'new'}`} onClick={() => open(a)}>
             <Avatar name={a.actor} photo={a.avatar} />
             <span><b>{a.actor}</b>{TEXT[a.kind](a)}<span className="t">{when(a.created_at)}</span></span>
           </button>
-        ))}
+        ))}</div>}
     </>
   );
 }

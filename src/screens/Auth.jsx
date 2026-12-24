@@ -73,10 +73,10 @@ export default function Auth() {
           autoComplete={joining ? 'new-password' : 'current-password'} placeholder={joining ? '8자 이상' : ''} />
         {error && <p className="err" role="alert">{error}</p>}
         <button className="btn" disabled={busy}>{busy ? '잠시만요' : joining ? '가입하기' : '로그인'}</button>
-        <button type="button" className="link" onClick={() => { setJoining(!joining); setError(''); }}>
+        <button type="button" className="btn g" onClick={() => { setJoining(!joining); setError(''); }}>
           {joining ? '이미 가입했어요. 로그인하기' : '처음이신가요? 가입하기'}
         </button>
-        {!joining && <p className="note" style={{ paddingTop: 0 }}>비밀번호를 잊었다면 교회 관리자에게 알려주세요</p>}
+        {!joining && <p className="note" style={{ paddingTop: 16 }}>비밀번호를 잊었다면 교회 관리자에게 알려주세요</p>}
         {!joining && <ChurchLogo className="church" />}
       </form>
     </main>

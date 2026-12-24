@@ -188,7 +188,7 @@ function Talk({ room, top, person, closed }) {
       </main>
       {closed ? <p className="bar t">지금은 대화할 수 없는 사람이에요.</p> : <form className="bar" onSubmit={send}>
         <input ref={input} value={text} onChange={(e) => write(e.target.value)} maxLength={500} autoComplete="off" aria-label="메시지" placeholder="메시지를 입력하세요" />
-        <button className="send" aria-label="메시지 보내기"><Icon name="send" /></button>
+        <button className={text.trim() ? 'send' : 'send idle'} aria-label="메시지 보내기"><Icon name="send" /></button>
       </form>}
     </>
   );

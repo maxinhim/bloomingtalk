@@ -4,7 +4,7 @@ import { back, finish } from '../lib/router.js';
 import { sermonName } from '../lib/dates.js';
 import { errorText } from '../lib/format.js';
 import { AUDIENCE, KINDS } from '../lib/kinds.js';
-import { BackHeader, Empty, Failed, Icon, Photo, Segments, farmName, realFarms, useApp } from '../ui.jsx';
+import { BackHeader, Empty, Failed, Icon, Photo, Segments, SubmitBar, farmName, realFarms, useApp } from '../ui.jsx';
 import { forget } from './Feed.jsx';
 import { Cards, Sticker } from '../Items.jsx';
 import DecoSheet from './DecoSheet.jsx';
@@ -124,66 +124,66 @@ function Editor({ kind, original, sermon, groups, farms, initial }) {
     <><label htmlFor={key}>{label}</label>
       <input className="f" id={key} maxLength={60} placeholder={placeholder} value={d[key]} onChange={(e) => set({ [key]: e.target.value })} /></>
   );
-  const area = (label, placeholder) => (
-    <><label htmlFor="body">{label}</label>
-      <textarea className="f" id="body" rows={7} maxLength={3000} placeholder={placeholder} value={d.body} onChange={(e) => set({ body: e.target.value })} /></>
+  const area = (label, placeholder, plain, rows = 7) => (
+    <>{!plain && <label htmlFor="body">{label}</label>}
+      <textarea className="f" id="body" aria-label={label} rows={rows} maxLength={3000} placeholder={placeholder} value={d.body} onChange={(e) => set({ body: e.target.value })} /></>
   );
-  const heading = (label, placeholder) => (
-    <><label htmlFor="title">{label}</label>
+  const heading = (label, placeholder, plain) => (
+    <>{!plain && <label htmlFor="title">{label}</label>}
       <div className="trow">
-        <button type="button" className={d.sticker ? 'on1' : ''} aria-label={d.sticker ? '스티커 바꾸기' : '제목에 스티커 붙이기'} onClick={() => setPicking('sticker')}>
-          {d.sticker ? <Sticker id={d.sticker} /> : <><Icon name="deco" size={22} /><span>스티커</span></>}
-        </button>
-        <input className="f" id="title" maxLength={60} placeholder={placeholder} value={d.title} onChange={(e) => set({ title: e.target.value })} />
+        {d.sticker && <button type="button" aria-label="스티커 바꾸기" onClick={() => setPicking('sticker')}><Sticker id={d.sticker} /></button>}
+        <input className="f" id="title" aria-label={label} maxLength={60} placeholder={placeholder} value={d.title} onChange={(e) => set({ title: e.target.value })} />
       </div></>
   );
   const pickItem = (item) => (picking === 'sticker' ? set({ sticker: item?.id ?? null }) : set({ cards: [...d.cards, item.id] }));
   const preview = photo?.url ?? (keepPhoto ? original?.image : null);
+  const shown = preview && <div className="pv"><Photo src={preview} /><button type="button" onClick={() => { setPhoto(null); setKeepPhoto(false); }}>사진 빼기</button></div>;
+  const picker = (label) => (
+    <label className="photo"><Icon name="camera" size={21} />{label}<input type="file" accept="image/*" aria-label={preview ? '사진 바꾸기' : '사진 넣기'} onChange={pick} /></label>
+  );
 
   return (
     <>
-      <BackHeader title={original ? '글 수정' : KINDS[kind].write} fallback={original ? `post-${original.id}` : kind}>
-        <button className="done" form="write" disabled={busy}>{busy ? '올리는 중' : original ? '저장' : '올리기'}</button>
-      </BackHeader>
+      <BackHeader title={original ? '글 수정' : KINDS[kind].write} fallback={original ? `post-${original.id}` : kind} />
       {sermon && hasSermonText(sermon) && <SermonPeek sermon={sermon} />}
       <main>
         <form id="write" onSubmit={submit}>
-          {sermon && <div className="mine"><h2>내 묵상</h2><span className="t">{sermonName(sermon.preached_on)}</span></div>}
+          {sermon && !hasSermonText(sermon) && <p className="t">{sermonName(sermon.preached_on)}</p>}
           {kind === 'comm' && (
             <>
               {!original && (
                 <><p className="lab">올릴 모임</p>
                   <div className="pick">{groups.map((g) => <button key={g.id} type="button" className="chip" aria-pressed={g.id === d.group} onClick={() => set({ group: g.id })}>{g.name}</button>)}</div></>
               )}
-              {heading('제목', '제목 (선택)')}{area('나눌 이야기', '모임 식구들과 나누고 싶은 이야기를 적어보세요')}
+              <div className="gs">{heading('제목', '제목 (선택)', true)}{area('나눌 이야기', '모임 식구들과 나누고 싶은 이야기를 적어보세요', true)}</div>
             </>
           )}
-          {kind === 'morning' && <>{heading('제목', '제목 (선택)')}{area('묵상', '말씀을 읽고 든 생각을 적어보세요')}</>}
+          {kind === 'morning' && <div className="gs">{heading('제목', '제목 (선택)', true)}{area('묵상', '말씀을 읽고 든 생각을 적어보세요', true)}</div>}
           {kind === 'thanks' && (
             <>
-              {heading('제목', '제목 (선택)')}
-              <p className="lab">오늘의 감사</p>
-              {d.items.map((x, i) => (
-                <div className="g3" key={i}><Icon name="heart" size={20} />
-                  <input className="f" maxLength={200} aria-label={`감사 ${i + 1}`} placeholder="감사한 일" value={x}
+              <div className="gs">
+                {heading('제목', '제목 (선택)', true)}
+                {d.items.map((x, i) => (
+                  <input key={i} className="one" maxLength={200} aria-label={`감사 ${i + 1}`} placeholder={i ? '감사한 일' : '오늘 감사한 일을 적어보세요'} value={x}
                     ref={(el) => { if (el && focusLast.current && i === d.items.length - 1) { focusLast.current = false; el.focus(); } }}
                     onChange={(e) => set({ items: d.items.map((y, j) => (j === i ? e.target.value : y)) })} />
-                </div>
-              ))}
-              {d.items.length < 10 && (
-                <button type="button" className="add" onClick={() => { focusLast.current = true; set({ items: [...d.items, ''] }); }}>
-                  <Icon name="plus" size={22} />한 줄 더
-                </button>
-              )}
+                ))}
+                {d.items.length < 10 && (
+                  <button type="button" onClick={() => { focusLast.current = true; set({ items: [...d.items, ''] }); }}>
+                    <Icon name="plus" size={20} />한 줄 더
+                  </button>
+                )}
+              </div>
             </>
           )}
-          {kind === 'share' && <>{heading('물건 이름', '예: 원목 의자')}{area('설명', '물건 상태와 전달 가능한 때를 적어주세요')}{field('place', '전달 장소', '예: 교회 1층 로비')}{field('contact', '연락처', '예: 010-1234-5678 (선택)')}</>}
-          {preview
-            ? <div className="pv"><Photo src={preview} /><button type="button" onClick={() => { setPhoto(null); setKeepPhoto(false); }}>사진 빼기</button></div>
-            : <label className="photo"><Icon name="camera" />사진 추가<input type="file" accept="image/*" onChange={pick} /></label>}
-          <p className="lab">말씀카드·엽서</p>
+          {kind === 'share' && <>{shown}<div className="tools first">{picker(preview ? '사진 바꾸기' : '사진 넣기')}</div>{heading('물건 이름', '예: 원목 의자')}{area('설명', '물건 상태와 전달 가능한 때를 적어주세요', false, 4)}{field('place', '전달 장소', '예: 교회 1층 로비')}{field('contact', '연락처 (선택)', '예: 010-1234-5678')}</>}
+          {kind !== 'share' && shown}
           <Cards ids={d.cards} onRemove={(i) => set({ cards: d.cards.filter((_, j) => j !== i) })} />
-          <button type="button" className="add" onClick={() => setPicking('card')}><Icon name="plus" size={22} />글 아래에 붙이기</button>
+          <div className="tools">
+            {kind !== 'share' && picker('사진')}
+            <button type="button" aria-label="제목에 스티커 붙이기" onClick={() => setPicking('sticker')}><Icon name="deco" size={21} />스티커</button>
+            <button type="button" aria-label="글 아래에 말씀카드나 엽서 붙이기" onClick={() => setPicking('card')}><Icon name="read" size={21} />말씀카드</button>
+          </div>
           {['morning', 'thanks'].includes(kind) && (
             <><p className="lab">공개 범위</p>
               <Segments options={AUDIENCES} value={d.audience} onChange={(v) => set({ audience: v })} />
@@ -200,6 +200,7 @@ function Editor({ kind, original, sermon, groups, farms, initial }) {
           )}
         </form>
       </main>
+      <SubmitBar form="write" disabled={busy}>{busy ? '올리는 중' : original ? '저장' : '올리기'}</SubmitBar>
       {picking && (
         <DecoSheet only={picking} sticker={d.sticker} used={[...d.cards, ...(d.sticker ? [d.sticker] : [])]}
           owned={original ? [...original.cards, ...(original.sticker ? [original.sticker] : [])] : []} onPick={pickItem} onClose={() => setPicking(null)} />

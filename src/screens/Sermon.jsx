@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
+import { go } from '../lib/router.js';
 import { sermonName } from '../lib/dates.js';
 import { BackHeader, Empty, Failed } from '../ui.jsx';
 import { hasSermonText, SermonTabs } from './SermonParts.jsx';
@@ -30,6 +31,7 @@ export default function Sermon({ id }) {
               <p className="t">{sermonName(sermon.preached_on)} · {sermon.passage}</p>
             </div>
             {hasSermonText(sermon) ? <SermonTabs sermon={sermon} /> : <Empty>아직 설교 내용이 없어요.</Empty>}
+            <button className="btn after" onClick={() => go(`write-morning-${id}`)}>묵상 쓰기</button>
           </>
         )}
       </main>

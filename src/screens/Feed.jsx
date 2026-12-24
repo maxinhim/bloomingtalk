@@ -7,11 +7,12 @@ import { when } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
 import { Empty, Failed, Icon, Photo, ShareBadge, useApp } from '../ui.jsx';
 import Chips from '../Chips.jsx';
+import WriteButton from '../WriteButton.jsx';
 import AppHeader from '../AppHeader.jsx';
 import { Cards, isShiny } from '../Items.jsx';
 import { GroupList } from './Groups.jsx';
 import { Heading, PostActions, PostAuthor, PostBody } from './PostParts.jsx';
-import { goRegister, latestBoard, SermonCard, WeekNav } from './SermonWeek.jsx';
+import { goRegister, latestBoard, SermonCard } from './SermonWeek.jsx';
 
 // 글을 보고 돌아왔을 때 목록과 스크롤 위치를 그대로 보여주기 위해 화면별로 기억해 둔다
 const memory = {};
@@ -70,12 +71,12 @@ export function Posts({ data, setData, load, reload, kind, empty }) {
         ? <ShareRow key={p.id} post={p} />
         : (
           <article key={p.id} className={isShiny(p.sticker) ? 'hi' : ''}>
-            <PostAuthor post={p} onDeleted={() => drop(p.id)} />
+            <PostAuthor post={p} onDeleted={() => drop(p.id)} onDecorated={reload} />
             <div className="open" role="link" tabIndex={0} style={{ cursor: 'pointer' }}
               onClick={() => go(`post-${p.id}`)} onKeyDown={(e) => e.key === 'Enter' && go(`post-${p.id}`)}>
               <PostBody post={p} clamp /><Photo src={p.image} /><Cards ids={p.cards} />
             </div>
-            <PostActions post={p} onChange={(c) => patch(p.id, c)} onTalk={() => go(`post-${p.id}`)} onDecorated={reload} />
+            <PostActions post={p} onChange={(c) => patch(p.id, c)} onTalk={() => go(`post-${p.id}`)} />
           </article>
         )))}
       {data.more && <button className="link" disabled={busy} onClick={more}>더 보기</button>}
@@ -126,6 +127,8 @@ export default function Feed({ kind, boardId }) {
     main.ref.current.scrollTop = 0;
   };
   const swipe = useSwipe(KINDS[kind].filters.map(([name]) => name), filter, choose);
+  // 모임 글은 내가 들어간 모임에만 쓸 수 있다
+  const canWrite = !groups || (filter === 'all' && data?.some((g) => g.joined));
   const more = () => {
     count.current = data.posts.length + PAGE;
     return load();
@@ -133,15 +136,14 @@ export default function Feed({ kind, boardId }) {
 
   return (
     <>
-      <AppHeader />
+      <AppHeader title={KINDS[kind].name} />
       <main {...main} {...swipe}>
         <Chips options={KINDS[kind].filters} value={filter} onChoose={choose} />
         {failed && !data && <Failed onRetry={load} />}
         {boards && data && !data.board && <NoSermon boards={data.boards} />}
         {boards && data?.board && (
           <>
-            <WeekNav boards={data.boards} board={data.board} onChoose={(b) => openBoard(b, data.boards, filter)} />
-            <SermonCard board={data.board} boards={data.boards} />
+            <SermonCard boards={data.boards} board={data.board} onChoose={(b) => openBoard(b, data.boards, filter)} />
             {data.posts && <Posts data={data} setData={setData} load={more} reload={load} kind={kind} empty={<NoPosts filter={filter} what="묵상" />} />}
           </>
         )}
@@ -150,6 +152,7 @@ export default function Feed({ kind, boardId }) {
           <Posts data={data} setData={setData} load={more} reload={load} kind={kind} empty={<NoPosts filter={filter} />} />
         )}
       </main>
+      {canWrite && <WriteButton kind={kind} at={boardId} />}
     </>
   );
 }
@@ -165,7 +168,7 @@ function openBoard(board, boards, filter = 'all') {
 function NoPosts({ filter, what = '글' }) {
   const { me } = useApp();
   if (['community', 'farm'].includes(filter)) {
-    if (!me.farm_id) return <>아직 공동체와 목장을 고르지 않았어요.<button className="link" onClick={() => go('me')}>내 정보에서 고르기</button></>;
+    if (!me.farm_id) return <>아직 공동체와 목장을 고르지 않았어요.<button className="link" onClick={() => go('me-edit')}>내 정보에서 고르기</button></>;
     if (filter === 'farm' && !me.groups.includes(me.farm_id)) return <>담당 교역자는 목장이 따로 없어요.<br />공동체에서 함께 볼 수 있어요.</>;
     return <>우리 {filter === 'farm' ? '목장' : '공동체'} {what}이 아직 없어요.<br />첫 {what}을 남겨보세요.</>;
   }
@@ -191,8 +194,8 @@ const ShareRow = ({ post }) => (
       <span className="t">{post.place && `${post.place} · `}{when(post.created_at)}</span>
       <div className="meta">
         <ShareBadge status={post.share_status} />
-        <span><Icon name="heart" size={17} />{post.like_count}</span>
-        <span><Icon name="talk" size={17} />{post.comment_count}</span>
+        {post.like_count > 0 && <span><Icon name="heart" size={17} />{post.like_count}</span>}
+        {post.comment_count > 0 && <span><Icon name="talk" size={17} />{post.comment_count}</span>}
       </div>
     </div>
   </button>

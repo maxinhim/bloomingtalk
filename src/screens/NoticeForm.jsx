@@ -4,7 +4,7 @@ import { readBulletin } from '../lib/bulletin.js';
 import { back } from '../lib/router.js';
 import { sundayOf, today } from '../lib/dates.js';
 import { errorText } from '../lib/format.js';
-import { BackHeader, Empty, Failed, Icon, useApp } from '../ui.jsx';
+import { BackHeader, Empty, Failed, Icon, SubmitBar, useApp } from '../ui.jsx';
 import { forget } from './Feed.jsx';
 
 let keys = 0;
@@ -69,14 +69,12 @@ export default function NoticeForm() {
   if (!me.is_admin) return <><BackHeader title={title} fallback="home" /><main><Empty>관리자만 쓸 수 있어요.</Empty></main></>;
   return (
     <>
-      <BackHeader title={title} fallback="home">
-        {d && <button className="done" form="notice" disabled={busy || reading}>{busy ? '올리는 중' : '올리기'}</button>}
-      </BackHeader>
+      <BackHeader title={title} fallback="home" />
       <main>
         {failed && <Failed onRetry={load} />}
         {d && (
           <form id="notice" onSubmit={submit}>
-            <label className="photo pdf"><Icon name="calendar" /><span><b>{reading ? '주보를 읽는 중이에요' : '주보 파일 고르기'}</b><small>한글(HWP)이나 PDF에서 교회 광고만 가져와요</small></span>
+            <label className="photo pdf"><Icon name="file" /><span><b>{reading ? '주보를 읽는 중이에요' : '주보 파일 고르기'}</b><small>한글(HWP)이나 PDF에서 교회 광고만 가져와요</small></span>
               <input type="file" accept=".hwp,.pdf,application/pdf,application/x-hwp,application/haansofthwp,application/vnd.hancom.hwp" disabled={reading} onChange={pick} /></label>
             <label htmlFor="week">주보 날짜</label>
             <input className="f" id="week" type="date" required value={d.week} onChange={(e) => setD({ ...d, week: e.target.value })} />
@@ -92,6 +90,7 @@ export default function NoticeForm() {
           </form>
         )}
       </main>
+      {d && <SubmitBar form="notice" disabled={busy || reading}>{busy ? '올리는 중' : '올리기'}</SubmitBar>}
     </>
   );
 }

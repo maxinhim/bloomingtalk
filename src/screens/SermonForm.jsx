@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
 import { back, go } from '../lib/router.js';
 import { errorText } from '../lib/format.js';
-import { BackHeader, Empty, Failed, Sheet, useApp } from '../ui.jsx';
+import { BackHeader, Empty, Failed, Sheet, SubmitBar, useApp } from '../ui.jsx';
 import { clearFeeds } from './Feed.jsx';
 import { useSermon } from './Sermon.jsx';
 
@@ -96,9 +96,7 @@ function Editor({ title, sermon, date }) {
 
   return (
     <>
-      <BackHeader title={title} fallback={sermon ? `board-${sermon.id}` : 'morning'}>
-        <button className="done" form="sermon" disabled={busy}>{sermon ? '저장' : '등록'}</button>
-      </BackHeader>
+      <BackHeader title={title} fallback={sermon ? `board-${sermon.id}` : 'morning'} />
       <main>
         <form id="sermon" onSubmit={submit}>
           {field('preached_on', '주일 날짜', { type: 'date', required: true })}
@@ -110,6 +108,7 @@ function Editor({ title, sermon, date }) {
         </form>
         {sermon && <button className="link" onClick={() => setAsking(true)}>설교 삭제</button>}
       </main>
+      <SubmitBar form="sermon" disabled={busy}>{sermon ? '저장' : '등록'}</SubmitBar>
       {asking && (
         <Sheet label="삭제 확인" onClose={() => setAsking(false)}>
           <p>이 설교를 삭제할까요?</p>

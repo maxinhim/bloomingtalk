@@ -5,7 +5,7 @@ import Chips from '../Chips.jsx';
 import { useSwipe } from '../lib/swipe.js';
 import { errorText, when } from '../lib/format.js';
 import { getItem, itemLabel, ITEMS, RULES, tier } from '../../shared/shop.js';
-import { Aff, Avatar, BackHeader, Empty, Failed, Sheet, useApp, useLoad } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Empty, Failed, Sheet, SubmitBar, useApp, useLoad } from '../ui.jsx';
 import { COIN, Goods, isShiny, ItemArt, Sticker } from '../Items.jsx';
 
 const TABS = [['sticker', '스티커'], ['verse', '말씀카드'], ['postcard', '엽서'], ['box', '보관함']];
@@ -156,6 +156,7 @@ function PickPost({ onClose, onPick }) {
 
 export function Talent() {
   const { data, failed, load } = useLoad(api.getTalent);
+  const left = (key) => RULES[key].daily - data.today[key];
   return (
     <>
       <BackHeader title="내 달란트" fallback="shop" />
@@ -165,13 +166,13 @@ export function Talent() {
           <>
             <Wallet label="지금 가진 달란트" talent={data.talent} />
             <h2 className="sect">모으는 방법</h2>
-            {Object.entries(RULES).map(([key, r]) => (
-              <div className="rule" key={key}><span>{r.name}<span className="t">오늘 {data.today[key]}/{r.daily}번</span></span><b>+{r.amount}</b></div>
-            ))}
-            {data.log.length > 0 && <h2 className="sect" style={{ marginTop: 14 }}>받고 쓴 내역</h2>}
-            {data.log.map((x) => (
+            <div className="list">{Object.entries(RULES).map(([key, r]) => (
+              <div className="rule" key={key}><span>{r.name}<span className="t">{left(key) > 0 ? `오늘 ${left(key)}번 받을 수 있어요` : '오늘은 다 받았어요'}</span></span><b className={left(key) > 0 ? '' : 'm'}>+{r.amount}</b></div>
+            ))}</div>
+            {data.log.length > 0 && <h2 className="sect">받고 쓴 내역</h2>}
+            {data.log.length > 0 && <div className="list">{data.log.map((x) => (
               <div className="rule" key={x.id}><span>{x.note}<span className="t">{when(x.created_at)}</span></span><b className={x.amount < 0 ? 'm' : ''}>{x.amount > 0 && '+'}{x.amount}</b></div>
-            ))}
+            ))}</div>}
             <p className="note">달란트는 앱 안에서만 쓰며 돈으로 사고팔 수 없어요</p>
           </>
         )}
@@ -206,7 +207,7 @@ export function Give({ itemId, to }) {
   if (!item) return <><BackHeader title="선물하기" fallback="shop" /><main><Empty>없는 물건이에요.</Empty></main></>;
   return (
     <>
-      <BackHeader title="선물하기" fallback="shop"><button className="done" form="give" disabled={busy}>보내기</button></BackHeader>
+      <BackHeader title="선물하기" fallback="shop" />
       <main>
         <form id="give" onSubmit={send}>
           <div className="view1" style={{ paddingTop: 14 }}><ItemArt item={item} /><span className="t">{itemLabel(item)}</span></div>
@@ -220,6 +221,7 @@ export function Give({ itemId, to }) {
           <textarea className="f" id="words" rows={3} maxLength={200} placeholder="마음을 전해보세요 (선택)" value={body} onChange={(e) => setBody(e.target.value)} />
         </form>
       </main>
+      <SubmitBar form="give" disabled={busy}>보내기</SubmitBar>
     </>
   );
 }

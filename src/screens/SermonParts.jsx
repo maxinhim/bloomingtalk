@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { parseScripture, parseSummary } from '../lib/sermon.js';
+import { monthDay } from '../lib/dates.js';
 import { Icon, Segments } from '../ui.jsx';
 
 const Verse = ({ number, text }) => <div className="verse"><sup>{number}</sup><span>{text}</span></div>;
@@ -49,7 +50,7 @@ export function SermonPeek({ sermon }) {
   return (
     <div className="peek" onMouseDown={(e) => e.target.closest('button') && e.preventDefault()}>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon name="read" size={20} /><span>설교 요약</span><small>{open ? '접기' : '펼치기'}</small><Icon name="down" size={20} />
+        <Icon name="read" size={20} /><span>{monthDay(sermon.preached_on)} 설교 요약</span><small>{open ? '접기' : '펼치기'}</small><Icon name="down" size={20} />
       </button>
       <div className="peekbody" hidden={!open}><SermonTabs sermon={sermon} /></div>
     </div>

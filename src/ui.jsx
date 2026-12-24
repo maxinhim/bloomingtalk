@@ -19,9 +19,11 @@ const PATHS = {
   bell: <path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 8H4c0-1 2-2 2-8M10 20.5a2.2 2.2 0 0 0 4 0" />,
   heart: <path d="M12 20.5 4 12.6a5 5 0 0 1 8-6.1 5 5 0 0 1 8 6.1z" />,
   talk: <path d="M12 4c5 0 9 3.2 9 7.5S17 19 12 19c-.8 0-1.5-.1-2.2-.2L6 21v-3.6c-1.8-1.4-3-3.5-3-5.9C3 7.2 7 4 12 4z" />,
-  calendar: <path d="M4 6.5h16V20H4zM4 10.5h16M8 4v4M16 4v4" />,
   down: <path d="m6 9 6 6 6-6" />,
   read: <path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14" />,
+  file: <path d="M6 3h8l5 5v13H6zM14 3v5h5M9.5 13h6M9.5 17h6" />,
+  shop: <path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0M10 20v-5h4v5" />,
+  next: <path d="m9 5 7 7-7 7" />,
   back: <path d="m15 4-8 8 8 8" />,
   plus: <path d="M12 5v14M5 12h14" />,
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />,
@@ -33,7 +35,7 @@ const PATHS = {
 };
 
 export const Icon = ({ name, size = 24 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PATHS[name]}</svg>
 );
 
@@ -99,6 +101,36 @@ export const BackHeader = ({ title, fallback, children }) => (
     {children}
   </header>
 );
+
+// 화면 맨 아래의 큰 단추. 글을 올리거나 저장한다
+export const SubmitBar = ({ form, disabled, children }) => (
+  <div className="bar"><button className="btn done" form={form} disabled={disabled}>{children}</button></div>
+);
+
+// 오른쪽 아래에 떠 있는 단추
+// 글을 내려 읽는 동안에는 동그랗게 줄어 글을 덜 가린다
+export function Fab({ onClick, children }) {
+  const box = useRef(null);
+  const [small, setSmall] = useState(false);
+  useEffect(() => {
+    const view = box.current.previousElementSibling;
+    let last = view.scrollTop;
+    const onScroll = () => {
+      const now = view.scrollTop;
+      if (now < 40) setSmall(false);
+      else if (Math.abs(now - last) < 12) return;
+      else setSmall(now > last);
+      last = now;
+    };
+    view.addEventListener('scroll', onScroll, { passive: true });
+    return () => view.removeEventListener('scroll', onScroll);
+  }, []);
+  return (
+    <div className="fab" ref={box}>
+      <button className={small ? 'plus small' : 'plus'} aria-label={children} onClick={onClick}><Icon name="plus" size={24} /><span>{children}</span></button>
+    </div>
+  );
+}
 
 const EMPTY_ART = { morning: emptyMorning, thanks: emptyThanks, share: emptyShare, comm: emptyThanks };
 

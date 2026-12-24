@@ -6,7 +6,6 @@ import { onPush, syncPush } from './lib/push.js';
 import { useSwipe } from './lib/swipe.js';
 import { errorText } from './lib/format.js';
 import { AppContext, Empty, Failed, Icon, useApp } from './ui.jsx';
-import WriteButton from './WriteButton.jsx';
 import Auth, { Waiting } from './screens/Auth.jsx';
 import Feed, { clearFeeds } from './screens/Feed.jsx';
 import Home from './screens/Home.jsx';
@@ -14,7 +13,7 @@ import NoticeForm from './screens/NoticeForm.jsx';
 import Post from './screens/Post.jsx';
 import Write from './screens/Write.jsx';
 import Alerts, { NewChat } from './screens/Alerts.jsx';
-import Me from './screens/Me.jsx';
+import Me, { MeEdit } from './screens/Me.jsx';
 import Members from './screens/Members.jsx';
 import Sermon from './screens/Sermon.jsx';
 import SermonForm from './screens/SermonForm.jsx';
@@ -23,7 +22,7 @@ import Chat, { Direct } from './screens/Chat.jsx';
 import Shop, { Give, Talent } from './screens/Shop.jsx';
 import Org from './screens/Org.jsx';
 
-const FONT_SIZES = { normal: '16px', large: '18px', huge: '20.5px' };
+const FONT_SIZES = { normal: '17px', large: '19px', huge: '21px' };
 const loadFont = () => {
   const saved = localStorage.getItem('font');
   return saved in FONT_SIZES ? saved : 'normal';
@@ -116,7 +115,6 @@ export default function App() {
 const TABS = [['home', { name: '광고', icon: 'news' }], ...Object.entries(KINDS)];
 
 function Main() {
-  const { me } = useApp();
   const route = useRoute();
   const [page, arg, board] = route.split('-');
   const inMorning = page === 'board' || page === 'sermon';
@@ -130,7 +128,6 @@ function Main() {
 
   let screen;
   let nav = true;
-  let canWrite = true;
   if (page === 'post' && arg) {
     screen = <Post key={arg} id={arg} tab={tab} />;
     nav = false;
@@ -160,28 +157,25 @@ function Main() {
     nav = false;
   } else if (['people', 'shop', 'talent', 'org'].includes(page)) {
     screen = { people: <People key={route} id={Number(arg)} />, shop: <Shop tab={tab} />, talent: <Talent />, org: <Org /> }[page];
-    canWrite = false;
+  } else if (page === 'me' && arg === 'edit') {
+    screen = <MeEdit />;
+    nav = false;
   } else if (page === 'me' || page === 'members') {
     screen = page === 'me' ? <Me tab={tab} /> : <Members />;
-    canWrite = false;
   } else if (page === 'room' && arg) {
     screen = <Room key={route} id={Number(arg)} />;
-    canWrite = me.groups.includes(Number(arg));
   } else if (page === 'board' && arg) screen = <Feed key={route} kind="morning" boardId={Number(arg)} />;
   else if (page === 'sermon' && arg) screen = <Sermon key={route} id={arg} />;
   else if (page === 'alerts' || page === 'newchat') {
     screen = page === 'alerts' ? <Alerts tab={tab} messages={arg === 'message'} /> : <NewChat />;
-    canWrite = false;
   }
   else if (tab === 'home') {
     screen = <Home />;
-    canWrite = false;
   } else screen = <Feed key={tab} kind={tab} />;
 
   return (
     <>
       {screen}
-      {nav && canWrite && <WriteButton key={`write-button-${route}`} board={inMorning ? arg : undefined} group={page === 'room' ? arg : undefined} />}
       {nav && (
         <nav aria-label="주요 메뉴" {...swipe}>
           {TABS.map(([key, k]) => (

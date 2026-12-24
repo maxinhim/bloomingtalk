@@ -18,7 +18,7 @@ export function PostBody({ post, clamp }) {
     <>
       {!share && <Heading sticker={post.sticker} title={title} />}
       {post.kind === 'thanks'
-        ? <ul className="th">{post.items.map((x, i) => <li key={i}><Icon name="heart" size={16} /><span>{x}</span></li>)}</ul>
+        ? <ul className="th">{post.items.map((x, i) => <li key={i}>{x}</li>)}</ul>
         : (
           <>
             {post.ref && (share || title !== post.ref) && <p className="ref">{post.ref}</p>}
@@ -29,7 +29,7 @@ export function PostBody({ post, clamp }) {
   );
 }
 
-export function PostAuthor({ post, onDeleted }) {
+export function PostAuthor({ post, about, onDeleted, onDecorated }) {
   const { me, say } = useApp();
   const [sheet, setSheet] = useState(null);
   const name = post.author;
@@ -48,15 +48,17 @@ export function PostAuthor({ post, onDeleted }) {
   return (
     <div className="who">
       <Avatar name={name} photo={post.avatar} />
-      <div><b>{name}</b><Aff>{post.aff}</Aff><span>{when(post.created_at)}{{ community: ' · 공동체만', farm: ' · 목장만', me: ' · 나만 보기' }[post.audience]}</span></div>
+      <div><b>{name}</b><Aff>{post.aff}</Aff><span>{when(post.created_at)}{{ community: ' · 공동체만', farm: ' · 목장만', me: ' · 나만 보기' }[post.audience]}{about && ` · ${about}`}</span></div>
       {(post.mine || me.is_owner) && <button className="ic" aria-label="글 메뉴" onClick={() => setSheet('menu')}><Icon name="more" /></button>}
       {sheet === 'menu' && (
         <Sheet label="글 메뉴" onClose={() => setSheet(null)}>
           {post.mine && <button className="btn g" onClick={() => go(`edit-${post.id}`)}>수정하기</button>}
+          {post.mine && <button className="btn g" onClick={() => setSheet('deco')}>스티커·카드 붙이기</button>}
           <button className="btn g on" onClick={() => setSheet('delete')}>삭제하기</button>
           <button className="btn g" onClick={() => setSheet(null)}>닫기</button>
         </Sheet>
       )}
+      {sheet === 'deco' && <DecoSheet key="deco" post={post} onClose={() => setSheet(null)} onDone={onDecorated} />}
       {sheet === 'delete' && (
         <Sheet key="delete" label="삭제 확인" onClose={() => setSheet(null)}>
           <p>이 글을 삭제할까요?</p>
@@ -68,10 +70,9 @@ export function PostAuthor({ post, onDeleted }) {
   );
 }
 
-export function PostActions({ post, onChange, onTalk, onDecorated }) {
+export function PostActions({ post, onChange, onTalk }) {
   const { say } = useApp();
   const [busy, setBusy] = useState(false);
-  const [deco, setDeco] = useState(false);
 
   async function like() {
     if (busy) return;
@@ -93,8 +94,6 @@ export function PostActions({ post, onChange, onTalk, onDecorated }) {
         <Icon name="heart" size={25} />{post.like_count || ''}
       </button>
       <button aria-label={`댓글 ${post.comment_count}개`} onClick={onTalk}><Icon name="talk" size={25} />{post.comment_count || ''}</button>
-      {post.mine && <button className="dk" onClick={() => setDeco(true)}><Icon name="deco" size={23} />꾸미기</button>}
-      {deco && <DecoSheet post={post} onClose={() => setDeco(false)} onDone={onDecorated} />}
     </div>
   );
 }

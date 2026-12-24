@@ -1,83 +1,57 @@
 import { useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
-import { go } from '../lib/router.js';
+import { back, go } from '../lib/router.js';
 import { errorText } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
 import { disablePush, enablePush, PUSH_TEXT, pushState } from '../lib/push.js';
-import giftImage from '../assets/gift.webp';
 import { COIN } from '../Items.jsx';
-import { AvatarPicker, BackHeader, ChurchLogo, FarmPicker, Icon, Segments, Sheet, useApp, useLoad } from '../ui.jsx';
+import { Avatar, AvatarPicker, BackHeader, ChurchLogo, FarmPicker, Icon, Segments, Sheet, SubmitBar, useApp, useLoad } from '../ui.jsx';
 import { clearFeeds, showMine } from './Feed.jsx';
+
+const Row = ({ to, icon, children, end }) => (
+  <button onClick={() => go(to)}>{icon}<span>{children}</span>{end}<Icon name="next" size={18} /></button>
+);
 
 export default function Me({ tab }) {
   const { me, loadMe, say, font, setFont, badges, refreshBadges } = useApp();
-  const [name, setName] = useState(me.name);
-  const [place, setPlace] = useState({ community: me.community_id, farm: me.farm_id });
   const [asking, setAsking] = useState(false);
   const { data: counts = {} } = useLoad(api.countMine);
-  const { data: org } = useLoad(api.listOrg);
   useEffect(() => { refreshBadges(); }, []);
-
-  async function changePhoto(image) {
-    try {
-      await api.setAvatar(image);
-      clearFeeds();
-      await loadMe();
-      say(image ? '프로필 사진을 바꿨어요' : '프로필 사진을 지웠어요');
-    } catch (err) {
-      say(errorText(err));
-    }
-  }
-
-  async function save(e) {
-    e.preventDefault();
-    if (!name.trim()) return say('이름을 입력해주세요');
-    if (org?.length > 0 && !place.farm) return say('공동체와 목장을 골라주세요');
-    try {
-      await api.saveMe(name.trim(), place.farm);
-      clearFeeds();
-      await loadMe();
-      say('저장했어요');
-    } catch (err) {
-      say(errorText(err));
-    }
-  }
 
   return (
     <>
       <BackHeader title="내 정보" fallback={tab} />
       <main>
-        <form className="me" onSubmit={save}>
-          <AvatarPicker name={me.name} photo={me.avatar} onPick={changePhoto} />
-          {me.avatar && <button type="button" className="off" onClick={() => changePhoto(null)}>사진 지우기</button>}
-          <div className="nm"><input className="f" aria-label="이름" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} /></div>
-          {org?.length > 0 && <div className="orgp"><FarmPicker org={org} value={place} onChange={setPlace} /></div>}
-          <button className="btn">저장</button>
-        </form>
+        <div className="card profile">
+          <Avatar name={me.name} photo={me.avatar} size="m" />
+          <div><b>{me.name}</b><span className="t">{me.aff ?? '공동체와 목장을 골라주세요'}</span></div>
+          <button className="edit" onClick={() => go('me-edit')}>수정</button>
+        </div>
+        {me.is_admin && (
+          <div className="rows">
+            {me.is_owner && <Row to="members" icon={<Icon name="person" size={24} />} end={badges.pending > 0 && <span className="st">승인 대기 {badges.pending}명</span>}>교인 관리</Row>}
+            <Row to="org" icon={<Icon name="people" size={24} />}>공동체·목장 관리</Row>
+          </div>
+        )}
+        <div className="rows">
+          <Row to="talent" icon={<img src={COIN} alt="" />} end={<b>{badges.talent}</b>}>내 달란트</Row>
+          <Row to="shop" icon={<Icon name="shop" size={24} />}>달란트 상점</Row>
+        </div>
+        <h2 className="sect">내가 쓴 글</h2>
         <div className="cnt">
           {Object.entries(KINDS).map(([key, k]) => (
             <button key={key} onClick={() => { showMine(key); go(key); }}><b>{counts[key] ?? '-'}</b>{k.name}</button>
           ))}
         </div>
-        <div className="rows">
-          <button onClick={() => go('talent')}><img src={COIN} alt="" /><span>내 달란트</span><b>{badges.talent}</b></button>
-          <button onClick={() => go('shop')}><img src={giftImage} alt="" /><span>달란트 상점</span></button>
-        </div>
-        {me.is_admin && (
-          <>
-            <p className="lab">관리자</p>
-            <div className="rows" style={{ marginTop: 0 }}>
-              {me.is_owner && <button onClick={() => go('members')}><Icon name="people" size={26} /><span>교인 관리</span>{badges.pending > 0 && <span className="st" style={{ flex: 'none' }}>승인 대기 {badges.pending}명</span>}</button>}
-              <button onClick={() => go('org')}><Icon name="people" size={26} /><span>공동체·목장 관리</span></button>
-            </div>
-          </>
-        )}
-        <p className="lab">글자 크기</p>
+        <h2 className="sect">글자 크기</h2>
         <Segments options={[['normal', '보통'], ['large', '크게'], ['huge', '아주 크게']]} value={font} onChange={setFont} />
-        <PushSwitch />
+        <h2 className="sect">설정</h2>
+        <div className="rows">
+          <PushSwitch />
+          <button onClick={() => setAsking(true)}><span>비밀번호 바꾸기</span><Icon name="next" size={18} /></button>
+          <button onClick={() => api.logout().then(loadMe, (e) => say(errorText(e)))}><span>로그아웃</span></button>
+        </div>
         <ChurchLogo className="church" />
-        <button className="link" onClick={() => setAsking(true)}>비밀번호 바꾸기</button>
-        <button className="link" style={{ marginTop: 0 }} onClick={() => api.logout().then(loadMe, (e) => say(errorText(e)))}>로그아웃</button>
       </main>
       {asking && <PasswordSheet onClose={() => setAsking(false)} />}
     </>
@@ -93,11 +67,11 @@ function PushSwitch() {
     say(PUSH_TEXT[next]);
     setState(next);
   };
+  const ready = ['on', 'off'].includes(state);
   return (
-    <>
-      <p className="lab">새 메시지 알림 (이 기기)</p>
-      {['on', 'off'].includes(state) ? <Segments options={[[true, '받기'], [false, '끄기']]} value={state === 'on'} onChange={change} /> : <p className="t">{PUSH_TEXT[state]}</p>}
-    </>
+    <button role="switch" aria-checked={state === 'on'} disabled={!ready} onClick={() => change(state !== 'on')}>
+      <span>새 메시지 알림{!ready && <small>{PUSH_TEXT[state]}</small>}</span>{ready && <i className="sw" />}
+    </button>
   );
 }
 
@@ -126,5 +100,54 @@ function PasswordSheet({ onClose }) {
       </form>
       <button className="btn g" onClick={onClose}>닫기</button>
     </Sheet>
+  );
+}
+
+// 이름, 프로필 사진, 소속을 고친다
+export function MeEdit() {
+  const { me, loadMe, say } = useApp();
+  const [name, setName] = useState(me.name);
+  const [place, setPlace] = useState({ community: me.community_id, farm: me.farm_id });
+  const { data: org } = useLoad(api.listOrg);
+
+  async function changePhoto(image) {
+    try {
+      await api.setAvatar(image);
+      clearFeeds();
+      await loadMe();
+      say(image ? '프로필 사진을 바꿨어요' : '프로필 사진을 지웠어요');
+    } catch (err) {
+      say(errorText(err));
+    }
+  }
+
+  async function save(e) {
+    e.preventDefault();
+    if (!name.trim()) return say('이름을 입력해주세요');
+    if (org?.length > 0 && !place.farm) return say('공동체와 목장을 골라주세요');
+    try {
+      await api.saveMe(name.trim(), place.farm);
+      clearFeeds();
+      await loadMe();
+      say('저장했어요');
+      back('me');
+    } catch (err) {
+      say(errorText(err));
+    }
+  }
+
+  return (
+    <>
+      <BackHeader title="내 정보 수정" fallback="me" />
+      <main>
+        <form className="me" id="me" onSubmit={save}>
+          <AvatarPicker name={me.name} photo={me.avatar} onPick={changePhoto} />
+          {me.avatar && <button type="button" className="off" onClick={() => changePhoto(null)}>사진 지우기</button>}
+          <div><label htmlFor="name">이름</label><input className="f" id="name" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} />
+            {org?.length > 0 && <FarmPicker org={org} value={place} onChange={setPlace} />}</div>
+        </form>
+      </main>
+      <SubmitBar form="me">저장</SubmitBar>
+    </>
   );
 }

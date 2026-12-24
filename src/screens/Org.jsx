@@ -49,17 +49,16 @@ export default function Org() {
   return (
     <>
       <BackHeader title="공동체·목장 관리" fallback="me">
-        {tab === 'org' && org && <button className="done" onClick={() => setSheet({ type: 'edit' })}>추가</button>}
+        {tab === 'org' && org && <button className="edit" onClick={() => setSheet({ type: 'edit' })}><Icon name="plus" size={18} />추가</button>}
       </BackHeader>
       <main>
         <Segments options={[['org', '공동체·목장'], ['people', '교인 소속']]} value={tab} onChange={setTab} />
-        <p className="note" style={{ padding: '10px 0 12px' }}>관리자에게만 보이는 화면이에요</p>
         {failed && <Failed onRetry={load} />}
         {tab === 'org' && org?.length === 0 && (
           <><Empty>아직 편성이 없어요.<br />받은 초기 자료 파일로 한 번에 넣을 수 있어요.</Empty>
             <label className="btn upload">초기 자료 불러오기<input type="file" accept=".json,application/json" onChange={importFile} /></label></>
         )}
-        {tab === 'org' && org?.map((c) => (
+        {tab === 'org' && org?.length > 0 && <div className="list folds">{org.map((c) => (
           <Fold key={c.id} title={`${c.name} 공동체`} note={`목장 ${realFarms(c).length}개`} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)}>
             <div className="group"><div><b>담당 교역자</b><span className="t">{pastors(c) || '아직 없어요. 가입할 때 고르거나 교인 소속에서 정해요'}</span></div></div>
             {realFarms(c).map((f) => (
@@ -72,13 +71,13 @@ export default function Org() {
               <button className="btn g" onClick={() => setSheet({ type: 'edit', item: c })}>공동체 수정</button>
             </div>
           </Fold>
-        ))}
-        {tab === 'people' && members?.map((m) => (
+        ))}</div>}
+        {tab === 'people' && <div className="list">{members?.map((m) => (
           <div className="member" key={m.id}>
             <Avatar name={m.name} photo={m.avatar} /><div><b>{m.name}</b><span className="t">{m.aff ?? '소속 없음'}</span></div>
             <button className="btn g" onClick={() => setSheet({ type: 'move', member: m })}>소속 수정</button>
           </div>
-        ))}
+        ))}</div>}
       </main>
       {sheet?.type === 'edit' && (
         <EditSheet {...sheet} onClose={close} onRemove={() => remove(sheet)}
