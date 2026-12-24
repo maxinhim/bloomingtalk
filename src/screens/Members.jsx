@@ -111,7 +111,7 @@ export default function Members() {
         <Sheet key="admin" label="관리자 지정" onClose={() => setAsking(null)}>
           {asking.member.is_admin
             ? <p>{asking.member.name}님의 관리자 권한을 뺄까요?<span className="t">교인으로는 그대로 쓸 수 있어요</span></p>
-            : <p>{asking.member.name}님을 관리자로 지정할까요?<span className="t">광고와 설교 올리기, 공동체·목장 관리를 할 수 있어요</span></p>}
+            : <p>{asking.member.name}님을 관리자로 지정할까요?<span className="t">광고와 설교 올리기, 차량 운행, 공동체·목장 관리를 할 수 있어요</span></p>}
           <button className="btn g" onClick={() => setAsking(null)}>취소</button>
           <button className="btn" onClick={() => appoint(asking.member, !asking.member.is_admin)}>{asking.member.is_admin ? '해제' : '지정'}</button>
         </Sheet>

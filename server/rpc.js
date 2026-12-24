@@ -7,6 +7,7 @@ import * as notices from './notices.js';
 import * as posts from './posts.js';
 import { setAvatar } from './photo.js';
 import { dropPush, pushKey, savePush } from './push.js';
+import * as rides from './rides.js';
 import { RULES } from '../shared/shop.js';
 import { buy, lock, take, store } from './wallet.js';
 
@@ -19,8 +20,8 @@ const badges = (_a, u) => db.one(`select talent,
   from users where id = $1`, [u.id, u.groups, u.is_owner]);
 
 async function alerts(_a, u) {
-  const rows = await db.rows(`select n.id, n.kind, n.item, n.is_read, n.created_at, n.post_id, n.group_id, a.name as actor, a.avatar, p.kind as post_kind, g.name as group_name
-    from notifications n join users a on a.id = n.actor_id left join posts p on p.id = n.post_id left join groups g on g.id = n.group_id
+  const rows = await db.rows(`select n.id, n.kind, n.item, n.is_read, n.created_at, n.post_id, n.group_id, n.ride_id, r.title as ride, a.name as actor, a.avatar, p.kind as post_kind, g.name as group_name
+    from notifications n join users a on a.id = n.actor_id left join posts p on p.id = n.post_id left join groups g on g.id = n.group_id left join rides r on r.id = n.ride_id
     where n.user_id = $1 and (p.id is null or ${posts.VISIBLE}) order by n.id desc limit 50`, [u.id, u.groups]);
   await db.run('update notifications set is_read = true where user_id = $1 and not is_read', [u.id]);
   return rows;
@@ -71,9 +72,11 @@ const MEMBER = {
   groups: groups.groups, people: groups.people, circle: groups.circle, saveClub: groups.saveClub, deleteClub: groups.deleteClub,
   applyClub: groups.applyClub, leaveClub: groups.leaveClub, answerClub: groups.answerClub, chat: groups.chat, say: groups.say, saveMe: groups.saveMe, setAvatar,
   inbox, person, direct, sayDirect, pushKey, savePush, dropPush, notice: notices.notice,
+  rides: rides.rides, ride: rides.ride, askRide: rides.askRide, dropRideAsk: rides.dropRideAsk,
 };
 const ADMIN = {
   saveNotice: notices.saveNotice,
+  saveRide: rides.saveRide, setRideOpen: rides.setRideOpen, deleteRide: rides.deleteRide, savePlan: rides.savePlan, oldPlans: rides.oldPlans,
   saveSermon: posts.saveSermon, deleteSermon: posts.deleteSermon, saveOrg: groups.saveOrg, deleteOrg: groups.deleteOrg, importData: groups.importData,
   members: groups.members, moveMember: groups.moveMember,
 };

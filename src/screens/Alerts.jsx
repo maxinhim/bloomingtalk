@@ -17,11 +17,18 @@ const TEXT = {
   gift: (a) => `님이 ${getItem(a.item) ? itemLabel(getItem(a.item)) : '선물'}을(를) 선물했어요`,
   apply: (a) => `님이 ${a.group_name}에 가입을 신청했어요`,
   accept: (a) => `님이 ${a.group_name} 가입을 승인했어요`,
+  ride_ask: (a) => `님이 ${a.ride} ${a.item}`,
+  ride_plan: (a) => ` ${a.item}`,
+  ride_off: () => ' 운행이 취소되었어요',
 };
+// 운행 소식은 보낸 관리자 대신 어떤 운행인지를 앞세운다
+const subject = (a) => ({ ride_plan: a.ride, ride_off: a.item }[a.kind] ?? a.actor);
 const open = (a) => {
   if (a.kind === 'gift') openBox();
   else if (a.kind === 'apply') go(`people-${a.group_id}`);
   else if (a.kind === 'accept') go(`room-${a.group_id}`);
+  else if (a.kind === 'ride_off') go('home');
+  else if (a.ride_id) go(`ride-${a.ride_id}`);
   else go(`post-${a.post_id}`);
 };
 
@@ -43,7 +50,7 @@ export default function Alerts({ tab, messages }) {
 }
 
 // 휴대폰 알림을 아직 켜지 않은 기기에만 보인다
-function PushCard() {
+export function PushCard({ children = '휴대폰 알림 켜기' }) {
   const { say } = useApp();
   const [state, setState] = useState(pushState);
   if (state !== 'off') return null;
@@ -52,7 +59,7 @@ function PushCard() {
     say(PUSH_TEXT[result]);
     setState(result);
   };
-  return <button className="btn soft push" onClick={turnOn}><Icon name="bell" size={20} />새 메시지 알림 켜기</button>;
+  return <button className="btn soft push" onClick={turnOn}><Icon name="bell" size={20} />{children}</button>;
 }
 
 function Inbox() {
@@ -119,7 +126,7 @@ function Activity() {
         {alerts?.length > 0 && <div className="list">{alerts.map((a) => (
           <button key={a.id} className={`al ${a.is_read ? '' : 'new'}`} onClick={() => open(a)}>
             <Avatar name={a.actor} photo={a.avatar} />
-            <span><b>{a.actor}</b>{TEXT[a.kind](a)}<span className="t">{when(a.created_at)}</span></span>
+            <span><b>{subject(a)}</b>{TEXT[a.kind](a)}<span className="t">{when(a.created_at)}</span></span>
           </button>
         ))}</div>}
     </>

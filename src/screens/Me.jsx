@@ -58,7 +58,7 @@ export default function Me({ tab }) {
   );
 }
 
-// 이 기기에서 새 메시지 알림을 받을지
+// 이 기기에서 휴대폰 알림(메시지, 차량 운행)을 받을지
 function PushSwitch() {
   const { say } = useApp();
   const [state, setState] = useState(pushState);
@@ -70,7 +70,7 @@ function PushSwitch() {
   const ready = ['on', 'off'].includes(state);
   return (
     <button role="switch" aria-checked={state === 'on'} disabled={!ready} onClick={() => change(state !== 'on')}>
-      <span>새 메시지 알림{!ready && <small>{PUSH_TEXT[state]}</small>}</span>{ready && <i className="sw" />}
+      <span>휴대폰 알림{!ready && <small>{PUSH_TEXT[state]}</small>}</span>{ready && <i className="sw" />}
     </button>
   );
 }
