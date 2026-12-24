@@ -136,7 +136,7 @@ export default function Feed({ kind, boardId }) {
 
   return (
     <>
-      <AppHeader title={KINDS[kind].name} />
+      <AppHeader tab={kind} title={KINDS[kind].name} />
       <main {...main} {...swipe}>
         <Chips options={KINDS[kind].filters} value={filter} onChoose={choose} />
         {failed && !data && <Failed onRetry={load} />}
