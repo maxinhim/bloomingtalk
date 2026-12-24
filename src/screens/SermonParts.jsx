@@ -22,8 +22,9 @@ function Summary({ text }) {
   );
 }
 
-const Scripture = ({ text }) => (
+const Scripture = ({ text, passage }) => (
   <div style={{ paddingTop: 14 }}>
+    {passage && <h3 className="passage">{passage}</h3>}
     {parseScripture(text).map((l, i) => (l.type === 'verse' ? <Verse key={i} {...l} /> : <p key={i}>{l.text}</p>))}
   </div>
 );
@@ -32,14 +33,15 @@ const TABS = [['summary', '요약', Summary], ['scripture', '성경 본문', Scr
 
 export const hasSermonText = (sermon) => TABS.some(([key]) => sermon[key].trim());
 
-export function SermonTabs({ sermon }) {
+// passage: 성경 본문 위에 장절을 함께 보여준다
+export function SermonTabs({ sermon, passage }) {
   const tabs = TABS.filter(([key]) => sermon[key].trim());
   const [tab, setTab] = useState(tabs[0][0]);
   const [, , Body] = tabs.find(([key]) => key === tab);
   return (
     <>
       <Segments options={tabs} value={tab} onChange={setTab} />
-      <Body text={sermon[tab]} />
+      <Body text={sermon[tab]} passage={passage} />
     </>
   );
 }
@@ -52,7 +54,7 @@ export function SermonPeek({ sermon }) {
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Icon name="read" size={20} /><span>{monthDay(sermon.preached_on)} 설교 요약</span><small>{open ? '접기' : '펼치기'}</small><Icon name="down" size={20} />
       </button>
-      <div className="peekbody" hidden={!open}><SermonTabs sermon={sermon} /></div>
+      <div className="peekbody" hidden={!open}><SermonTabs sermon={sermon} passage={sermon.passage} /></div>
     </div>
   );
 }
