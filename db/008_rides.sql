@@ -8,7 +8,6 @@ create table rides (
   is_open boolean not null default true,
   -- 확정한 시간표: [{id, name, area, driver, phone, stops: [{id, place, time}]}]. version이 0이면 아직 확정하지 않았다
   cars jsonb not null default '[]' check (jsonb_typeof(cars) = 'array' and jsonb_array_length(cars) <= 20),
-  back text not null default '' check (char_length(back) <= 300),
   version integer not null default 0,
   planned_at timestamptz,
   created_at timestamptz not null default now()
@@ -22,7 +21,6 @@ create table ride_asks (
   user_id uuid not null references users (id) on delete cascade,
   place text not null check (char_length(btrim(place)) between 1 and 40),
   people integer not null default 1 check (people between 1 and 20),
-  goes_home boolean not null default false,
   note text not null default '' check (char_length(note) <= 100),
   stop text,
   rev integer not null default 0,

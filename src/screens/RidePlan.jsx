@@ -43,7 +43,7 @@ export default function RidePlan({ id }) {
       const was = kept?.seats.find((s) => s.id === a.id && s.rev === a.rev);
       return { id: a.id, rev: a.rev, stop: was ? was.stop : a.stop };
     });
-    setPlan({ cars: base.cars, back: base.back, seats });
+    setPlan({ cars: base.cars, seats });
     setDirty(!!kept);
     if (kept) say('확정하지 않은 시간표를 이어서 써요');
   }, [r]);
@@ -66,7 +66,7 @@ export default function RidePlan({ id }) {
     const cars = old.cars.map((c) => ({ ...c, id: newId(), stops: c.stops.map((s) => ({ ...s, id: newId() })) }));
     // 신청한 곳과 이름이 같은 정류장이 있으면 알아서 배정한다
     const seats = plan.seats.map((s) => ({ ...s, stop: matchStop(cars, r.asks.find((a) => a.id === s.id).place) }));
-    update(() => ({ cars, back: old.back, seats }));
+    update(() => ({ cars, seats }));
     const n = seats.filter((s) => s.stop).length;
     say(n ? `시간표를 가져오고 신청 ${n}건을 배정했어요` : '시간표를 가져왔어요. 시간을 확인해주세요');
   }
@@ -161,8 +161,6 @@ export default function RidePlan({ id }) {
               </fieldset>
             ))}
             {plan.cars.length < 20 && <button type="button" className="btn soft" onClick={() => update((p) => ({ cars: [...p.cars, { ...newCar(p.cars.length + 1), stops: [newStop()] }] }))}><Icon name="plus" size={22} />차량 추가</button>}
-            <label htmlFor="goback">귀가 차량 안내 (선택)</label>
-            <textarea className="f" id="goback" rows={2} maxLength={300} placeholder="예: 하양 방면 오후 12:45, 경산 방면 오후 3:30" value={plan.back} onChange={(e) => update(() => ({ back: e.target.value }))} />
           </form>
         )}
       </main>

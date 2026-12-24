@@ -22,11 +22,11 @@ export async function rides(_a, me) {
 }
 
 export async function ride(a, me) {
-  const r = await db.one(`select id, title, day, starts, note, is_open, cars, back, version, planned_at, day < ${TODAY} as past from rides where id = $1`, [id(a.id)]);
+  const r = await db.one(`select id, title, day, starts, note, is_open, cars, version, planned_at, day < ${TODAY} as past from rides where id = $1`, [id(a.id)]);
   need(r, 'gone', 404);
   const [mine, asks, old] = await Promise.all([
-    db.one('select place, people, goes_home, note, stop from ride_asks where ride_id = $1 and user_id = $2', [r.id, me.id]),
-    me.is_admin ? db.rows(`select a.id, a.user_id, a.place, a.people, a.goes_home, a.note, a.stop, a.rev, u.name, u.avatar, c.name || '-' || f.name as aff
+    db.one('select place, people, note, stop from ride_asks where ride_id = $1 and user_id = $2', [r.id, me.id]),
+    me.is_admin ? db.rows(`select a.id, a.user_id, a.place, a.people, a.note, a.stop, a.rev, u.name, u.avatar, c.name || '-' || f.name as aff
       from ride_asks a join users u on u.id = a.user_id ${AFF} where a.ride_id = $1 order by a.id`, [r.id]) : undefined,
     r.version ? [] : db.rows('select cars from rides where version > 0 order by day desc, id desc limit 3'),
   ]);
@@ -63,7 +63,7 @@ const sendAll = (sends) => sends.forEach((send) => send?.());
 export async function askRide(a, me) {
   const place = text(a.place);
   const note = text(a.note);
-  need(place && place.length <= 40 && note.length <= 100 && Number.isInteger(a.people) && a.people >= 1 && a.people <= 20 && typeof a.goes_home === 'boolean');
+  need(place && place.length <= 40 && note.length <= 100 && Number.isInteger(a.people) && a.people >= 1 && a.people <= 20);
   const send = await tx(async (q) => {
     const r = await lockRide(q, a.id);
     need(r.is_open, 'ride_closed');
@@ -71,10 +71,10 @@ export async function askRide(a, me) {
     // 시간표에서 고른 정류장이면 바로 배정하고, 장소를 그대로 두었으면 관리자가 배정한 곳을 지킨다
     const picked = findStop(r.cars, a.stop);
     const stop = picked ? picked.stop.id : old?.place === place ? old.stop : matchStop(r.cars, place);
-    if (old && old.place === place && old.people === a.people && old.goes_home === a.goes_home && old.note === note && old.stop === stop) return null;
-    await q.run(`insert into ride_asks (ride_id, user_id, place, people, goes_home, note, stop) values ($1, $2, $3, $4, $5, $6, $7)
-      on conflict (ride_id, user_id) do update set place = excluded.place, people = excluded.people, goes_home = excluded.goes_home,
-        note = excluded.note, stop = excluded.stop, rev = ride_asks.rev + 1`, [r.id, me.id, place, a.people, a.goes_home, note, stop]);
+    if (old && old.place === place && old.people === a.people && old.note === note && old.stop === stop) return null;
+    await q.run(`insert into ride_asks (ride_id, user_id, place, people, note, stop) values ($1, $2, $3, $4, $5, $6)
+      on conflict (ride_id, user_id) do update set place = excluded.place, people = excluded.people,
+        note = excluded.note, stop = excluded.stop, rev = ride_asks.rev + 1`, [r.id, me.id, place, a.people, note, stop]);
     return tellAdmins(q, r, me, `운행 신청을 ${old ? '바꿨어요' : '했어요'}. ${place} · ${a.people}명`);
   });
   send?.();
@@ -162,14 +162,13 @@ function riderWords(before, after, place, first, changed) {
 // 시간표를 확정하거나 고친다. seats는 화면에서 배정한 [{id, rev, stop}]이고, 그사이 바뀌거나 새로 온 신청은 건드리지 않는다
 export async function savePlan(a, me) {
   const cars = readCars(a.cars);
-  const back = text(a.back);
-  need(back.length <= 300 && Number.isInteger(a.version) && Array.isArray(a.seats) && a.seats.length <= 1000);
+  need(Number.isInteger(a.version) && Array.isArray(a.seats) && a.seats.length <= 1000);
   const { sends, told } = await tx(async (q) => {
     const r = await lockRide(q, a.id);
     need(r.version === a.version, 'ride_stale', 409);
-    const changed = !r.version || flat(r.cars) !== flat(cars) || r.back !== back;
-    await q.run('update rides set cars = $2, back = $3, version = version + 1, planned_at = case when $4 then now() else planned_at end where id = $1',
-      [r.id, JSON.stringify(cars), back, changed]);
+    const changed = !r.version || flat(r.cars) !== flat(cars);
+    await q.run('update rides set cars = $2, version = version + 1, planned_at = case when $3 then now() else planned_at end where id = $1',
+      [r.id, JSON.stringify(cars), changed]);
     const list = [];
     for (const ask of await q.rows('select * from ride_asks where ride_id = $1 order by id', [r.id])) {
       const seat = a.seats.find((s) => s?.id === ask.id && s.rev === ask.rev);
@@ -186,4 +185,4 @@ export async function savePlan(a, me) {
 }
 
 // 새 시간표를 만들 때 불러올 지난 시간표
-export const oldPlans = (a) => db.rows('select id, title, day, cars, back from rides where version > 0 and id <> $1 order by day desc, id desc limit 12', [id(a.id)]);
+export const oldPlans = (a) => db.rows('select id, title, day, cars from rides where version > 0 and id <> $1 order by day desc, id desc limit 12', [id(a.id)]);

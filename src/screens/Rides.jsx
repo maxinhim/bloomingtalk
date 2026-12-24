@@ -111,7 +111,7 @@ export function Ride({ id }) {
                     <p>{r.past ? '배정된 차량이 없어요.' : '탑승 시간을 정하고 있어요. 정해지면 알림으로 알려드려요.'}</p>
                   </>
                 )}
-                <p>{r.mine.people}명{r.mine.goes_home && ' · 집에 갈 때도 타요'}{r.mine.note && ` · ${r.mine.note}`}</p>
+                <p>{r.mine.people}명{r.mine.note && ` · ${r.mine.note}`}</p>
                 {!r.past && (
                   <div className="pair">
                     {canAsk && <button className="btn g" onClick={() => go(`askride-${id}`)}>신청 바꾸기</button>}
@@ -157,31 +157,30 @@ export function Ride({ id }) {
 function riderList(r) {
   const cars = r.cars.map((car) => {
     const lines = car.stops.map((s) => {
-      const asks = r.asks.filter((a) => a.stop === s.id).map((a) => `${a.name} ${a.people}명${a.goes_home ? '(귀가도)' : ''}${a.note ? ` [${a.note}]` : ''}`);
+      const asks = r.asks.filter((a) => a.stop === s.id).map((a) => `${a.name} ${a.people}명${a.note ? ` [${a.note}]` : ''}`);
       return `${korTime(s.time)} ${s.place}${asks.length ? `: ${asks.join(', ')}` : ''}`;
     });
     return [`■ ${[car.name, car.area, car.driver].filter(Boolean).join(' · ')}`, ...lines].join('\n');
   });
-  return [`${r.title} 차량 운행 (${dayLine(r)})`, ...cars, ...(r.back ? [`귀가: ${r.back}`] : [])].join('\n\n');
+  return [`${r.title} 차량 운행 (${dayLine(r)})`, ...cars].join('\n\n');
 }
 
 function Asks({ ride: r }) {
   const { me, say } = useApp();
   const people = r.asks.reduce((n, a) => n + a.people, 0);
-  const home = r.asks.reduce((n, a) => n + (a.goes_home ? a.people : 0), 0);
   // 아직 배정하지 않은 신청을 먼저 보여준다
   const rows = r.asks.map((a) => ({ ...a, seat: findStop(r.cars, a.stop) })).sort((a, b) => !!a.seat - !!b.seat || a.id - b.id);
   const copy = () => navigator.clipboard.writeText(riderList(r)).then(() => say('명단을 복사했어요'), () => say('복사하지 못했어요'));
   return (
     <section className="news asks">
-      <h2>신청 현황 <small>{people}명{home > 0 && ` · 귀가 ${home}명`}</small></h2>
+      <h2>신청 현황 <small>{people}명</small></h2>
       {rows.length === 0 && <p className="none">아직 신청한 사람이 없어요.</p>}
       <ul>{rows.map((a) => (
         <li key={a.id}>
           <Avatar name={a.name} photo={a.avatar} />
           <div>
             <h3>{a.name}<Aff>{a.aff}</Aff></h3>
-            <p>{a.place} · {a.people}명{a.goes_home && ' · 귀가도'}</p>
+            <p>{a.place} · {a.people}명</p>
             {a.note && <p>{a.note}</p>}
             {a.seat ? <p className="lead">{seatText(a.seat)}</p> : <span className="st b">배정 전</span>}
           </div>
@@ -211,7 +210,6 @@ function Timetable({ ride: r, mine }) {
           ))}</ul>
         </section>
       ))}
-      {r.back && <section className="vehicle"><h3>귀가 차량</h3><p className="txt">{r.back}</p></section>}
     </>
   );
 }
@@ -223,7 +221,7 @@ export function RideAsk({ id }) {
   const [d, setD] = useState(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (r && !d) setD(r.mine ? { ...r.mine } : { place: '', people: 1, goes_home: false, note: '', stop: null });
+    if (r && !d) setD(r.mine ? { ...r.mine } : { place: '', people: 1, note: '', stop: null });
   }, [r]);
 
   async function submit(e) {
@@ -231,7 +229,7 @@ export function RideAsk({ id }) {
     if (!d.place.trim()) return say('탈 곳을 적어주세요');
     setBusy(true);
     try {
-      await api.askRide(id, { place: d.place, people: d.people, goes_home: d.goes_home, note: d.note, stop: d.stop });
+      await api.askRide(id, { place: d.place, people: d.people, note: d.note, stop: d.stop });
       say(r.mine ? '신청을 바꿨어요' : '운행을 신청했어요');
       back(`ride-${id}`);
     } catch (err) {
@@ -273,9 +271,6 @@ export function RideAsk({ id }) {
               <button type="button" aria-label="한 명 빼기" disabled={d.people <= 1} onClick={() => setD({ ...d, people: d.people - 1 })}>−</button>
               <b aria-live="polite">{d.people}명</b>
               <button type="button" aria-label="한 명 더하기" disabled={d.people >= 20} onClick={() => setD({ ...d, people: d.people + 1 })}>+</button>
-            </div>
-            <div className="rows">
-              <button type="button" role="switch" aria-checked={d.goes_home} onClick={() => setD({ ...d, goes_home: !d.goes_home })}><span>집에 갈 때도 탈게요</span><i className="sw" /></button>
             </div>
             <label htmlFor="asknote">남길 말 (선택)</label>
             <input className="f" id="asknote" maxLength={100} placeholder="예: 연락처, 휠체어, 아이 카시트" value={d.note} onChange={(e) => setD({ ...d, note: e.target.value })} />
