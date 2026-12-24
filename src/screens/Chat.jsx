@@ -4,7 +4,7 @@ import { go } from '../lib/router.js';
 import { clock, dayName, errorText } from '../lib/format.js';
 import { clearNote, onPush } from '../lib/push.js';
 import { Aff, Avatar, BackHeader, Empty, Failed, Icon, useApp, useLoad } from '../ui.jsx';
-import { loadGroup, RoomHeader, RoomTabs } from './Groups.jsx';
+import { loadGroup, RoomHeader } from './Groups.jsx';
 
 // 새 대화를 물어보는 간격(초). 대화가 뜸하면 길게 해서 무료 사용량을 아낀다
 const WAITS = [[60, 3], [300, 8], [Infinity, 20]];
@@ -18,7 +18,7 @@ export default function Chat({ id }) {
   return (
     <>
       <RoomHeader group={group} />
-      {group && joined ? <Talk key={id} room={room} top={<div className="chatseg"><RoomTabs group={group} tab="chat" /></div>} /> : (
+      {group && joined ? <Talk key={id} room={room} /> : (
         <main>
           {failed && <Failed onRetry={load} />}
           {group !== undefined && !joined && <Empty>모임에 들어온 사람만 볼 수 있어요.</Empty>}
@@ -49,7 +49,7 @@ export const openDirect = (id, hello) => {
   go(`dm-${id}`);
 };
 
-function Talk({ room, top, person, closed }) {
+function Talk({ room, person, closed }) {
   const { say } = useApp();
   const draft = `draft-${room.tag}`;
   const [messages, setMessages] = useState(null);
@@ -163,7 +163,6 @@ function Talk({ room, top, person, closed }) {
   return (
     <>
       <main className="chat" ref={view} onScroll={({ currentTarget: v }) => { atEnd.current = v.scrollHeight - v.scrollTop - v.clientHeight < 60; }}>
-        {top}
         {failed && !messages && <Failed onRetry={pull} />}
         {older && <button className="link" onClick={loadOlder}>지난 대화 더 보기</button>}
         {messages?.length === 0 && <p className="day">첫 인사를 건네보세요</p>}

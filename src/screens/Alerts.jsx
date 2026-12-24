@@ -26,8 +26,8 @@ const subject = (a) => ({ ride_plan: a.ride, ride_off: a.item }[a.kind] ?? a.act
 const open = (a) => {
   if (a.kind === 'gift') openBox();
   else if (a.kind === 'apply') go(`people-${a.group_id}`);
-  else if (a.kind === 'accept') go(`room-${a.group_id}`);
-  else if (a.kind === 'ride_off') go('home');
+  else if (a.kind === 'accept') go(`chat-${a.group_id}`);
+  else if (a.kind === 'ride_off') go('rides');
   else if (a.ride_id) go(`ride-${a.ride_id}`);
   else go(`post-${a.post_id}`);
 };

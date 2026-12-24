@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
 import { addDays, monthDay, sundayOf, today, weekday } from '../lib/dates.js';
 import { errorText, when } from '../lib/format.js';
 import { clearNote, onPush } from '../lib/push.js';
 import { back, go } from '../lib/router.js';
 import { allStops, findStop, korTime, samePlace, seatText } from '../../shared/ride.js';
-import { Aff, Avatar, BackHeader, Empty, Failed, Icon, Sheet, SubmitBar, useApp, useLoad } from '../ui.jsx';
+import AppHeader from '../AppHeader.jsx';
+import { Aff, Avatar, BackHeader, Empty, Fab, Failed, Icon, Sheet, SubmitBar, useApp, useLoad } from '../ui.jsx';
 import { PushCard } from './Alerts.jsx';
+import { remember, useRemembered } from './Feed.jsx';
 
 const dayLine = (r) => `${monthDay(r.day)}(${'일월화수목금토'[weekday(r.day)]})${r.starts ? ` ${korTime(r.starts)}` : ''}`;
 const Call = ({ phone }) => (phone ? <a className="tel" href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a> : null);
@@ -17,16 +19,20 @@ function RideState({ ride: r }) {
   return <span className="st">{r.version ? '시간표 확정' : '신청받는 중'}</span>;
 }
 
-// 메인 화면 맨 아래의 '운행신청' 칸
-export function RideSection({ rides }) {
-  const { me } = useApp();
+// 운행신청 탭: 오늘부터의 운행을 날짜순으로 보여준다
+export function Rides() {
+  const { me, refreshBadges } = useApp();
+  remember('rides');
+  const fetch = useCallback(() => { refreshBadges(); return api.listRides(); }, [refreshBadges]);
+  const { data: rides, failed, load, main } = useRemembered('rides', 'all', fetch);
   return (
-    <section className="news rides">
-      <h2>운행신청</h2>
-      {rides.length === 0 && <p className="none">지금 신청받는 차량 운행이 없어요.</p>}
-      <ul>{rides.map((r) => (
-        <li key={r.id}>
-          <button className="ev" onClick={() => go(`ride-${r.id}`)}>
+    <>
+      <AppHeader tab="rides" title="운행신청" />
+      <main {...main}>
+        {failed && !rides && <Failed onRetry={load} />}
+        {rides?.length === 0 && <div className="empty"><Icon name="car" size={40} />지금 신청받는 차량 운행이 없어요.</div>}
+        {rides?.map((r) => (
+          <button key={r.id} className="ev ridecard" onClick={() => go(`ride-${r.id}`)}>
             <span className="date"><small>{+r.day.slice(5, 7)}월</small><b>{+r.day.slice(8)}</b><small>{'일월화수목금토'[weekday(r.day)]}요일</small></span>
             <span className="what">
               <b>{r.title}</b>
@@ -38,10 +44,10 @@ export function RideSection({ rides }) {
             </span>
             <Icon name="next" size={18} />
           </button>
-        </li>
-      ))}</ul>
-      {me.is_admin && <button className="btn soft" onClick={() => go('newride')}><Icon name="plus" size={20} />운행 신청받기</button>}
-    </section>
+        ))}
+      </main>
+      {me.is_admin && <Fab onClick={() => go('newride')}>운행 신청받기</Fab>}
+    </>
   );
 }
 
@@ -83,7 +89,7 @@ export function Ride({ id }) {
   const canAsk = r?.is_open && !r.past;
   return (
     <>
-      <BackHeader title="차량 운행" fallback="home">
+      <BackHeader title="차량 운행" fallback="rides">
         {me.is_admin && r && <button className="ic" aria-label="운행 메뉴" onClick={() => setSheet('menu')}><Icon name="more" /></button>}
       </BackHeader>
       <main>
@@ -145,7 +151,7 @@ export function Ride({ id }) {
       {sheet === 'delete' && (
         <Sheet label="운행 삭제" onClose={() => setSheet(null)}>
           <p>이 운행을 삭제할까요?<span className="t">신청과 시간표도 함께 지워지고 되돌릴 수 없어요.{!r.past && r.asks.length > 0 && ' 신청한 사람에게는 운행이 취소되었다고 알려요.'}</span></p>
-          <button className="btn" disabled={busy} onClick={async () => { if (await run(() => api.deleteRide(id), '운행을 삭제했어요')) back('home'); }}>삭제하기</button>
+          <button className="btn" disabled={busy} onClick={async () => { if (await run(() => api.deleteRide(id), '운행을 삭제했어요')) back('rides'); }}>삭제하기</button>
           <button className="btn g" onClick={() => setSheet(null)}>닫기</button>
         </Sheet>
       )}
@@ -312,10 +318,10 @@ export function RideForm({ id }) {
 
   const set = (key) => (e) => setD({ ...d, [key]: e.target.value });
   const title = id ? '운행 안내 고치기' : '운행 신청받기';
-  if (!me.is_admin) return <><BackHeader title={title} fallback="home" /><main><Empty>관리자만 쓸 수 있어요.</Empty></main></>;
+  if (!me.is_admin) return <><BackHeader title={title} fallback="rides" /><main><Empty>관리자만 쓸 수 있어요.</Empty></main></>;
   return (
     <>
-      <BackHeader title={title} fallback="home" />
+      <BackHeader title={title} fallback="rides" />
       <main>
         {failed && <Failed onRetry={load} />}
         {d && (
@@ -328,7 +334,7 @@ export function RideForm({ id }) {
             </div>
             <label htmlFor="ridenote">안내 (선택)</label>
             <textarea className="f" id="ridenote" rows={3} maxLength={500} placeholder="예: 토요일 저녁까지 신청해주세요" value={d.note} onChange={set('note')} />
-            <p className="note">{id ? '고치면 신청한 사람에게 알림이 가요.' : '올리면 메인 화면 맨 아래 운행신청에 나와요. 시간표는 신청을 보고 나서 만들 수 있어요.'}</p>
+            <p className="note">{id ? '고치면 신청한 사람에게 알림이 가요.' : '올리면 운행신청 탭에 나와요. 시간표는 신청을 보고 나서 만들 수 있어요.'}</p>
           </form>
         )}
       </main>

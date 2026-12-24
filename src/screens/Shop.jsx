@@ -11,7 +11,7 @@ import { COIN, Goods, isShiny, ItemArt, Sticker } from '../Items.jsx';
 const TABS = [['sticker', '스티커'], ['verse', '말씀카드'], ['postcard', '엽서'], ['box', '보관함']];
 const TYPES = TABS.slice(0, 3);
 const TIERS = [[1, '작은 스티커', '제목 옆에 작게 붙어요'], [2, '중간 스티커', '은은한 빛과 함께 붙어요'], [3, '큰 스티커', '크게 반짝이고 글 전체가 돋보여요']];
-const KIND_NAMES = { morning: '아침묵상', thanks: '감사일기', share: '물건나눔', comm: '커뮤니티' };
+const KIND_NAMES = { morning: '아침묵상', thanks: '감사일기', share: '물건나눔' };
 
 let lastTab = 'sticker';
 export const openBox = () => { lastTab = 'box'; go('shop'); };
