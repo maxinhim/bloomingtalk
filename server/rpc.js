@@ -72,7 +72,7 @@ const MEMBER = {
   groups: groups.groups, people: groups.people, circle: groups.circle, saveClub: groups.saveClub, deleteClub: groups.deleteClub,
   applyClub: groups.applyClub, leaveClub: groups.leaveClub, answerClub: groups.answerClub, chat: groups.chat, say: groups.say, saveMe: groups.saveMe, setAvatar,
   inbox, person, direct, sayDirect, pushKey, savePush, dropPush, notice: notices.notice,
-  rides: rides.rides, ride: rides.ride, askRide: rides.askRide, dropRideAsk: rides.dropRideAsk,
+  rides: rides.rides, ride: rides.ride, askRide: rides.askRide, dropRideAsk: rides.dropRideAsk, drive: rides.drive, dropDrive: rides.dropDrive,
 };
 const ADMIN = {
   saveNotice: notices.saveNotice,

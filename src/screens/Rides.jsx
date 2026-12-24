@@ -40,7 +40,7 @@ export function Rides() {
                 ? <span className="lead">{r.seat ? seatText(r.seat) : `${r.place} · 시간 정하는 중`}</span>
                 : <span>{r.starts ? `${korTime(r.starts)} 시작` : '차량 운행'}</span>}
               {me.is_admin && <span>신청 {r.people}명{r.waiting > 0 && ` · 배정할 신청 ${r.waiting}건`}</span>}
-              <span className="states"><RideState ride={r} />{r.place && <span className="st b">내가 신청함</span>}</span>
+              <span className="states"><RideState ride={r} />{r.place && <span className="st b">내가 신청함</span>}{r.drives && <span className="st b">내가 {r.drives} 운행</span>}{r.needs > 0 && <span className="st need">운행자 필요</span>}</span>
             </span>
             <Icon name="next" size={18} />
           </button>
@@ -109,7 +109,7 @@ export function Ride({ id }) {
                   <>
                     <strong>{korTime(seat.stop.time)}</strong>
                     <p className="at">{seat.stop.place}</p>
-                    <p>{[seat.car.name, seat.car.driver].filter(Boolean).join(' · ')} <Call phone={seat.car.phone} /></p>
+                    <p>{[seat.car.name, seat.car.driver || (seat.car.need && '운행자를 찾고 있어요')].filter(Boolean).join(' · ')} <Call phone={seat.car.phone} /></p>
                   </>
                 ) : (
                   <>
@@ -128,7 +128,7 @@ export function Ride({ id }) {
             )}
             {(r.mine || me.is_admin) && !r.past && <PushCard>{me.is_admin ? '운행 신청 알림 켜기' : '운행 시간 알림 켜기'}</PushCard>}
             {me.is_admin && <Asks ride={r} />}
-            {r.version > 0 ? <Timetable ride={r} mine={r.mine?.stop} /> : !me.is_admin && <p className="note">신청을 모아 시간표를 만들고 있어요.<br />확정되면 여기에서 볼 수 있어요.</p>}
+            {r.version > 0 ? <Timetable ride={r} mine={r.mine?.stop} onDrive={(car) => setSheet({ drive: car })} onLeave={(car) => setSheet({ leave: car })} /> : !me.is_admin && <p className="note">신청을 모아 시간표를 만들고 있어요.<br />확정되면 여기에서 볼 수 있어요.</p>}
           </>
         )}
       </main>
@@ -137,6 +137,16 @@ export function Ride({ id }) {
         <Sheet label="신청 취소" onClose={() => setSheet(null)}>
           <p>이 운행 신청을 취소할까요?</p>
           <button className="btn" disabled={busy} onClick={() => change(() => api.dropRideAsk(id), '신청을 취소했어요')}>신청 취소하기</button>
+          <button className="btn g" onClick={() => setSheet(null)}>닫기</button>
+        </Sheet>
+      )}
+      {sheet?.drive && (
+        <DriveSheet car={sheet.drive} busy={busy} onClose={() => setSheet(null)} onDrive={(phone) => change(() => api.drive(id, sheet.drive.id, phone), `${sheet.drive.name} 운행을 맡았어요. 고맙습니다`)} />
+      )}
+      {sheet?.leave && (
+        <Sheet label="운행 취소" onClose={() => setSheet(null)}>
+          <p>{sheet.leave.driver_id === me.id ? `${sheet.leave.name} 운행을 취소할까요?` : `${sheet.leave.driver}님을 ${sheet.leave.name} 운행자에서 뺄까요?`}<span className="t">이 차는 다시 '운행자 필요'가 되고, 타는 사람에게 알림이 가요.</span></p>
+          <button className="btn" disabled={busy} onClick={() => change(() => api.dropDrive(id, sheet.leave.id), sheet.leave.driver_id === me.id ? '운행을 취소했어요' : '운행자를 뺐어요')}>{sheet.leave.driver_id === me.id ? '운행 취소하기' : '운행자 빼기'}</button>
           <button className="btn g" onClick={() => setSheet(null)}>닫기</button>
         </Sheet>
       )}
@@ -156,6 +166,22 @@ export function Ride({ id }) {
         </Sheet>
       )}
     </>
+  );
+}
+
+// 운행자로 자원한다. 타는 사람이 연락할 수 있게 전화번호를 받는다
+function DriveSheet({ car, busy, onDrive, onClose }) {
+  const [phone, setPhone] = useState('');
+  return (
+    <Sheet label="운행자로 자원하기" onClose={onClose}>
+      <p>{[car.name, car.area].filter(Boolean).join(' · ')} 차량을 운행할까요?<span className="t">이름과 전화번호가 시간표에서 교인 모두에게 보여요.</span></p>
+      <form onSubmit={(e) => { e.preventDefault(); onDrive(phone); }}>
+        <label htmlFor="drivephone">전화번호 (선택)</label>
+        <input className="f" id="drivephone" type="tel" maxLength={20} autoComplete="tel" placeholder="타는 사람이 연락할 번호" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <button className="btn" style={{ marginTop: 14 }} disabled={busy}>운행할게요</button>
+      </form>
+      <button className="btn g" onClick={onClose}>닫기</button>
+    </Sheet>
   );
 }
 
@@ -202,7 +228,9 @@ function Asks({ ride: r }) {
 }
 
 // 차량마다 정류장과 그곳에서 타는 사람. 교인 모두에게 보인다
-function Timetable({ ride: r, mine }) {
+function Timetable({ ride: r, mine, onDrive, onLeave }) {
+  const { me } = useApp();
+  const driving = r.cars.some((c) => c.driver_id === me.id);
   const at = (stop) => r.riders.filter((x) => x.stop === stop.id);
   const total = (car) => car.stops.flatMap(at).reduce((n, x) => n + x.people, 0);
   return (
@@ -212,9 +240,11 @@ function Timetable({ ride: r, mine }) {
         <section className="vehicle" key={c.id}>
           <div className="top">
             <span className="gi"><Icon name="car" /></span>
-            <div><h3>{[c.name, c.area].filter(Boolean).join(' · ')}</h3><p>{c.driver} <Call phone={c.phone} /></p></div>
+            <div><h3>{[c.name, c.area].filter(Boolean).join(' · ')}</h3>{c.need && !c.driver_id ? <span className="st need">운행자 필요</span> : <p>{c.driver} <Call phone={c.phone} /></p>}</div>
             {total(c) > 0 && <span className="st">{total(c)}명</span>}
           </div>
+          {c.need && !c.driver_id && !driving && !r.past && <button className="btn drive" onClick={() => onDrive(c)}>운행할게요</button>}
+          {c.driver_id && !r.past && (c.driver_id === me.id || me.is_admin) && <button className="btn soft drive" onClick={() => onLeave(c)}>{c.driver_id === me.id ? '내가 운행해요 · 취소하기' : '자원한 운행자 빼기'}</button>}
           <ul>{c.stops.map((s) => (
             <li key={s.id} className={s.id === mine ? 'here' : ''}><time>{korTime(s.time)}</time><span>{s.place}{at(s).length > 0 && <small>{at(s).map((x) => `${x.name} ${x.people}명`).join(', ')}</small>}</span>{s.id === mine && <b>내 자리</b>}</li>
           ))}</ul>

@@ -18,4 +18,10 @@ export const matchStop = (cars, place) => {
   return found.length === 1 ? found[0].stop.id : null;
 };
 
+// '운행자 필요'인 차량에 자원한 사람을 채운다
+export const withDrivers = (cars, drivers) => cars.map((car) => {
+  const d = car.need && drivers.find((x) => x.car === car.id);
+  return d ? { ...car, driver: d.name, phone: d.phone, driver_id: d.user_id } : car;
+});
+
 export const seatText = ({ car, stop }) => `${korTime(stop.time)} ${stop.place} · ${car.name}`;

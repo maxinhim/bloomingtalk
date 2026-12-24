@@ -575,3 +575,9 @@ form .pair .f{padding:14px 12px}
 .pickcar span{flex:1}
 .pickcar small{font-size:.9rem;color:var(--sub)}
 .pickcar .new{color:var(--brand);font-weight:500;font-size:.9375rem}
+.st.need{background:#fdeef0;color:#b3263e}
+.vehicle .top .st{display:inline-block}
+.vehicle .drive{min-height:48px;margin-bottom:12px;font-size:.9375rem}
+.car .needs{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 4px;text-align:left}
+.car .needs span{flex:1}
+.car>.t{padding:0 4px 10px;line-height:1.45}
