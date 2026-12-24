@@ -213,6 +213,8 @@ main.login{background:url(./assets/login-bg.webp) 50% 100%/cover no-repeat}
 .auth .btn+.btn{margin-top:10px}
 .install a.go{text-decoration:none;display:flex;align-items:center;justify-content:center}
 .install .lead{margin-top:16px}
+.install .wait{margin-top:20px;padding:22px 20px;border-radius:22px;background:var(--tint);color:var(--brand);font-size:1.0625rem;line-height:1.55;text-align:center}
+.install .wait b{display:block;font-size:1.1875rem;font-weight:700;margin-bottom:6px}
 .steps{list-style:none;counter-reset:s;margin:22px 0 0;padding:6px 18px;background:var(--card);border-radius:22px}
 .steps li{counter-increment:s;display:flex;gap:12px;padding:14px 0;line-height:1.5}
 .steps li+li{border-top:1px solid var(--line)}
