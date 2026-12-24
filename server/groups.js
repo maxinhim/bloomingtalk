@@ -208,6 +208,23 @@ export async function setMemberStatus(a) {
   need(await db.run('update users set status = $2 where id = $1 and not is_admin', [a.id, a.status]), 'gone', 404);
 }
 
+// 아이디와 그 사람이 남긴 것을 모두 지운다. 이끌던 기타모임은 먼저 들어온 사람이 이어받고, 남은 사람이 없으면 함께 지운다
+export async function deleteMember(a) {
+  const gone = await tx(async (q) => {
+    const u = await q.one('select id from users where id = $1 and not is_admin for update', [a.id]);
+    need(u, 'gone', 404);
+    await q.run(`update groups g set owner_id = n.user_id from (
+        select distinct on (m.group_id) m.group_id, m.user_id from members m join users x on x.id = m.user_id
+        where m.status = 'in' and m.user_id <> $1 and x.status = 'approved' order by m.group_id, m.created_at, m.user_id
+      ) n where n.group_id = g.id and g.owner_id = $1`, [u.id]);
+    const ids = await dropPosts(q, 'p.author_id = $1 or p.group_id in (select id from groups where owner_id = $1)', [u.id]);
+    const own = await q.rows('select id from photos where owner_id = $1 union all select id from avatars where owner_id = $1', [u.id]);
+    await q.run('delete from users where id = $1', [u.id]);
+    return [...ids, ...own.map((p) => p.id)];
+  });
+  await purgePhotos(gone);
+}
+
 // 대표 관리자만 부를 수 있다
 export async function setAdmin(a) {
   need(typeof a.on === 'boolean');

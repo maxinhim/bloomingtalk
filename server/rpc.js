@@ -78,7 +78,7 @@ const ADMIN = {
   members: groups.members, moveMember: groups.moveMember,
 };
 
-const OWNER = { setAdmin: groups.setAdmin, setMemberStatus: groups.setMemberStatus, resetPassword: auth.resetPassword };
+const OWNER = { setAdmin: groups.setAdmin, setMemberStatus: groups.setMemberStatus, deleteMember: groups.deleteMember, resetPassword: auth.resetPassword };
 
 async function call(name, args, ctx) {
   if (Object.hasOwn(OPEN, name)) return OPEN[name](args, ctx.user, ctx);

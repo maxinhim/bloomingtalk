@@ -66,5 +66,8 @@ export async function sendPhoto(id, getUser) {
 // 지우거나 공개 범위를 좁힌 사진을 CDN에서도 없앤다
 export async function purgePhotos(ids) {
   if (!ids.length || !process.env.VERCEL) return;
-  await dangerouslyDeleteByTag(ids.map((id) => `photo-${id}`)).catch((e) => console.error('purge', e.message));
+  // 사진이 많은 사람을 지울 때도 한 요청이 커지지 않게 나눠 보낸다
+  for (let i = 0; i < ids.length; i += 16) {
+    await dangerouslyDeleteByTag(ids.slice(i, i + 16).map((id) => `photo-${id}`)).catch((e) => console.error('purge', e.message));
+  }
 }
