@@ -6,6 +6,7 @@ import { KINDS } from '../lib/kinds.js';
 import { disablePush, enablePush, PUSH_TEXT, pushState } from '../lib/push.js';
 import { COIN } from '../Items.jsx';
 import { Avatar, AvatarPicker, BackHeader, ChurchLogo, FarmPicker, Icon, Segments, Sheet, SubmitBar, useApp, useLoad } from '../ui.jsx';
+import { peekOn, setPeek } from '../Peek.jsx';
 import { clearFeeds, showMine } from './Feed.jsx';
 
 const Row = ({ to, icon, children, end }) => (
@@ -48,6 +49,7 @@ export default function Me({ tab }) {
         <h2 className="sect">설정</h2>
         <div className="rows">
           <PushSwitch />
+          <PeekSwitch />
           <button onClick={() => setAsking(true)}><span>비밀번호 바꾸기</span><Icon name="next" size={18} /></button>
           <button onClick={() => api.logout().then(loadMe, (e) => say(errorText(e)))}><span>로그아웃</span></button>
         </div>
@@ -55,6 +57,16 @@ export default function Me({ tab }) {
       </main>
       {asking && <PasswordSheet onClose={() => setAsking(false)} />}
     </>
+  );
+}
+
+// 이 기기에서 새 알림을 종 아래 말풍선으로 미리 보여줄지
+function PeekSwitch() {
+  const [on, setOn] = useState(peekOn);
+  return (
+    <button role="switch" aria-checked={on} onClick={() => { setPeek(!on); setOn(!on); }}>
+      <span>알림 미리보기</span><i className="sw" />
+    </button>
   );
 }
 

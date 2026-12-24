@@ -1,48 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { when } from '../lib/format.js';
-import { KINDS } from '../lib/kinds.js';
-import { getItem, itemLabel } from '../../shared/shop.js';
+import { alertSubject, alertText, openAlert } from '../lib/alerts.js';
 import { enablePush, PUSH_TEXT, pushState } from '../lib/push.js';
 import { Aff, Avatar, BackHeader, Empty, Fab, Failed, Icon, Segments, useApp, useLoad } from '../ui.jsx';
+import Pull from '../Pull.jsx';
 import { Unread } from './Groups.jsx';
-import { openBox } from './Shop.jsx';
-
-const place = (a) => (a.post_kind === 'comm' ? '모임' : KINDS[a.post_kind].name);
-const TEXT = {
-  like: (a) => `님이 내 ${place(a)} 글을 좋아해요`,
-  comment: (a) => `님이 내 ${place(a)} 글에 댓글을 남겼어요`,
-  reply: (a) => `님이 함께 이야기한 ${place(a)} 글에 댓글을 남겼어요`,
-  gift: (a) => `님이 ${getItem(a.item) ? itemLabel(getItem(a.item)) : '선물'}을(를) 선물했어요`,
-  apply: (a) => `님이 ${a.group_name}에 가입을 신청했어요`,
-  accept: (a) => `님이 ${a.group_name} 가입을 승인했어요`,
-  ride_ask: (a) => `님이 ${a.ride} ${a.item}`,
-  ride_plan: (a) => ` ${a.item}`,
-  ride_off: () => ' 운행이 취소되었어요',
-};
-// 운행 소식은 보낸 관리자 대신 어떤 운행인지를 앞세운다
-const subject = (a) => ({ ride_plan: a.ride, ride_off: a.item }[a.kind] ?? a.actor);
-const open = (a) => {
-  if (a.kind === 'gift') openBox();
-  else if (a.kind === 'apply') go(`people-${a.group_id}`);
-  else if (a.kind === 'accept') go(`chat-${a.group_id}`);
-  else if (a.kind === 'ride_off') go('rides');
-  else if (a.ride_id) go(`ride-${a.ride_id}`);
-  else go(`post-${a.post_id}`);
-};
 
 export default function Alerts({ tab, messages }) {
   const { badges } = useApp();
+  const reload = useRef(null); // 지금 보이는 목록을 새로 받는 일
   const label = (name, n) => (n > 0 ? <>{name}<span className="un">{n > 99 ? '99+' : n}</span></> : name);
   return (
     <>
       <BackHeader title="알림·메시지" fallback={tab} />
+      <Pull onRefresh={() => reload.current()} />
       <main>
         <Segments value={messages ? 'alerts-message' : 'alerts'} onChange={(to) => go(to, { replace: true })}
           options={[['alerts', label('최근 활동', messages ? badges.unread : 0)], ['alerts-message', label('메시지', badges.messages)]]} />
         <PushCard />
-        {messages ? <Inbox /> : <Activity />}
+        {messages ? <Inbox reload={reload} /> : <Activity reload={reload} />}
       </main>
       {messages && <Fab onClick={() => go('newchat')}>새 채팅</Fab>}
     </>
@@ -62,9 +40,10 @@ export function PushCard({ children = '휴대폰 알림 켜기' }) {
   return <button className="btn soft push" onClick={turnOn}><Icon name="bell" size={20} />{children}</button>;
 }
 
-function Inbox() {
+function Inbox({ reload }) {
   const { badges, refreshBadges } = useApp();
   const { data, failed, load } = useLoad(api.getInbox);
+  useEffect(() => { reload.current = load; });
   // 새 메시지가 오면 목록도 새로 받는다
   useEffect(() => { if (data) load(); }, [badges.messages]);
   useEffect(() => { refreshBadges(); }, []);
@@ -109,9 +88,10 @@ export function NewChat() {
   );
 }
 
-function Activity() {
+function Activity({ reload }) {
   const { refreshBadges, loadMe } = useApp();
   const { data: alerts, failed, load } = useLoad(api.listAlerts);
+  useEffect(() => { reload.current = load; });
   // 가입이 승인되었으면 들어간 모임 목록도 새로 받는다
   useEffect(() => {
     if (!alerts) return;
@@ -124,9 +104,9 @@ function Activity() {
       {failed && <Failed onRetry={load} />}
         {alerts?.length === 0 && <Empty>아직 활동이 없어요.</Empty>}
         {alerts?.length > 0 && <div className="list">{alerts.map((a) => (
-          <button key={a.id} className={`al ${a.is_read ? '' : 'new'}`} onClick={() => open(a)}>
+          <button key={a.id} className={`al ${a.is_read ? '' : 'new'}`} onClick={() => openAlert(a)}>
             <Avatar name={a.actor} photo={a.avatar} />
-            <span><b>{subject(a)}</b>{TEXT[a.kind](a)}<span className="t">{when(a.created_at)}</span></span>
+            <span><b>{alertSubject(a)}</b>{alertText(a)}<span className="t">{when(a.created_at)}</span></span>
           </button>
         ))}</div>}
     </>

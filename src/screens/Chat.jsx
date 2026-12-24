@@ -7,7 +7,7 @@ import { Aff, Avatar, BackHeader, Empty, Failed, Icon, useApp, useLoad } from '.
 import { loadGroup, RoomHeader } from './Groups.jsx';
 
 // 새 대화를 물어보는 간격(초). 대화가 뜸하면 길게 해서 무료 사용량을 아낀다
-const WAITS = [[60, 3], [300, 8], [Infinity, 20]];
+const WAITS = [[60, 1], [180, 2], [600, 5], [Infinity, 15]];
 const PAGE = 100;
 
 export default function Chat({ id }) {

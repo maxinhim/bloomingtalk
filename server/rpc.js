@@ -1,6 +1,6 @@
 import * as auth from './auth.js';
 import { db, hasDatabase, tx } from './db.js';
-import { direct, inbox, person, sayDirect, UNREAD } from './direct.js';
+import { direct, inbox, person, NEWEST, sayDirect, UNREAD } from './direct.js';
 import { Fail, need } from './fail.js';
 import * as groups from './groups.js';
 import * as notices from './notices.js';
@@ -13,16 +13,24 @@ import { buy, lock, take, store } from './wallet.js';
 
 const me = (_a, user) => user && { id: user.id, name: user.name, avatar: user.avatar, status: user.status, is_admin: user.is_admin, is_owner: user.is_owner, farm_id: user.farm_id, is_pastor: !!user.is_pastor, community_id: user.community_id, aff: user.aff, groups: user.groups };
 
-// 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트, 승인 대기(대표 관리자)
-const badges = (_a, u) => db.one(`select talent,
+const ALERT = `select n.id, n.kind, n.item, n.is_read, n.created_at, n.post_id, n.group_id, n.ride_id, r.title as ride, a.name as actor, a.avatar, p.kind as post_kind, g.name as group_name
+    from notifications n join users a on a.id = n.actor_id left join posts p on p.id = n.post_id left join groups g on g.id = n.group_id left join rides r on r.id = n.ride_id
+    where n.user_id = $1 and (p.id is null or ${posts.VISIBLE})`;
+
+// 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트, 승인 대기(대표 관리자).
+// news는 아직 보지 않은 것 가운데 종류마다 가장 나중 것 하나다
+async function badges(_a, u) {
+  const { activity, room, direct: talk, ...counts } = await db.one(`select talent,
     (select count(*) from notifications where user_id = $1 and not is_read) as unread, ${UNREAD} as messages,
-    case when $3 then (select count(*) from users where status = 'pending') else 0 end as pending
+    case when $3 then (select count(*) from users where status = 'pending') else 0 end as pending,
+    (select row_to_json(x) from (${ALERT} and not n.is_read order by n.id desc limit 1) x) as activity,
+    ${NEWEST}
   from users where id = $1`, [u.id, u.groups, u.is_owner]);
+  return { ...counts, news: { activity, room, direct: talk } };
+}
 
 async function alerts(_a, u) {
-  const rows = await db.rows(`select n.id, n.kind, n.item, n.is_read, n.created_at, n.post_id, n.group_id, n.ride_id, r.title as ride, a.name as actor, a.avatar, p.kind as post_kind, g.name as group_name
-    from notifications n join users a on a.id = n.actor_id left join posts p on p.id = n.post_id left join groups g on g.id = n.group_id left join rides r on r.id = n.ride_id
-    where n.user_id = $1 and (p.id is null or ${posts.VISIBLE}) order by n.id desc limit 50`, [u.id, u.groups]);
+  const rows = await db.rows(`${ALERT} order by n.id desc limit 50`, [u.id, u.groups]);
   await db.run('update notifications set is_read = true where user_id = $1 and not is_read', [u.id]);
   return rows;
 }

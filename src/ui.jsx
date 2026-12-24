@@ -16,6 +16,7 @@ const PATHS = {
   book: <path d="M5 3h13a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5zM5 3v18M12 15.5l-2.8-2.8a1.8 1.8 0 0 1 2.8-2.2 1.8 1.8 0 0 1 2.8 2.2z" />,
   gift: <path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8S11 3 8 3a2.5 2.5 0 0 0 0 5zM12 8s1-5 4-5a2.5 2.5 0 0 1 0 5z" />,
   news: <path d="M4 10v4h3l9 4.5V5.5L7 10zM7 14l1.5 6H11l-1.3-5M19 9.5a3.5 3.5 0 0 1 0 5" />,
+  refresh: <path d="M20 12a8 8 0 1 1-2.5-5.8M20 3.5V8h-4.5" />,
   bell: <path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 8H4c0-1 2-2 2-8M10 20.5a2.2 2.2 0 0 0 4 0" />,
   heart: <path d="M12 20.5 4 12.6a5 5 0 0 1 8-6.1 5 5 0 0 1 8 6.1z" />,
   talk: <path d="M12 4c5 0 9 3.2 9 7.5S17 19 12 19c-.8 0-1.5-.1-2.2-.2L6 21v-3.6c-1.8-1.4-3-3.5-3-5.9C3 7.2 7 4 12 4z" />,
@@ -202,6 +203,7 @@ export const realFarms = (community) => community.farms.filter((f) => !f.is_past
 export const farmName = (f) => f.name + (f.leader ? ` (${f.leader})` : '');
 
 // 불러오기, 실패, 다시 시도를 한곳에서 다룬다
+// load는 새로 받았으면 true를 돌려준다
 export function useLoad(fetch, deps = []) {
   const [data, setData] = useState(undefined);
   const [failed, setFailed] = useState(false);
@@ -212,8 +214,10 @@ export function useLoad(fetch, deps = []) {
     try {
       const next = await fetch();
       if (turn === latest.current) setData(next);
+      return true;
     } catch {
       if (turn === latest.current) setFailed(true);
+      return false;
     }
   };
   useEffect(() => { load(); return () => { latest.current += 1; }; }, deps);

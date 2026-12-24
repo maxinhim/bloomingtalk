@@ -9,6 +9,7 @@ import { Empty, Failed, Icon, Photo, ShareBadge, useApp } from '../ui.jsx';
 import Chips from '../Chips.jsx';
 import WriteButton from '../WriteButton.jsx';
 import AppHeader from '../AppHeader.jsx';
+import Pull from '../Pull.jsx';
 import { Cards, isShiny } from '../Items.jsx';
 import { Heading, PostActions, PostAuthor, PostBody } from './PostParts.jsx';
 import { goRegister, latestBoard, SermonCard } from './SermonWeek.jsx';
@@ -33,8 +34,10 @@ export function useRemembered(key, filter, fetch) {
     try {
       const next = await fetch(memory[key].data);
       if (call === latest.current) setData(next);
+      return true;
     } catch {
       if (call === latest.current) setFailed(true);
+      return false;
     }
   }, [key, fetch]);
 
@@ -128,6 +131,7 @@ export default function Feed({ kind, boardId }) {
   return (
     <>
       <AppHeader tab={kind} title={KINDS[kind].name} />
+      <Pull onRefresh={load} />
       <main {...main} {...swipe}>
         <Chips options={KINDS[kind].filters} value={filter} onChoose={choose} />
         {failed && !data && <Failed onRetry={load} />}
