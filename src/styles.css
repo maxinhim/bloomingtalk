@@ -22,10 +22,9 @@ ul{list-style:none}
 }
 header{flex:none;display:flex;align-items:center;gap:2px;min-height:60px;padding:env(safe-area-inset-top) 12px 0 20px;background:var(--page)}
 header h1{flex:1;font-size:1.1875rem;font-weight:700;letter-spacing:-.025em;white-space:nowrap}
-header:has(.home){min-height:64px}
 .home button{display:flex;align-items:center;gap:9px;min-height:48px}
 .home img{display:block;width:34px;height:34px}
-.home .title{width:min(7.25rem,31vw);height:auto}
+.home .title{width:auto}
 main.glow,main.swipe,nav{touch-action:pan-y pinch-zoom}
 .back{margin-left:-12px}
 .ic{width:44px;height:44px;display:grid;place-items:center;position:relative;border-radius:50%}
@@ -481,7 +480,6 @@ main>.sect:first-child,main>section:first-child>.sect:first-child{padding-top:4p
 .member b{white-space:nowrap}
 /* 좁은 화면에서 글자를 크게 볼 때 */
 @media(max-width:359px){
-.home img:not(.title){display:none}
 .member{gap:9px}
 .member .btn{padding:0 11px}
 .tools>*{gap:4px}
