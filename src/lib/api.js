@@ -150,6 +150,17 @@ export const gift = (to, item, body) => call('gift', { to, item, body });
 export const getNotice = () => call('notice');
 export const saveNotice = (fields) => call('saveNotice', fields);
 
+// 차량 운행
+export const listRides = () => call('rides');
+export const getRide = (id) => call('ride', { id });
+export const askRide = (id, fields) => call('askRide', { id, ...fields });
+export const dropRideAsk = (id) => call('dropRideAsk', { id });
+export const saveRide = (fields) => call('saveRide', fields);
+export const setRideOpen = (id, on) => call('setRideOpen', { id, on });
+export const deleteRide = (id) => call('deleteRide', { id });
+export const savePlan = (fields) => call('savePlan', fields);
+export const oldPlans = (id) => call('oldPlans', { id });
+
 // 1:1 채팅과 휴대폰 알림
 export const getInbox = () => call('inbox');
 export const getPerson = (id) => call('person', { id });

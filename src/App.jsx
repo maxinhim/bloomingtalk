@@ -21,6 +21,8 @@ import { ClubForm, People, Room } from './screens/Groups.jsx';
 import Chat, { Direct } from './screens/Chat.jsx';
 import Shop, { Give, Talent } from './screens/Shop.jsx';
 import Org from './screens/Org.jsx';
+import { Ride, RideAsk, RideForm } from './screens/Rides.jsx';
+import RidePlan from './screens/RidePlan.jsx';
 
 const FONT_SIZES = { normal: '17px', large: '19px', huge: '21px' };
 const loadFont = () => {
@@ -142,6 +144,13 @@ function Main() {
     nav = false;
   } else if (page === 'notice') {
     screen = <NoticeForm />;
+    nav = false;
+  } else if (page === 'newride' || (page === 'editride' && arg)) {
+    screen = <RideForm key={route} id={arg && Number(arg)} />;
+    nav = false;
+  } else if (['ride', 'askride', 'planride'].includes(page) && arg) {
+    const Screen = { ride: Ride, askride: RideAsk, planride: RidePlan }[page];
+    screen = <Screen key={route} id={Number(arg)} />;
     nav = false;
   } else if (page === 'chat' && arg) {
     screen = <Chat key={route} id={Number(arg)} />;

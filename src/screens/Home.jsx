@@ -5,6 +5,7 @@ import { monthDay, sundayOf, today, weekday } from '../lib/dates.js';
 import { Empty, Failed, Icon, useApp } from '../ui.jsx';
 import AppHeader from '../AppHeader.jsx';
 import { remember, useRemembered } from './Feed.jsx';
+import { RideSection } from './Rides.jsx';
 
 // '12월 24일(목) 저녁 8시 본당. 많은 참여…'처럼 날짜로 시작하는 광고는 일정으로 보여준다
 function toEvent(item, week) {
@@ -46,7 +47,8 @@ export default function Home() {
   remember('home');
   const fetch = useCallback(async () => {
     refreshBadges();
-    return { notice: await api.getNotice() };
+    const [found, rides] = await Promise.all([api.getNotice(), api.listRides()]);
+    return { notice: found, rides };
   }, [refreshBadges]);
   const { data, failed, load, main } = useRemembered('home', 'all', fetch);
   const notice = data?.notice;
@@ -75,6 +77,7 @@ export default function Home() {
             <ul>{news.map((x, i) => <li key={i}><h3>{x.title}</h3><Body>{x.body}</Body></li>)}</ul>
           </section>
         )}
+        {data?.rides && <RideSection rides={data.rides} />}
       </main>
     </>
   );

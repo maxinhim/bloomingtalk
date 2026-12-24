@@ -1,0 +1,339 @@
+import { useEffect, useState } from 'react';
+import * as api from '../lib/api.js';
+import { addDays, monthDay, sundayOf, today, weekday } from '../lib/dates.js';
+import { errorText, when } from '../lib/format.js';
+import { clearNote, onPush } from '../lib/push.js';
+import { back, go } from '../lib/router.js';
+import { allStops, findStop, korTime, samePlace, seatText } from '../../shared/ride.js';
+import { Aff, Avatar, BackHeader, Empty, Failed, Icon, Sheet, SubmitBar, useApp, useLoad } from '../ui.jsx';
+import { PushCard } from './Alerts.jsx';
+
+const dayLine = (r) => `${monthDay(r.day)}(${'일월화수목금토'[weekday(r.day)]})${r.starts ? ` ${korTime(r.starts)}` : ''}`;
+const Call = ({ phone }) => (phone ? <a className="tel" href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a> : null);
+
+function RideState({ ride: r }) {
+  if (r.past) return <span className="st c">지난 운행</span>;
+  if (!r.is_open) return <span className="st c">신청 마감</span>;
+  return <span className="st">{r.version ? '시간표 확정' : '신청받는 중'}</span>;
+}
+
+// 메인 화면 맨 아래의 '운행요청' 칸
+export function RideSection({ rides }) {
+  const { me } = useApp();
+  return (
+    <section className="news rides">
+      <h2>운행요청</h2>
+      {rides.length === 0 && <p className="none">지금 신청받는 차량 운행이 없어요.</p>}
+      <ul>{rides.map((r) => (
+        <li key={r.id}>
+          <button className="ev" onClick={() => go(`ride-${r.id}`)}>
+            <span className="date"><small>{+r.day.slice(5, 7)}월</small><b>{+r.day.slice(8)}</b><small>{'일월화수목금토'[weekday(r.day)]}요일</small></span>
+            <span className="what">
+              <b>{r.title}</b>
+              {r.place
+                ? <span className="lead">{r.seat ? seatText(r.seat) : `${r.place} · 시간 정하는 중`}</span>
+                : <span>{r.starts ? `${korTime(r.starts)} 시작` : '차량 운행'}</span>}
+              {me.is_admin && <span>신청 {r.people}명{r.waiting > 0 && ` · 배정할 신청 ${r.waiting}건`}</span>}
+              <span className="states"><RideState ride={r} />{r.place && <span className="st b">내가 신청함</span>}</span>
+            </span>
+            <Icon name="next" size={18} />
+          </button>
+        </li>
+      ))}</ul>
+      {me.is_admin && <button className="btn soft" onClick={() => go('newride')}><Icon name="plus" size={20} />운행 신청받기</button>}
+    </section>
+  );
+}
+
+// 운행 하나: 내 신청, 관리자용 신청 현황, 시간표
+export function Ride({ id }) {
+  const { me, say, refreshBadges } = useApp();
+  const { data: r, failed, load } = useLoad(() => api.getRide(id));
+  const [sheet, setSheet] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  // 보고 있는 동안 시간표가 바뀌거나 신청이 들어오면 새로 받는다
+  useEffect(() => {
+    const tag = `ride-${id}`;
+    clearNote(tag);
+    const onShow = () => { if (document.visibilityState === 'visible') { load(); clearNote(tag); } };
+    document.addEventListener('visibilitychange', onShow);
+    const off = onPush((pushed) => pushed === tag && load());
+    return () => { document.removeEventListener('visibilitychange', onShow); off(); };
+  }, [id]);
+
+  async function run(work, done) {
+    setBusy(true);
+    try {
+      await work();
+      setSheet(null);
+      say(done);
+      return true;
+    } catch (e) {
+      say(errorText(e));
+      return false;
+    } finally {
+      setBusy(false);
+      refreshBadges();
+    }
+  }
+  const change = async (work, done) => { if (await run(work, done)) load(); };
+
+  const seat = r && findStop(r.cars, r.mine?.stop);
+  const canAsk = r?.is_open && !r.past;
+  return (
+    <>
+      <BackHeader title="차량 운행" fallback="home">
+        {me.is_admin && r && <button className="ic" aria-label="운행 메뉴" onClick={() => setSheet('menu')}><Icon name="more" /></button>}
+      </BackHeader>
+      <main>
+        {failed && <Failed onRetry={load} />}
+        {r && (
+          <>
+            <div className="ridetop">
+              <RideState ride={r} />
+              <h2>{r.title}</h2>
+              <p>{dayLine(r)}</p>
+              {r.note && <p className="txt">{r.note}</p>}
+            </div>
+            {r.mine && (
+              <section className="mine">
+                <h2>내 신청</h2>
+                {seat ? (
+                  <>
+                    <strong>{korTime(seat.stop.time)}</strong>
+                    <p className="at">{seat.stop.place}</p>
+                    <p>{[seat.car.name, seat.car.driver].filter(Boolean).join(' · ')} <Call phone={seat.car.phone} /></p>
+                  </>
+                ) : (
+                  <>
+                    <p className="at">{r.mine.place}</p>
+                    <p>{r.past ? '배정된 차량이 없어요.' : '탑승 시간을 정하고 있어요. 정해지면 알림으로 알려드려요.'}</p>
+                  </>
+                )}
+                <p>{r.mine.people}명{r.mine.goes_home && ' · 집에 갈 때도 타요'}{r.mine.note && ` · ${r.mine.note}`}</p>
+                {!r.past && (
+                  <div className="pair">
+                    {canAsk && <button className="btn g" onClick={() => go(`askride-${id}`)}>신청 바꾸기</button>}
+                    <button className="btn g" onClick={() => setSheet('drop')}>신청 취소</button>
+                  </div>
+                )}
+              </section>
+            )}
+            {(r.mine || me.is_admin) && !r.past && <PushCard>{me.is_admin ? '운행 신청 알림 켜기' : '운행 시간 알림 켜기'}</PushCard>}
+            {me.is_admin && <Asks ride={r} />}
+            {r.version > 0 ? <Timetable ride={r} mine={r.mine?.stop} /> : !me.is_admin && <p className="note">신청을 모아 시간표를 만들고 있어요.<br />확정되면 여기에서 볼 수 있어요.</p>}
+          </>
+        )}
+      </main>
+      {canAsk && !r.mine && <div className="bar"><button className={me.is_admin ? 'btn g' : 'btn done'} onClick={() => go(`askride-${id}`)}>{me.is_admin ? '나도 탑승 신청하기' : '운행 신청하기'}</button></div>}
+      {sheet === 'drop' && (
+        <Sheet label="신청 취소" onClose={() => setSheet(null)}>
+          <p>이 운행 신청을 취소할까요?</p>
+          <button className="btn" disabled={busy} onClick={() => change(() => api.dropRideAsk(id), '신청을 취소했어요')}>신청 취소하기</button>
+          <button className="btn g" onClick={() => setSheet(null)}>닫기</button>
+        </Sheet>
+      )}
+      {sheet === 'menu' && (
+        <Sheet label="운행 메뉴" onClose={() => setSheet(null)}>
+          {!r.past && <button className="btn g" onClick={() => go(`editride-${id}`)}>날짜와 안내 고치기</button>}
+          {!r.past && <button className="btn g" disabled={busy} onClick={() => change(() => api.setRideOpen(id, !r.is_open), r.is_open ? '신청을 마감했어요' : '신청을 다시 받아요')}>{r.is_open ? '신청 마감하기' : '신청 다시 받기'}</button>}
+          <button className="btn g on" onClick={() => setSheet('delete')}>운행 삭제하기</button>
+          <button className="btn g" onClick={() => setSheet(null)}>닫기</button>
+        </Sheet>
+      )}
+      {sheet === 'delete' && (
+        <Sheet label="운행 삭제" onClose={() => setSheet(null)}>
+          <p>이 운행을 삭제할까요?<span className="t">신청과 시간표도 함께 지워지고 되돌릴 수 없어요.{!r.past && r.asks.length > 0 && ' 신청한 사람에게는 운행이 취소되었다고 알려요.'}</span></p>
+          <button className="btn" disabled={busy} onClick={async () => { if (await run(() => api.deleteRide(id), '운행을 삭제했어요')) back('home'); }}>삭제하기</button>
+          <button className="btn g" onClick={() => setSheet(null)}>닫기</button>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+// 기사님께 보낼 차량별 탑승 명단
+function riderList(r) {
+  const cars = r.cars.map((car) => {
+    const lines = car.stops.map((s) => {
+      const asks = r.asks.filter((a) => a.stop === s.id).map((a) => `${a.name} ${a.people}명${a.goes_home ? '(귀가도)' : ''}${a.note ? ` [${a.note}]` : ''}`);
+      return `${korTime(s.time)} ${s.place}${asks.length ? `: ${asks.join(', ')}` : ''}`;
+    });
+    return [`■ ${[car.name, car.area, car.driver].filter(Boolean).join(' · ')}`, ...lines].join('\n');
+  });
+  return [`${r.title} 차량 운행 (${dayLine(r)})`, ...cars, ...(r.back ? [`귀가: ${r.back}`] : [])].join('\n\n');
+}
+
+function Asks({ ride: r }) {
+  const { me, say } = useApp();
+  const people = r.asks.reduce((n, a) => n + a.people, 0);
+  const home = r.asks.reduce((n, a) => n + (a.goes_home ? a.people : 0), 0);
+  // 아직 배정하지 않은 신청을 먼저 보여준다
+  const rows = r.asks.map((a) => ({ ...a, seat: findStop(r.cars, a.stop) })).sort((a, b) => !!a.seat - !!b.seat || a.id - b.id);
+  const copy = () => navigator.clipboard.writeText(riderList(r)).then(() => say('명단을 복사했어요'), () => say('복사하지 못했어요'));
+  return (
+    <section className="news asks">
+      <h2>신청 현황 <small>{people}명{home > 0 && ` · 귀가 ${home}명`}</small></h2>
+      {rows.length === 0 && <p className="none">아직 신청한 사람이 없어요.</p>}
+      <ul>{rows.map((a) => (
+        <li key={a.id}>
+          <Avatar name={a.name} photo={a.avatar} />
+          <div>
+            <h3>{a.name}<Aff>{a.aff}</Aff></h3>
+            <p>{a.place} · {a.people}명{a.goes_home && ' · 귀가도'}</p>
+            {a.note && <p>{a.note}</p>}
+            {a.seat ? <p className="lead">{seatText(a.seat)}</p> : <span className="st b">배정 전</span>}
+          </div>
+          {a.user_id !== me.id && <button className="ic" aria-label={`${a.name}님과 채팅하기`} onClick={() => go(`dm-${a.user_id}`)}><Icon name="talk" size={22} /></button>}
+        </li>
+      ))}</ul>
+      <div className="pair">
+        {!r.past && <button className="btn" onClick={() => go(`planride-${r.id}`)}>{r.version ? '시간표 고치기' : '시간표 만들기'}</button>}
+        {r.version > 0 && <button className="btn g" onClick={copy}>탑승 명단 복사</button>}
+      </div>
+    </section>
+  );
+}
+
+function Timetable({ ride: r, mine }) {
+  return (
+    <>
+      <div className="tthead"><h2>운행 시간표</h2><span className="t">{when(r.planned_at)} 바뀜</span></div>
+      {r.cars.map((c) => (
+        <section className="vehicle" key={c.id}>
+          <div className="top">
+            <span className="gi"><Icon name="car" /></span>
+            <div><h3>{[c.name, c.area].filter(Boolean).join(' · ')}</h3><p>{c.driver} <Call phone={c.phone} /></p></div>
+          </div>
+          <ul>{c.stops.map((s) => (
+            <li key={s.id} className={s.id === mine ? 'here' : ''}><time>{korTime(s.time)}</time><span>{s.place}</span>{s.id === mine && <b>내 자리</b>}</li>
+          ))}</ul>
+        </section>
+      ))}
+      {r.back && <section className="vehicle"><h3>귀가 차량</h3><p className="txt">{r.back}</p></section>}
+    </>
+  );
+}
+
+// 교인용. 탈 곳을 직접 적거나 시간표에서 고른다
+export function RideAsk({ id }) {
+  const { me, say } = useApp();
+  const { data: r, failed, load } = useLoad(() => api.getRide(id));
+  const [d, setD] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (r && !d) setD(r.mine ? { ...r.mine } : { place: '', people: 1, goes_home: false, note: '', stop: null });
+  }, [r]);
+
+  async function submit(e) {
+    e.preventDefault();
+    if (!d.place.trim()) return say('탈 곳을 적어주세요');
+    setBusy(true);
+    try {
+      await api.askRide(id, { place: d.place, people: d.people, goes_home: d.goes_home, note: d.note, stop: d.stop });
+      say(r.mine ? '신청을 바꿨어요' : '운행을 신청했어요');
+      back(`ride-${id}`);
+    } catch (err) {
+      say(errorText(err));
+      setBusy(false);
+    }
+  }
+
+  const stops = r ? allStops(r.cars) : [];
+  const typed = d?.place.trim() ?? '';
+  // 적는 대로 보기를 좁혀 준다. 이미 고른 곳이면 모두 보여준다
+  const near = (place) => !typed || d.stop || place.replace(/\s/g, '').includes(typed.replace(/\s/g, ''));
+  const title = r?.mine ? '운행 신청 바꾸기' : '운행 신청하기';
+  const closed = r && (r.past || !r.is_open);
+  return (
+    <>
+      <BackHeader title={title} fallback={`ride-${id}`} />
+      <main>
+        {failed && <Failed onRetry={load} />}
+        {closed && <Empty>신청이 마감되었어요.</Empty>}
+        {d && !closed && (
+          <form id="ask" onSubmit={submit}>
+            <p className="ridefor"><b>{r.title}</b>{dayLine(r)}</p>
+            <label htmlFor="place">어디에서 타시나요?</label>
+            <input className="f" id="place" maxLength={40} placeholder="예: 하양역 앞, ○○아파트 정문" value={d.place} onChange={(e) => setD({ ...d, place: e.target.value, stop: null })} />
+            {stops.some((x) => near(x.stop.place)) && <p className="hint t">시간표에서 고르면 탑승 시간이 바로 정해져요.</p>}
+            <div className="places">
+              {stops.filter((x) => near(x.stop.place)).map(({ car, stop }) => (
+                <button type="button" className="chip" key={stop.id} aria-pressed={d.stop === stop.id} onClick={() => setD({ ...d, place: stop.place, stop: stop.id })}>
+                  {stop.place}<small>{korTime(stop.time)} · {car.name}</small>
+                </button>
+              ))}
+              {r.places.filter(near).map((place) => (
+                <button type="button" className="chip" key={place} aria-pressed={samePlace(place, d.place)} onClick={() => setD({ ...d, place, stop: null })}>{place}</button>
+              ))}
+            </div>
+            <p className="lab">몇 명이 타시나요?</p>
+            <div className="count">
+              <button type="button" aria-label="한 명 빼기" disabled={d.people <= 1} onClick={() => setD({ ...d, people: d.people - 1 })}>−</button>
+              <b aria-live="polite">{d.people}명</b>
+              <button type="button" aria-label="한 명 더하기" disabled={d.people >= 20} onClick={() => setD({ ...d, people: d.people + 1 })}>+</button>
+            </div>
+            <div className="rows">
+              <button type="button" role="switch" aria-checked={d.goes_home} onClick={() => setD({ ...d, goes_home: !d.goes_home })}><span>집에 갈 때도 탈게요</span><i className="sw" /></button>
+            </div>
+            <label htmlFor="asknote">남길 말 (선택)</label>
+            <input className="f" id="asknote" maxLength={100} placeholder="예: 연락처, 휠체어, 아이 카시트" value={d.note} onChange={(e) => setD({ ...d, note: e.target.value })} />
+            <p className="note">신청 내용은 {me.is_admin ? '관리자들만' : '관리자만'} 볼 수 있어요.</p>
+          </form>
+        )}
+      </main>
+      {d && !closed && <SubmitBar form="ask" disabled={busy}>{busy ? '보내는 중' : r.mine ? '바꾸기' : '신청하기'}</SubmitBar>}
+    </>
+  );
+}
+
+// 관리자용. 어떤 예배나 행사의 운행 신청을 받을지 정한다
+export function RideForm({ id }) {
+  const { me, say } = useApp();
+  const { data: old, failed, load } = useLoad(async () => (id ? api.getRide(id) : null), [id]);
+  const [d, setD] = useState(id ? null : { title: '', day: weekday(today()) ? addDays(sundayOf(today()), 7) : today(), starts: '', note: '' });
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (old) setD({ title: old.title, day: old.day, starts: old.starts, note: old.note }); }, [old]);
+
+  async function submit(e) {
+    e.preventDefault();
+    if (!d.title.trim()) return say('예배나 행사 이름을 적어주세요');
+    setBusy(true);
+    try {
+      const saved = await api.saveRide({ ...d, id });
+      say(id ? '운행 안내를 고쳤어요' : '운행 신청을 받기 시작했어요');
+      if (id) back(`ride-${id}`);
+      else go(`ride-${saved.id}`, { replace: true });
+    } catch (err) {
+      say(errorText(err));
+      setBusy(false);
+    }
+  }
+
+  const set = (key) => (e) => setD({ ...d, [key]: e.target.value });
+  const title = id ? '운행 안내 고치기' : '운행 신청받기';
+  if (!me.is_admin) return <><BackHeader title={title} fallback="home" /><main><Empty>관리자만 쓸 수 있어요.</Empty></main></>;
+  return (
+    <>
+      <BackHeader title={title} fallback="home" />
+      <main>
+        {failed && <Failed onRetry={load} />}
+        {d && (
+          <form id="ride" onSubmit={submit}>
+            <label htmlFor="title">예배나 행사 이름</label>
+            <input className="f" id="title" maxLength={40} placeholder="예: 주일 2부 예배, 성탄감사예배" value={d.title} onChange={set('title')} />
+            <div className="pair">
+              <div><label htmlFor="day">날짜</label><input className="f" id="day" type="date" required min={today()} value={d.day} onChange={set('day')} /></div>
+              <div><label htmlFor="starts">시작 시각 (선택)</label><input className="f" id="starts" type="time" value={d.starts} onChange={set('starts')} /></div>
+            </div>
+            <label htmlFor="ridenote">안내 (선택)</label>
+            <textarea className="f" id="ridenote" rows={3} maxLength={500} placeholder="예: 토요일 저녁까지 신청해주세요" value={d.note} onChange={set('note')} />
+            <p className="note">{id ? '고치면 신청한 사람에게 알림이 가요.' : '올리면 메인 화면 맨 아래 운행요청에 나와요. 시간표는 신청을 보고 나서 만들 수 있어요.'}</p>
+          </form>
+        )}
+      </main>
+      {d && <SubmitBar form="ride" disabled={busy}>{busy ? '올리는 중' : id ? '저장하기' : '신청받기 시작'}</SubmitBar>}
+    </>
+  );
+}
