@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { errorText } from '../lib/format.js';
-import appLogo from '../assets/app-logo.webp';
+import mark from '../assets/mark.webp';
 import { AvatarPicker, ChurchLogo, FarmPicker, useApp, useLoad } from '../ui.jsx';
 
-const Brand = () => <img className="name" src={appLogo} alt="사톡" />;
+const Brand = () => <img className="mark" src={mark} alt="사톡" />;
 
 // 안내 풍선. 꼬리가 바로 아래 칸을 가리킨다
 const Tip = ({ id, className = '', children }) => <p id={id} className={`tip ${className}`}>{children}</p>;

@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { device, getOffer, install, isInstalled, subscribe } from '../lib/install.js';
-import appLogo from '../assets/app-logo.webp';
+import mark from '../assets/mark.webp';
 
 const ShareIcon = () => (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-label="공유">
@@ -75,7 +75,7 @@ export default function Install() {
   return (
     <main className="login">
       <div className="auth install">
-        <img className="name" src={appLogo} alt="사톡" />
+        <img className="mark" src={mark} alt="사톡" />
         <h1>{title}</h1>
         {body}
         {!isInstalled() && offer !== 'done' && <a className="link go" href="/">설치하지 않고 열기</a>}

@@ -25,6 +25,7 @@ header h1{flex:1;font-size:1.1875rem;font-weight:700;letter-spacing:-.025em;whit
 .home button{display:flex;align-items:center;gap:9px;min-height:48px}
 .home img{display:block;width:34px;height:34px}
 .home .title{width:auto}
+.home .mark{width:auto;height:46px}
 main.glow,main.swipe,nav{touch-action:pan-y pinch-zoom}
 .back{margin-left:-12px}
 .ic{width:44px;height:44px;display:grid;place-items:center;position:relative;border-radius:50%}
@@ -205,7 +206,7 @@ form>.f+.f,.trow+.f{margin-top:10px}
 main.login{background:url(./assets/login-bg.webp) 50% 100%/cover no-repeat}
 .auth{padding:44px 6px 24px}
 .login>*{animation:none}
-.auth .name{display:block;width:200px;margin:0 auto}
+.auth .mark{display:block;height:136px;margin:0 auto}
 .auth h1{font-size:1.1875rem;font-weight:400;letter-spacing:-.03em;text-align:center;margin-top:18px}
 .auth .lead{color:var(--sub);text-align:center;font-size:.9375rem;margin-top:4px}
 .auth .btn{margin-top:26px}
