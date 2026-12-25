@@ -1,6 +1,6 @@
 import { db } from './db.js';
 import { need } from './fail.js';
-import { AFF } from './posts.js';
+import { AFF, AFF_NAME } from './posts.js';
 import { notify } from './push.js';
 
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -12,7 +12,7 @@ export const UNREAD = `(select count(*) from messages m left join reads r on r.g
   + (select count(*) from directs d left join direct_reads r on r.user_id = $1 and r.other_id = d.from_id
     where d.to_id = $1 and d.id > coalesce(r.last_id, 0))`;
 
-const NAME = "case when g.type = 'farm' then pc.name || ' ' || g.name when g.type = 'community' then g.name || ' 공동체' else g.name end";
+const NAME = "case when g.type = 'farm' then pc.name || ' ' || g.name when g.type = 'community' and not g.is_dept then g.name || ' 공동체' else g.name end";
 
 // 아직 읽지 않은 대화 가운데 가장 나중 것. 종 아래에 미리 보여준다
 export const NEWEST = `(select row_to_json(x) from (select m.id, m.group_id, ${NAME} as name, u.name as author, left(m.body, 80) as body, m.created_at
@@ -46,7 +46,7 @@ export async function inbox(_a, me) {
 }
 
 export async function person(a) {
-  return db.one(`select u.id, u.name, u.avatar, u.status = 'approved' as active, c.name || '-' || f.name as aff from users u ${AFF} where u.id = $1`, [a.id]);
+  return db.one(`select u.id, u.name, u.avatar, u.status = 'approved' as active, ${AFF_NAME} from users u ${AFF} where u.id = $1`, [a.id]);
 }
 
 // 두 사람만 볼 수 있다. after 뒤에 온 대화, 없으면 최근 100개, before가 있으면 그 앞의 100개

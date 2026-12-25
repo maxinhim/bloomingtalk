@@ -136,7 +136,7 @@ export function MeEdit() {
   async function save(e) {
     e.preventDefault();
     if (!name.trim()) return say('이름을 입력해주세요');
-    if (org?.length > 0 && !place.farm) return say('공동체와 목장을 골라주세요');
+    if (org?.length > 0 && !place.farm && (place.community || !me.pastor_title)) return say('공동체와 목장을 골라주세요');
     try {
       await api.saveMe(name.trim(), place.farm);
       clearFeeds();

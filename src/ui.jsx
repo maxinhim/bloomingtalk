@@ -179,23 +179,35 @@ export function Sheet({ label, onClose, children }) {
   ), document.getElementById('app'));
 }
 
-// 공동체를 고르면 그 공동체의 목장만 나온다
+export const communityName = (c) => (c.is_dept ? c.name : `${c.name} 공동체`);
+
+// 공동체를 고르면 그 공동체의 목장만 나온다. 교육부서는 목장 없이 부서만 고른다
 export function FarmPicker({ org, value, onChange }) {
   const { community, farm } = value;
-  const farms = org.find((c) => c.id === community)?.farms ?? [];
+  const first = useRef(value).current;
+  const chosen = org.find((c) => c.id === community);
+  const farms = chosen?.farms ?? [];
+  const depts = org.filter((c) => c.is_dept);
+  const choose = (cid) => {
+    const c = org.find((x) => x.id === cid);
+    // 부서를 맡은 교역자가 다른 곳을 골랐다가 돌아오면 원래 자리를 지킨다
+    const seat = c?.is_dept && (cid === first.community ? first.farm : realFarms(c)[0].id);
+    onChange({ community: cid, farm: seat || null });
+  };
+  const options = (list) => list.map((c) => <option key={c.id} value={c.id}>{communityName(c)}</option>);
   const number = (e) => (e.target.value ? Number(e.target.value) : null);
   return (
     <>
       <label htmlFor="community">공동체</label>
-      <select className="f" id="community" value={community ?? ''} onChange={(e) => onChange({ community: number(e), farm: null })}>
+      <select className="f" id="community" value={community ?? ''} onChange={(e) => choose(number(e))}>
         <option value="">공동체를 골라주세요</option>
-        {org.map((c) => <option key={c.id} value={c.id}>{c.name} 공동체</option>)}
+        {depts.length ? <><optgroup label="공동체">{options(org.filter((c) => !c.is_dept))}</optgroup><optgroup label="교육부서">{options(depts)}</optgroup></> : options(org)}
       </select>
-      <label htmlFor="farm">목장</label>
+      {!chosen?.is_dept && <><label htmlFor="farm">목장</label>
       <select className="f" id="farm" value={farm ?? ''} disabled={!community} onChange={(e) => onChange({ community, farm: number(e) })}>
         <option value="">{community ? '목장을 골라주세요' : '공동체를 먼저 골라주세요'}</option>
         {farms.map((f) => <option key={f.id} value={f.id}>{farmName(f)}</option>)}
-      </select>
+      </select></>}
     </>
   );
 }

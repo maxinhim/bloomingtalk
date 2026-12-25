@@ -11,7 +11,7 @@ import * as rides from './rides.js';
 import { RULES } from '../shared/shop.js';
 import { buy, lock, take, store } from './wallet.js';
 
-const me = (_a, user) => user && { id: user.id, name: user.name, avatar: user.avatar, status: user.status, is_admin: user.is_admin, is_owner: user.is_owner, farm_id: user.farm_id, is_pastor: !!user.is_pastor, community_id: user.community_id, aff: user.aff, groups: user.groups };
+const me = (_a, user) => user && { id: user.id, name: user.name, avatar: user.avatar, status: user.status, is_admin: user.is_admin, is_owner: user.is_owner, farm_id: user.farm_id, is_pastor: !!user.is_pastor, is_dept: !!user.is_dept, pastor_title: user.pastor_title, community_id: user.community_id, aff: user.aff, groups: user.groups };
 
 const ALERT = `select n.id, n.kind, n.item, n.is_read, n.created_at, n.post_id, n.group_id, n.ride_id, r.title as ride, a.name as actor, a.avatar, p.kind as post_kind, g.name as group_name
     from notifications n join users a on a.id = n.actor_id left join posts p on p.id = n.post_id left join groups g on g.id = n.group_id left join rides r on r.id = n.ride_id
@@ -89,7 +89,7 @@ const ADMIN = {
   members: groups.members, moveMember: groups.moveMember,
 };
 
-const OWNER = { setAdmin: groups.setAdmin, setMemberStatus: groups.setMemberStatus, deleteMember: groups.deleteMember, resetPassword: auth.resetPassword };
+const OWNER = { setAdmin: groups.setAdmin, setPastor: groups.setPastor, setMemberStatus: groups.setMemberStatus, deleteMember: groups.deleteMember, resetPassword: auth.resetPassword };
 
 async function call(name, args, ctx) {
   if (Object.hasOwn(OPEN, name)) return OPEN[name](args, ctx.user, ctx);
