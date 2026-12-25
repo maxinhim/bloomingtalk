@@ -17,6 +17,7 @@ export default function Auth() {
   const [avatar, setAvatar] = useState(null);
   const [place, setPlace] = useState({ community: null, farm: null });
   const { data: org, load: loadOrg } = useLoad(api.listOrg);
+  const { data: info, load: loadInfo } = useLoad(api.joinInfo);
 
   async function submit(e) {
     e.preventDefault();
@@ -24,16 +25,20 @@ export default function Auth() {
     const email = form.get('email').trim();
     const password = form.get('password');
     const name = form.get('name')?.trim();
+    const code = form.get('code')?.trim();
     if (joining && !name) return setError('이름을 입력해주세요.');
-    if (joining && !org) { loadOrg(); return setError('잠시 후 다시 눌러주세요.'); }
+    if (joining && !(org && info)) { loadOrg(); loadInfo(); return setError('잠시 후 다시 눌러주세요.'); }
     if (joining && org.length > 0 && !place.farm) return setError(org.some((c) => c.id === place.community) ? '목장을 골라주세요.' : '공동체를 골라주세요.');
+    if (joining && info.code && !code) return setError('가입 코드를 입력해주세요.');
     setBusy(true);
     setError('');
     try {
-      await (joining ? api.signup({ email, password, name, farm: place.farm, avatar }) : api.login({ email, password }));
+      await (joining ? api.signup({ email, password, name, farm: place.farm, avatar, code }) : api.login({ email, password }));
       if (await loadMe() === undefined) setError('연결이 원활하지 않아요. 다시 눌러주세요.');
     } catch (failed) {
       setError(errorText(failed));
+      // 화면을 열어 둔 사이 코드를 켰으면 입력 칸이 나오게 한다
+      if (failed.code === 'bad_code') loadInfo();
     }
     setBusy(false);
   }
@@ -43,7 +48,6 @@ export default function Auth() {
       <form className="auth" noValidate onSubmit={submit}>
         <Brand />
         <h1>묵상과 감사, 나눔을 함께해요</h1>
-        {joining && <p className="lead">가입하면 관리자가 확인한 뒤 승인해요.</p>}
         {joining && (
           <>
             <Tip className="up">프로필 사진을 설정할 수 있어요</Tip>
@@ -58,6 +62,12 @@ export default function Auth() {
               </>
             )}
             <p className="warn">실명과 실제 소속대로 설정하지 않으면 아이디가 임의로 삭제될 수 있어요.</p>
+          </>
+        )}
+        {joining && info?.code && (
+          <>
+            <label htmlFor="code">가입 코드</label>
+            <input className="f" id="code" name="code" autoComplete="off" autoCapitalize="none" maxLength={20} required placeholder="교회에서 알려준 코드" />
           </>
         )}
         <label htmlFor="email">이메일</label>

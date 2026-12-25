@@ -15,6 +15,8 @@ export const dayName = (iso) => new Date(iso).toLocaleDateString('ko-KR', { mont
 const MESSAGES = {
   bad_login: '이메일 또는 비밀번호가 맞지 않아요.',
   bad_password: '지금 비밀번호가 맞지 않아요.',
+  bad_code: '가입 코드가 맞지 않아요. 교회 관리자에게 확인해주세요.',
+  bad_code_form: '가입 코드는 4~20자로 정해주세요.',
   bad_email: '이메일 주소를 확인해주세요.',
   email_exists: '이미 가입한 이메일이에요. 로그인해주세요.',
   weak_password: '비밀번호를 8자 이상으로 만들어주세요.',

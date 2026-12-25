@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
 import { errorText, when } from '../lib/format.js';
-import { Avatar, BackHeader, Empty, Failed, Sheet, useApp } from '../ui.jsx';
+import { Avatar, BackHeader, Empty, Failed, Icon, Sheet, useApp, useLoad } from '../ui.jsx';
 
 // 대표 관리자만 쓴다
 export default function Members() {
@@ -105,6 +105,7 @@ export default function Members() {
         {failed && !members && <Failed onRetry={load} />}
         {members && (
           <>
+            <JoinCode />
             {group('승인 대기', 'pending', (m) => <>{block(m)}{approve(m)}</>)}
             {group('교인', 'approved', manage)}
             {group('차단됨', 'blocked', (m) => <>{drop(m)}{approve(m)}</>)}
@@ -160,6 +161,47 @@ export default function Members() {
           <p>{asking.member.name}님이 앱을 쓰지 못하게 할까요?</p>
           <button className="btn g" onClick={() => setAsking(null)}>취소</button>
           <button className="btn" onClick={() => change(asking.member, 'blocked')}>차단</button>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+// 가입할 때 코드를 받을지와 그 코드를 정한다
+function JoinCode() {
+  const { say } = useApp();
+  const { data, load } = useLoad(api.getJoinCode);
+  // 코드를 적는 창. 저장하면서 켤지를 담는다
+  const [editing, setEditing] = useState(null);
+  if (!data) return null;
+
+  async function save(code, on) {
+    try {
+      await api.saveJoinCode(code, on);
+      await load();
+      setEditing(null);
+      say(on ? '이제 코드를 아는 사람만 가입해요' : data.is_on ? '이제 코드 없이 가입해요' : '가입 코드를 저장했어요');
+    } catch (e) {
+      say(errorText(e));
+    }
+  }
+
+  return (
+    <>
+      <div className="rows">
+        <button role="switch" aria-checked={data.is_on} onClick={() => (data.is_on || data.code ? save(data.code, !data.is_on) : setEditing({ on: true }))}>
+          <span>가입할 때 코드 받기<small>{data.is_on ? '코드를 아는 사람만 가입할 수 있어요' : '지금은 누구나 코드 없이 바로 가입해요'}</small></span><i className="sw" />
+        </button>
+        <button onClick={() => setEditing({ on: data.is_on })}><span>가입 코드</span><b>{data.code || '정하기'}</b><Icon name="next" size={18} /></button>
+      </div>
+      {editing && (
+        <Sheet label="가입 코드" onClose={() => setEditing(null)}>
+          <form onSubmit={(e) => { e.preventDefault(); save(new FormData(e.currentTarget).get('code').trim(), editing.on); }}>
+            <label htmlFor="join-code" style={{ marginTop: 0 }}>가입 코드</label>
+            <input className="f" id="join-code" name="code" autoComplete="off" autoCapitalize="none" minLength={4} maxLength={20} required placeholder="4~20자" defaultValue={data.code} />
+            <button className="btn" style={{ marginTop: 20 }}>저장</button>
+          </form>
+          <button className="btn g" onClick={() => setEditing(null)}>닫기</button>
         </Sheet>
       )}
     </>
