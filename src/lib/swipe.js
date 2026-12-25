@@ -13,7 +13,7 @@ const scrollsSideways = (el, end) => {
 // 바뀐 화면이 민 방향을 따라 들어오고, 고른 분류가 화면 밖에 있으면 보이게 한다
 export function slideIn(step) {
   requestAnimationFrame(() => {
-    document.querySelector('.chip[aria-pressed=true]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    document.querySelector('.tab[aria-pressed=true]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     document.querySelector('main')?.animate(
       [{ transform: `translateX(${step * 36}px)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.22,.8,.3,1)' },

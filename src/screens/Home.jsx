@@ -1,8 +1,8 @@
-import { useCallback } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { monthDay, sundayOf, today, weekday } from '../lib/dates.js';
-import { Empty, Failed, Icon, useApp } from '../ui.jsx';
+import { Empty, Fab, Failed, Icon, useApp } from '../ui.jsx';
 import AppHeader from '../AppHeader.jsx';
 import Pull from '../Pull.jsx';
 import { remember, useRemembered } from './Feed.jsx';
@@ -12,33 +12,78 @@ function toEvent(item, week) {
   const m = item.body.match(/^(\d{1,2})월\s*(\d{1,2})일\s*(?:\([월화수목금토일]\))?\s*/);
   if (!m) return null;
   const [year, month] = week.split('-').map(Number);
-  const date = `${+m[1] < month - 6 ? year + 1 : year}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+  const dateOf = (mm, dd) => `${+mm < month - 6 ? year + 1 : year}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
+  const date = dateOf(m[1], m[2]);
   if (Number.isNaN(Date.parse(date))) return null;
   const rest = item.body.slice(m[0].length);
-  if (/^[~\-–]|^(까지|부터)/.test(rest)) return { ...item, date, lead: '', body: item.body };
+  // 여러 날 이어지는 일정은 끝나는 날(until)까지 지난 일정으로 치지 않는다. 끝을 알 수 없으면 비워 둔다
+  if (/^[~\-–]|^(까지|부터)/.test(rest)) {
+    const end = rest.match(/^[~\-–]\s*(?:(\d{1,2})월\s*)?(\d{1,2})일/);
+    const until = end ? dateOf(end[1] ?? m[1], end[2]) : rest.startsWith('까지') ? date : null;
+    return { ...item, date, until, lead: '', body: item.body };
+  }
   // 때와 곳만 앞줄로 뺀다: '오전 11시. 본당. …' -> '오전 11시 · 본당'
   const parts = rest.split(/\.\s+/);
   const lead = [parts.shift()];
   while (parts.length > 1 && parts[0].length <= 8) lead.push(parts.shift());
-  return { ...item, date, lead: lead.join(' · ').replace(/\.$/, ''), body: parts.join('. ') };
+  return { ...item, date, until: date, lead: lead.join(' · ').replace(/\.$/, ''), body: parts.join('. ') };
 }
 
 const PHONE = /(0\d{1,2}-\d{3,4}-\d{4})/;
-const Body = ({ children }) => (children
-  ? <p>{children.split(PHONE).map((x, i) => (i % 2 ? <a key={i} href={`tel:${x}`}>{x}</a> : x))}</p> : null);
+const withCalls = (text) => text.split(PHONE).map((x, i) => (i % 2 ? <a key={i} href={`tel:${x}`}>{x}</a> : x));
+const Body = ({ children }) => (children ? <p>{withCalls(children)}</p> : null);
+
+// 두 줄까지만 보여주고, 넘치면 '더 보기'로 펼친다
+function Brief({ children }) {
+  const box = useRef(null);
+  const [long, setLong] = useState(false);
+  const [open, setOpen] = useState(false);
+  useLayoutEffect(() => {
+    const p = box.current;
+    if (!p || open) return undefined;
+    const measure = () => box.current && setLong(p.scrollHeight > p.clientHeight + 1);
+    measure();
+    document.fonts?.ready.then(measure);
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [children, open]);
+  if (!children) return null;
+  return (
+    <>
+      <p ref={box} className={open ? '' : 'brief'}>{withCalls(children)}</p>
+      {long && <button className="unfold" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '접기' : '더 보기'}</button>}
+    </>
+  );
+}
 
 function Event({ event: e }) {
-  const now = today();
-  const state = e.date === now ? 'today' : e.date < now ? 'past' : '';
+  const isToday = e.date === today();
   return (
-    <li className={`ev ${state}`}>
+    <li className={`ev ${isToday ? 'today' : ''}`}>
       <div className="date"><small>{+e.date.slice(5, 7)}월</small><b>{+e.date.slice(8)}</b><small>{'일월화수목금토'[weekday(e.date)]}요일</small></div>
       <div>
-        <h3>{e.title}{state && <span className="st">{state === 'today' ? '오늘' : '지난 일정'}</span>}</h3>
+        <h3>{e.title}{isToday && <span className="st">오늘</span>}</h3>
         {e.lead && <p className="lead">{e.lead}</p>}
-        <Body>{e.body}</Body>
+        <Brief>{e.body}</Brief>
       </div>
     </li>
+  );
+}
+
+// 오늘 일정, 이어지고 있는 일정, 다가올 일정 순서로 보여주고 지난 일정은 아래에 접어 둔다
+function Events({ events }) {
+  const [open, setOpen] = useState(false);
+  const now = today();
+  const isPast = (e) => !!e.until && e.until < now;
+  const rank = (e) => (e.date === now ? 0 : e.date < now ? 1 : 2);
+  const coming = events.filter((e) => !isPast(e)).sort((a, b) => rank(a) - rank(b));
+  const past = events.filter(isPast);
+  return (
+    <section className="news"><h2>일정</h2>
+      {coming.length > 0 ? <ul>{coming.map((e, i) => <Event key={i} event={e} />)}</ul> : <p className="none">다가오는 일정이 없어요.</p>}
+      {past.length > 0 && <button className="pasts" aria-expanded={open} onClick={() => setOpen(!open)}>지난 일정 {open ? '접기' : `보기 (${past.length})`}<Icon name="down" size={18} /></button>}
+      {open && <ul className="past">{past.map((e, i) => <Event key={i} event={e} />)}</ul>}
+    </section>
   );
 }
 
@@ -63,21 +108,19 @@ export default function Home() {
         {failed && !data && <Failed onRetry={load} />}
         {data && (
           <div className="hometop">
-            <div>
-              <h2>{!notice || notice.week >= sundayOf(today()) ? '이번 주 교회 광고' : '교회 광고'}</h2>
-              {notice && <span className="t">{monthDay(notice.week)} 주보</span>}
-            </div>
-            {me.is_admin && <button className="edit" onClick={() => go('notice')}><Icon name="plus" size={18} />광고 올리기</button>}
+            <h2>{!notice || notice.week >= sundayOf(today()) ? '이번 주 교회 광고' : '교회 광고'}</h2>
+            {notice && <span className="t">{monthDay(notice.week)} 주보</span>}
           </div>
         )}
         {data && !notice && <Empty art="thanks">아직 올라온 광고가 없어요.</Empty>}
-        {events.length > 0 && <section className="news"><h2>일정</h2><ul>{events.map((e, i) => <Event key={i} event={e} />)}</ul></section>}
+        {events.length > 0 && <Events events={events} />}
         {news.length > 0 && (
           <section className="news"><h2>알려드려요</h2>
             <ul>{news.map((x, i) => <li key={i}><h3>{x.title}</h3><Body>{x.body}</Body></li>)}</ul>
           </section>
         )}
       </main>
+      {me.is_admin && <Fab onClick={() => go('notice')}>광고 등록</Fab>}
     </>
   );
 }

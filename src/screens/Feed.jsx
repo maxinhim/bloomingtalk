@@ -186,12 +186,13 @@ const ShareRow = ({ post }) => (
   <button className={`item ${isShiny(post.sticker) ? 'hi' : ''}`} onClick={() => go(`post-${post.id}`)}>
     {post.image ? <Photo src={post.image} alt={post.title} /> : <img className="pic" src={giftImage} alt="" />}
     <div>
-      <Heading sticker={post.sticker} title={post.title} />
-      <span className="t">{post.place && `${post.place} · `}{when(post.created_at)}</span>
+      <div className="top"><Heading sticker={post.sticker} title={post.title} /><ShareBadge status={post.share_status} /></div>
+      {(post.body || post.place) && <p className="sum">{post.body || post.place}</p>}
       <div className="meta">
-        <ShareBadge status={post.share_status} />
-        {post.like_count > 0 && <span><Icon name="heart" size={17} />{post.like_count}</span>}
-        {post.comment_count > 0 && <span><Icon name="talk" size={17} />{post.comment_count}</span>}
+        <span>{when(post.created_at)}</span>
+        {post.body && post.place && <span className="place">{post.place}</span>}
+        {post.like_count > 0 && <span><Icon name="heart" size={15} />{post.like_count}</span>}
+        {post.comment_count > 0 && <span><Icon name="talk" size={15} />{post.comment_count}</span>}
       </div>
     </div>
   </button>

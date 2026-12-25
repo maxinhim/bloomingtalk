@@ -11,13 +11,27 @@ import { Aff, Avatar, BackHeader, Empty, Fab, Failed, Icon, Sheet, SubmitBar, us
 import { PushCard } from './Alerts.jsx';
 import { remember, useRemembered } from './Feed.jsx';
 
-const dayLine = (r) => `${monthDay(r.day)}(${'일월화수목금토'[weekday(r.day)]})${r.starts ? ` ${korTime(r.starts)}` : ''}`;
+const dateText = (r) => `${monthDay(r.day)}(${'일월화수목금토'[weekday(r.day)]})`;
+const dayLine = (r) => `${dateText(r)}${r.starts ? ` ${korTime(r.starts)}` : ''}`;
 const Call = ({ phone }) => (phone ? <a className="tel" href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a> : null);
 
 function RideState({ ride: r }) {
   if (r.past) return <span className="st c">지난 운행</span>;
   if (!r.is_open) return <span className="st c">신청 마감</span>;
   return <span className="st">{r.version ? '시간표 확정' : '신청받는 중'}</span>;
+}
+
+// 목록에서 가장 크게 보이는 줄. 배정된 사람에게는 타는 시각과 곳, 차량을 보여준다
+function rideLine({ seat, place, starts }) {
+  if (seat) return `${korTime(seat.stop.time)} · ${seat.stop.place} ${seat.car.name}`;
+  if (place) return `${place} · 시간 정하는 중`;
+  return starts ? `${korTime(starts)} 시작` : '시작 시간 미정';
+}
+
+function RideButton({ ride: r }) {
+  if (r.place) return <button className="go done" onClick={() => go(`ride-${r.id}`)}>신청완료</button>;
+  if (r.is_open) return <button className="go" onClick={() => go(`askride-${r.id}`)}>신청하기</button>;
+  return null;
 }
 
 // 운행신청 탭: 오늘부터의 운행을 날짜순으로 보여준다
@@ -34,21 +48,18 @@ export function Rides() {
         {failed && !rides && <Failed onRetry={load} />}
         {rides?.length === 0 && <div className="empty"><Icon name="car" size={40} />지금 신청받는 차량 운행이 없어요.</div>}
         {rides?.map((r) => (
-          <button key={r.id} className="ev ridecard" onClick={() => go(`ride-${r.id}`)}>
-            <span className="date"><small>{+r.day.slice(5, 7)}월</small><b>{+r.day.slice(8)}</b><small>{'일월화수목금토'[weekday(r.day)]}요일</small></span>
-            <span className="what">
-              <b>{r.title}</b>
-              {r.place
-                ? <span className="lead">{r.seat ? seatText(r.seat) : `${r.place} · 시간 정하는 중`}</span>
-                : <span>{r.starts ? `${korTime(r.starts)} 시작` : '차량 운행'}</span>}
+          <div key={r.id} className="ridecard">
+            <button className="what" onClick={() => go(`ride-${r.id}`)}>
+              <span className="day1">{r.day === today() && <em>오늘</em>}{dateText(r)} · {r.title}</span>
+              <b>{rideLine(r)}</b>
               {me.is_admin && <span>신청 {r.people}명{r.waiting > 0 && ` · 배정할 신청 ${r.waiting}건`}</span>}
               <span className="states"><RideState ride={r} />{r.place && <span className="st b">내가 신청함</span>}</span>
-            </span>
-            <Icon name="next" size={18} />
-          </button>
+            </button>
+            <RideButton ride={r} />
+          </div>
         ))}
       </main>
-      {me.is_admin && <Fab onClick={() => go('newride')}>운행 신청받기</Fab>}
+      {me.is_admin && <Fab onClick={() => go('newride')}>운행 등록</Fab>}
     </>
   );
 }
