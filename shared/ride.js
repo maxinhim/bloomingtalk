@@ -25,3 +25,37 @@ export const withDrivers = (cars, drivers) => cars.map((car) => {
 });
 
 export const seatText = ({ car, stop }) => `${korTime(stop.time)} ${stop.place} · ${car.name}`;
+
+// '10:30'에서 분을 더한다. 하루를 벗어나면 null
+export const addMin = (hm, n) => {
+  const [h, m] = hm.split(':').map(Number);
+  const t = h * 60 + m + n;
+  return t >= 0 && t < 1440 ? `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}` : null;
+};
+export const minGap = (from, to) => { const [a, b] = [from, to].map((x) => x.split(':').map(Number)); return (b[0] - a[0]) * 60 + b[1] - a[1]; };
+
+// 지난 시간표의 정류장을 이번 시작 시간에 맞춰 옮긴다. 어느 쪽이든 시작 시간이 없으면 그대로 둔다
+export const moveStops = (stops, from, to) => {
+  const n = from && to ? minGap(from, to) : 0;
+  const moved = stops.map((s) => ({ ...s, time: addMin(s.time, n) }));
+  return moved.every((s) => s.time) ? moved : stops;
+};
+
+// gap이 있는 정류장은 바로 앞 정류장보다 gap분 뒤로 저절로 정해진다. 앞의 시간이 바뀌면 이어서 따라간다
+export const flowTimes = (stops) => stops.reduce((done, s) => {
+  const before = done.at(-1)?.time;
+  const gap = s.gap ?? (s.time ? null : 0);
+  return [...done, gap !== null && before ? { ...s, gap, time: addMin(before, gap) ?? before } : s];
+}, []);
+
+// 저장된 코스에서 고를 만한 정류장. 앞 정류장 다음에 서던 곳(follows)을 먼저, 걸리던 시간(gap)과 함께 준다
+export const stopIdeas = (courses, cars, before) => {
+  const used = allStops(cars).map((x) => x.stop.place);
+  const ideas = courses.flatMap(({ car }) => car.stops.map((s, i) => {
+    const last = car.stops[i - 1];
+    const follows = before ? !!last && samePlace(last.place, before) : i === 0;
+    return { place: s.place, follows, gap: before && follows ? minGap(last.time, s.time) : null };
+  })).filter((x) => !used.some((place) => samePlace(place, x.place)));
+  return [...ideas.filter((x) => x.follows), ...ideas.filter((x) => !x.follows)]
+    .filter((x, i, all) => all.findIndex((y) => samePlace(y.place, x.place)) === i);
+};

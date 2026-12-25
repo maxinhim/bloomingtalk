@@ -84,7 +84,7 @@ const MEMBER = {
 };
 const ADMIN = {
   saveNotice: notices.saveNotice,
-  saveRide: rides.saveRide, setRideOpen: rides.setRideOpen, deleteRide: rides.deleteRide, savePlan: rides.savePlan, oldPlans: rides.oldPlans,
+  saveRide: rides.saveRide, setRideOpen: rides.setRideOpen, deleteRide: rides.deleteRide, savePlan: rides.savePlan, oldPlans: rides.oldPlans, rideBook: rides.rideBook, dropRideBook: rides.dropRideBook,
   saveSermon: posts.saveSermon, deleteSermon: posts.deleteSermon, saveOrg: groups.saveOrg, deleteOrg: groups.deleteOrg, importData: groups.importData,
   members: groups.members, moveMember: groups.moveMember,
 };
