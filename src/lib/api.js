@@ -156,6 +156,8 @@ export const listRides = () => call('rides');
 export const getRide = (id) => call('ride', { id });
 export const askRide = (id, fields) => call('askRide', { id, ...fields });
 export const dropRideAsk = (id) => call('dropRideAsk', { id });
+export const drive = (id, car, phone) => call('drive', { id, car, phone });
+export const dropDrive = (id, car) => call('dropDrive', { id, car });
 export const saveRide = (fields) => call('saveRide', fields);
 export const setRideOpen = (id, on) => call('setRideOpen', { id, on });
 export const deleteRide = (id) => call('deleteRide', { id });

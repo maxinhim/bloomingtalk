@@ -8,7 +8,7 @@ import { BackHeader, Empty, Failed, Icon, Sheet, SubmitBar, useApp, useLoad } fr
 
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
 const newStop = (place = '') => ({ id: newId(), place, time: '' });
-const newCar = (n) => ({ id: newId(), name: `${n}호차`, area: '', driver: '', phone: '', stops: [] });
+const newCar = (n) => ({ id: newId(), name: `${n}호차`, area: '', driver: '', phone: '', need: false, stops: [] });
 
 // 확정하기 전에 화면을 나가도 적던 것을 이 기기에 남겨 둔다
 const draftKey = (id) => `rideplan-${id}`;
@@ -138,10 +138,12 @@ export default function RidePlan({ id }) {
                   <input aria-label={`${c.name} 방면`} placeholder="방면 (예: 하양)" maxLength={30} value={c.area} onChange={(e) => setCar(c.id, () => ({ area: e.target.value }))} />
                   <button type="button" onClick={() => update((p) => ({ cars: p.cars.filter((x) => x.id !== c.id) }))} aria-label={`${c.name} 빼기`}>빼기</button>
                 </div>
-                <div className="line1">
+                <button type="button" className="needs" role="switch" aria-checked={!!c.need} onClick={() => setCar(c.id, () => (c.driver_id ? { need: false, driver: '', phone: '', driver_id: null } : { need: !c.need }))}><span>운행자 필요</span><i className="sw" /></button>
+                {c.need && <p className="t">{c.driver_id ? `${c.driver}님이 운행하기로 했어요. 끄면 자원이 취소돼요.` : "교인이 '운행할게요'를 눌러 자원할 수 있어요."}</p>}
+                {!c.need && <div className="line1">
                   <input aria-label={`${c.name} 기사님`} placeholder="기사님" maxLength={20} value={c.driver} onChange={(e) => setCar(c.id, () => ({ driver: e.target.value }))} />
                   <input type="tel" aria-label={`${c.name} 전화번호`} placeholder="전화번호" maxLength={20} value={c.phone} onChange={(e) => setCar(c.id, () => ({ phone: e.target.value }))} />
-                </div>
+                </div>}
                 {c.stops.map((s) => {
                   const riders = r.asks.filter((a) => stopOf(a) === s.id);
                   return (

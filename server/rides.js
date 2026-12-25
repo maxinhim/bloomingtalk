@@ -1,4 +1,4 @@
-import { allStops, findStop, matchStop, seatText } from '../shared/ride.js';
+import { allStops, findStop, matchStop, seatText, withDrivers } from '../shared/ride.js';
 import { db, tx } from './db.js';
 import { need } from './fail.js';
 import { AFF, AFF_NAME } from './posts.js';
@@ -12,20 +12,26 @@ const dayText = (day) => `${+day.slice(5, 7)}월 ${+day.slice(8)}일`;
 
 // 운행신청 탭: 오늘부터의 운행과 내 신청. 신청한 사람의 수는 관리자에게만 보인다
 export async function rides(_a, me) {
-  const rows = await db.rows(`select r.id, r.title, r.day, r.starts, r.is_open, r.version, r.cars, a.place, a.stop,
-      n.asks, n.people, n.waiting
+  const rows = await db.rows(`select r.id, r.title, r.day, r.starts, r.is_open, r.version, r.cars, a.place, a.stop, d.car as drives,
+      array(select car from ride_drivers where ride_id = r.id) as taken, n.asks, n.people, n.waiting
     from rides r left join ride_asks a on a.ride_id = r.id and a.user_id = $1
+    left join ride_drivers d on d.ride_id = r.id and d.user_id = $1
     left join lateral (select count(*) as asks, coalesce(sum(people), 0) as people, count(*) filter (where stop is null) as waiting
       from ride_asks where ride_id = r.id) n on $2
     where r.day >= ${TODAY} order by r.day, r.starts, r.id`, [me.id, me.is_admin]);
-  return rows.map(({ cars, stop, ...r }) => ({ ...r, seat: findStop(cars, stop) }));
+  return rows.map(({ cars, stop, taken, drives, ...r }) => ({
+    ...r, seat: findStop(cars, stop), needs: cars.filter((c) => c.need && !taken.includes(c.id)).length, drives: cars.find((c) => c.id === drives)?.name,
+  }));
 }
+
+const driversOf = (q, rideId) => q.rows('select d.car, d.user_id, d.phone, u.name from ride_drivers d join users u on u.id = d.user_id where d.ride_id = $1', [rideId]);
 
 export async function ride(a, me) {
   const r = await db.one(`select id, title, day, starts, note, is_open, cars, version, planned_at, day < ${TODAY} as past from rides where id = $1`, [id(a.id)]);
   need(r, 'gone', 404);
-  const [mine, riders, asks, old] = await Promise.all([
+  const [mine, drivers, riders, asks, old] = await Promise.all([
     db.one('select place, people, note, stop from ride_asks where ride_id = $1 and user_id = $2', [r.id, me.id]),
+    driversOf(db, r.id),
     // 시간표에 함께 보이는 이름과 인원. 남긴 말과 아직 배정하지 않은 신청은 관리자에게만 준다
     db.rows('select a.stop, a.people, u.name from ride_asks a join users u on u.id = a.user_id where a.ride_id = $1 and a.stop is not null order by a.id', [r.id]),
     me.is_admin ? db.rows(`select a.id, a.user_id, a.place, a.people, a.note, a.stop, a.rev, u.name, u.avatar, ${AFF_NAME}
@@ -34,7 +40,7 @@ export async function ride(a, me) {
   ]);
   // 시간표가 나오기 전에는 지난 운행에서 섰던 곳을 보기로 보여준다
   const places = [...new Set(old.flatMap((o) => allStops(o.cars).map((x) => x.stop.place)))].slice(0, 60);
-  return { ...r, mine, riders, asks, places };
+  return { ...r, cars: withDrivers(r.cars, drivers), mine, riders, asks, places };
 }
 
 // 시간표를 고치는 일과 신청이 겹쳐도 어긋나지 않게 운행 한 줄을 잠그고 바꾼다
@@ -91,6 +97,46 @@ export async function dropRideAsk(a, me) {
   send?.();
 }
 
+// 운행자 자원 ---------------------------------------------------------------
+
+// 그 차에 타는 사람들에게 운행자가 바뀐 것을 알린다
+async function tellCar(q, r, me, car, words) {
+  const sends = [];
+  for (const ask of await q.rows('select user_id, stop from ride_asks where ride_id = $1 and stop = any($2::text[])', [r.id, car.stops.map((s) => s.id)])) {
+    sends.push(await tellRider(q, r, me, ask.user_id, `${words} ${seatText(findStop([car], ask.stop))}`));
+  }
+  return sends;
+}
+
+export async function drive(a, me) {
+  const phone = text(a.phone);
+  need(phone.length <= 20);
+  sendAll(await tx(async (q) => {
+    const r = await lockRide(q, a.id);
+    const car = r.cars.find((c) => c.id === a.car);
+    need(car?.need, 'ride_no_need');
+    const drivers = await driversOf(q, r.id);
+    need(!drivers.some((d) => d.car === car.id), 'ride_taken', 409);
+    need(!drivers.some((d) => d.user_id === me.id), 'ride_driving', 409);
+    await q.run('insert into ride_drivers (ride_id, car, user_id, phone) values ($1, $2, $3, $4)', [r.id, car.id, me.id, phone]);
+    return [await tellAdmins(q, r, me, `${car.name} 운행자로 자원했어요`), ...await tellCar(q, r, me, car, `운행자가 정해졌어요(${me.name}).`)];
+  }));
+}
+
+// 자원한 사람이 취소하거나 관리자가 뺀다
+export async function dropDrive(a, me) {
+  sendAll(await tx(async (q) => {
+    const r = await lockRide(q, a.id);
+    const car = r.cars.find((c) => c.id === a.car);
+    const old = car && await q.one('delete from ride_drivers where ride_id = $1 and car = $2 and (user_id = $3 or $4) returning user_id', [r.id, car.id, me.id, me.is_admin]);
+    need(old, 'gone', 404);
+    const riders = await tellCar(q, r, me, car, '운행자를 다시 찾고 있어요.');
+    return old.user_id === me.id
+      ? [await tellAdmins(q, r, me, `${car.name} 운행을 취소했어요. 운행자가 다시 필요해요`), ...riders]
+      : [...riders, await tellRider(q, r, me, old.user_id, `${car.name} 운행자에서 빠졌어요`)];
+  }));
+}
+
 // 관리자 -------------------------------------------------------------------
 
 export async function saveRide(a, me) {
@@ -103,7 +149,7 @@ export async function saveRide(a, me) {
     const old = await lockRide(q, a.id);
     await q.run('update rides set title = $1, day = $2, starts = $3, note = $4 where id = $5', [...values, old.id]);
     const changed = ['title', 'day', 'starts', 'note'].some((k) => old[k] !== f[k]);
-    const riders = changed ? await q.rows('select user_id from ride_asks where ride_id = $1', [old.id]) : [];
+    const riders = changed ? await q.rows('select user_id from ride_asks where ride_id = $1 union select user_id from ride_drivers where ride_id = $1', [old.id]) : [];
     const words = old.day === f.day ? '운행 안내가 바뀌었어요. 확인해주세요' : `운행 날짜가 ${dayText(f.day)}로 바뀌었어요`;
     const list = [];
     for (const x of riders) list.push(await tellRider(q, { ...old, ...f }, me, x.user_id, words));
@@ -123,7 +169,8 @@ export async function deleteRide(a, me) {
     const found = await q.one(`select id, title, day, day < ${TODAY} as past from rides where id = $1 for update`, [id(a.id)]);
     need(found, 'gone', 404);
     const told = found.past ? [] : await q.rows(`insert into notifications (user_id, actor_id, kind, item)
-      select user_id, $2, 'ride_off', $3 from ride_asks where ride_id = $1 and user_id <> $2 returning user_id`, [found.id, me.id, `${dayText(found.day)} ${found.title}`]);
+      select user_id, $2, 'ride_off', $3 from (select user_id from ride_asks where ride_id = $1 union select user_id from ride_drivers where ride_id = $1) x
+      where user_id <> $2 returning user_id`, [found.id, me.id, `${dayText(found.day)} ${found.title}`]);
     await q.run('delete from rides where id = $1', [found.id]);
     return { r: found, users: told.map((x) => x.user_id) };
   });
@@ -137,7 +184,8 @@ function readCars(list) {
   const short = (v, max) => { const s = text(v); need(s.length <= max); return s; };
   return list.map((c) => {
     need(Array.isArray(c?.stops) && c.stops.length <= 40);
-    const car = { id: key(c.id), name: short(c.name, 20), area: short(c.area, 30), driver: short(c.driver, 20), phone: short(c.phone, 20) };
+    const car = { id: key(c.id), name: short(c.name, 20), area: short(c.area, 30), driver: '', phone: '', need: c.need === true };
+    if (!car.need) Object.assign(car, { driver: short(c.driver, 20), phone: short(c.phone, 20) });
     need(car.name);
     const stops = c.stops.map((s) => {
       const stop = { id: key(s?.id), place: short(s.place, 40), time: text(s.time) };
@@ -149,7 +197,7 @@ function readCars(list) {
 }
 
 // jsonb는 키 순서를 지키지 않으므로 내용만 견준다
-const flat = (cars) => JSON.stringify(cars.map((c) => [c.name, c.area, c.driver, c.phone, c.stops.map((s) => [s.place, s.time])]));
+const flat = (cars) => JSON.stringify(cars.map((c) => [c.name, c.area, c.driver, c.phone, !!c.need, c.stops.map((s) => [s.place, s.time])]));
 const seatKey = (x) => (x ? JSON.stringify([x.car.name, x.car.driver, x.car.phone, x.stop.place, x.stop.time]) : '');
 
 function riderWords(before, after, place, first, changed) {
@@ -168,17 +216,28 @@ export async function savePlan(a, me) {
   const { sends, told } = await tx(async (q) => {
     const r = await lockRide(q, a.id);
     need(r.version === a.version, 'ride_stale', 409);
-    const changed = !r.version || flat(r.cars) !== flat(cars);
+    const drivers = await driversOf(q, r.id);
+    const was = withDrivers(r.cars, drivers);
+    const now = withDrivers(cars, drivers);
+    const changed = !r.version || flat(was) !== flat(now);
     await q.run('update rides set cars = $2, version = version + 1, planned_at = case when $3 then now() else planned_at end where id = $1',
       [r.id, JSON.stringify(cars), changed]);
     const list = [];
     for (const ask of await q.rows('select * from ride_asks where ride_id = $1 order by id', [r.id])) {
       const seat = a.seats.find((s) => s?.id === ask.id && s.rev === ask.rev);
-      const after = findStop(cars, seat ? seat.stop : ask.stop);
+      const after = findStop(now, seat ? seat.stop : ask.stop);
       const stop = after?.stop.id ?? null;
       if (stop !== ask.stop) await q.run('update ride_asks set stop = $2 where id = $1', [ask.id, stop]);
-      const words = riderWords(findStop(r.cars, ask.stop), after, ask.place, !r.version, changed);
+      const words = riderWords(findStop(was, ask.stop), after, ask.place, !r.version, changed);
       if (words) list.push(await tellRider(q, r, me, ask.user_id, words));
+    }
+    // 자원한 운행자에게는 자기 차가 바뀌거나 빠졌을 때만 알린다
+    for (const d of drivers) {
+      const before = was.find((c) => c.id === d.car);
+      const after = now.find((c) => c.id === d.car && c.need);
+      if (!after) await q.run('delete from ride_drivers where ride_id = $1 and car = $2', [r.id, d.car]);
+      if (!after) list.push(await tellRider(q, r, me, d.user_id, `${before.name} 운행자에서 빠졌어요`));
+      else if (flat([before]) !== flat([after])) list.push(await tellRider(q, r, me, d.user_id, `운행할 ${after.name}의 시간표가 바뀌었어요. 확인해주세요`));
     }
     return { sends: list, told: list.filter(Boolean).length };
   });
