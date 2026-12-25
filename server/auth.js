@@ -85,13 +85,38 @@ export async function placeUser(q, user, old, farm) {
   await startReading(q, user, before?.parent_id === parent_id ? [farm] : [farm, parent_id]);
 }
 
-export async function signup({ email, password, name, farm, avatar }, ctx) {
+// 가입 코드 ---------------------------------------------------------------
+
+// 가입 화면에는 코드가 필요한지만 알려준다
+export const joinInfo = async () => ({ code: (await db.one('select is_on from join_code')).is_on });
+// 대표 관리자만 부를 수 있다
+export const joinCode = () => db.one('select code, is_on from join_code');
+export async function saveJoinCode(a) {
+  const code = text(a.code);
+  need(typeof a.on === 'boolean' && (code ? code.length >= 4 && code.length <= 20 : !a.on), 'bad_code_form');
+  await db.run('update join_code set code = $1, is_on = $2', [code, a.on]);
+}
+
+// 코드를 켰을 때만 확인한다. 대소문자는 가리지 않고, 한 곳에서 여러 번 틀리면 막는다
+async function checkCode(code, ctx) {
+  const set = await joinCode();
+  if (!set.is_on) return;
+  const key = `code:${ctx.ip}`;
+  const { n } = await db.one("select count(*) as n from attempts where key = $1 and at > now() - interval '15 minutes'", [key]);
+  need(n < 30, 'too_many', 429);
+  if (text(code).toLowerCase() === set.code.toLowerCase()) return;
+  await db.run('insert into attempts (key) values ($1)', [key]);
+  need(false, 'bad_code');
+}
+
+export async function signup({ email, password, name, farm, avatar, code }, ctx) {
   email = text(email).toLowerCase();
   name = text(name);
   need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 200, 'bad_email');
   need(goodPassword(password), 'weak_password');
   need(name && name.length <= 20, 'invalid');
   await limit(`join:${ctx.ip}`, 200, 60);
+  await checkCode(code, ctx);
   const hash = await hashPassword(password);
   ctx.cookie = await tx(async (q) => {
     await q.run("select pg_advisory_xact_lock(hashtext('signup'))");

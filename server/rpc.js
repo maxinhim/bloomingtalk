@@ -70,7 +70,7 @@ const gift = (a, u) => tx(async (q) => {
 });
 
 // 누구나 / 로그인한 사람 / 승인된 교인 / 관리자 / 대표 관리자
-const OPEN = { me, org: groups.org };
+const OPEN = { me, org: groups.org, joinInfo: auth.joinInfo };
 const ACCOUNT = { signup: auth.signup, login: auth.login, logout: auth.logout };
 const MEMBER = {
   badges, alerts, shop, talent, gift, buy: buyItem, changePassword: auth.changePassword,
@@ -89,7 +89,7 @@ const ADMIN = {
   members: groups.members, moveMember: groups.moveMember,
 };
 
-const OWNER = { setAdmin: groups.setAdmin, setPastor: groups.setPastor, setMemberStatus: groups.setMemberStatus, deleteMember: groups.deleteMember, resetPassword: auth.resetPassword };
+const OWNER = { setAdmin: groups.setAdmin, setPastor: groups.setPastor, setMemberStatus: groups.setMemberStatus, deleteMember: groups.deleteMember, resetPassword: auth.resetPassword, joinCode: auth.joinCode, saveJoinCode: auth.saveJoinCode };
 
 async function call(name, args, ctx) {
   if (Object.hasOwn(OPEN, name)) return OPEN[name](args, ctx.user, ctx);
