@@ -27,7 +27,7 @@ self.addEventListener('push', (e) => {
     const watching = (await Promise.all(open.map((c) => ask(c, tag)))).includes(true);
     // 애플은 알림을 띄우지 않으면 권한을 거두므로 늘 띄운다
     if (watching && !apple) return;
-    await self.registration.showNotification(title, { body, tag, renotify: true, icon: '/icon4-192.png', badge: '/badge.png', data: tag });
+    await self.registration.showNotification(title, { body, tag, renotify: true, icon: '/icon5-192.png', badge: '/badge.png', data: tag });
   })());
 });
 
