@@ -36,7 +36,7 @@ export default function Write({ kind, id, sermonId }) {
       const board = original?.sermon_id ?? sermonId;
       const sermon = kind === 'morning' || original?.sermon_id ? await (board ? api.getSermon(board) : api.latestSermon()) : undefined;
       // 담당 교역자는 목장이 없어 자기 공동체의 목장 가운데 하나를 고른다
-      const mine = me.is_pastor && ['morning', 'thanks'].includes(original?.kind ?? kind) && (await api.listOrg()).find((c) => c.id === me.community_id);
+      const mine = me.is_pastor && !me.is_dept && ['morning', 'thanks'].includes(original?.kind ?? kind) && (await api.listOrg()).find((c) => c.id === me.community_id);
       setReady({ original, sermon, farms: mine ? realFarms(mine) : null });
     } catch {
       setFailed(true);
@@ -177,7 +177,7 @@ function Editor({ kind, original, sermon, groups, farms, initial }) {
           </div>
           {['morning', 'thanks'].includes(kind) && (
             <><p className="lab">공개 범위</p>
-              <Segments options={AUDIENCES} value={d.audience} onChange={(v) => set({ audience: v })} />
+              <Segments options={me.is_dept && d.audience !== 'farm' ? AUDIENCES.filter(([key]) => key !== 'farm') : AUDIENCES} value={d.audience} onChange={(v) => set({ audience: v })} />
               {choosing && (
                 <select className="f" aria-label="공개할 목장" value={d.farm ?? ''} onChange={(e) => set({ farm: Number(e.target.value) || null })}>
                   <option value="">공개할 목장을 골라주세요</option>

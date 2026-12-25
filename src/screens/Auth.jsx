@@ -26,7 +26,7 @@ export default function Auth() {
     const name = form.get('name')?.trim();
     if (joining && !name) return setError('이름을 입력해주세요.');
     if (joining && !org) { loadOrg(); return setError('잠시 후 다시 눌러주세요.'); }
-    if (joining && org.length > 0 && !place.farm) return setError('공동체와 목장을 골라주세요.');
+    if (joining && org.length > 0 && !place.farm) return setError(org.some((c) => c.id === place.community) ? '목장을 골라주세요.' : '공동체를 골라주세요.');
     setBusy(true);
     setError('');
     try {
@@ -53,11 +53,11 @@ export default function Auth() {
             <input className="f" id="name" name="name" autoComplete="name" maxLength={20} required aria-describedby="tip-name" placeholder="실명" />
             {org?.length > 0 && (
               <>
-                <Tip className="gap">반드시 <b>실제 소속된 공동체와 목장</b>을 골라주세요</Tip>
+                <Tip className="gap">반드시 <b>실제 소속</b>을 골라주세요</Tip>
                 <FarmPicker org={org} value={place} onChange={setPlace} />
               </>
             )}
-            <p className="warn">실명과 실제 목장대로 설정하지 않으면 아이디가 임의로 삭제될 수 있어요.</p>
+            <p className="warn">실명과 실제 소속대로 설정하지 않으면 아이디가 임의로 삭제될 수 있어요.</p>
           </>
         )}
         <label htmlFor="email">이메일</label>

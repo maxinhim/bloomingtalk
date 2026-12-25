@@ -1,7 +1,7 @@
 import { allStops, findStop, matchStop, seatText } from '../shared/ride.js';
 import { db, tx } from './db.js';
 import { need } from './fail.js';
-import { AFF } from './posts.js';
+import { AFF, AFF_NAME } from './posts.js';
 import { notify } from './push.js';
 
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -28,7 +28,7 @@ export async function ride(a, me) {
     db.one('select place, people, note, stop from ride_asks where ride_id = $1 and user_id = $2', [r.id, me.id]),
     // 시간표에 함께 보이는 이름과 인원. 남긴 말과 아직 배정하지 않은 신청은 관리자에게만 준다
     db.rows('select a.stop, a.people, u.name from ride_asks a join users u on u.id = a.user_id where a.ride_id = $1 and a.stop is not null order by a.id', [r.id]),
-    me.is_admin ? db.rows(`select a.id, a.user_id, a.place, a.people, a.note, a.stop, a.rev, u.name, u.avatar, c.name || '-' || f.name as aff
+    me.is_admin ? db.rows(`select a.id, a.user_id, a.place, a.people, a.note, a.stop, a.rev, u.name, u.avatar, ${AFF_NAME}
       from ride_asks a join users u on u.id = a.user_id ${AFF} where a.ride_id = $1 order by a.id`, [r.id]) : undefined,
     r.version ? [] : db.rows('select cars from rides where version > 0 order by day desc, id desc limit 3'),
   ]);

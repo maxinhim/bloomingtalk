@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { errorText } from '../lib/format.js';
-import { Avatar, BackHeader, Empty, Failed, FarmPicker, Icon, realFarms, Segments, Sheet, useApp, useLoad } from '../ui.jsx';
+import { Avatar, BackHeader, communityName, Empty, Failed, FarmPicker, Icon, realFarms, Segments, Sheet, useApp, useLoad } from '../ui.jsx';
 import { Fold } from './Groups.jsx';
 
 // 관리자용: 공동체와 목장 편성, 교인 소속
@@ -13,7 +13,8 @@ export default function Org() {
   const { data, failed, load } = useLoad(() => (me.is_admin ? Promise.all([api.listOrg(), api.listMembers()]) : null));
   const [org, members] = data ?? [];
   const close = () => setSheet(null);
-  const pastors = (c) => members.filter((m) => m.status === 'approved' && c.farms.some((f) => f.is_pastor && f.id === m.farm_id)).map((m) => m.name).join(', ');
+  const pastors = (c) => members.filter((m) => m.status === 'approved' && c.farms.some((f) => f.is_pastor && f.id === m.farm_id)).map((m) => [m.name, m.pastor_title].filter(Boolean).join(' ')).join(', ');
+  const people = (c) => members.filter((m) => m.status === 'approved' && c.farms.some((f) => f.id === m.farm_id)).length;
 
   async function run(action, done) {
     try {
@@ -42,7 +43,7 @@ export default function Org() {
   const remove = ({ item, community }) => {
     const ids = community ? [item.id] : item.farms.map((f) => f.id);
     const count = members.filter((m) => ids.includes(m.farm_id)).length;
-    setSheet({ type: 'remove', item, count, name: community ? `${community.name} ${item.name}` : `${item.name} 공동체` });
+    setSheet({ type: 'remove', item, count, name: community ? `${community.name} ${item.name}` : communityName(item) });
   };
 
   if (!me.is_admin) return <><BackHeader title="공동체·목장 관리" fallback="me" /><main><Empty>관리자만 볼 수 있어요.</Empty></main></>;
@@ -59,16 +60,16 @@ export default function Org() {
             <label className="btn upload">초기 자료 불러오기<input type="file" accept=".json,application/json" onChange={importFile} /></label></>
         )}
         {tab === 'org' && org?.length > 0 && <div className="list folds">{org.map((c) => (
-          <Fold key={c.id} title={`${c.name} 공동체`} note={`목장 ${realFarms(c).length}개`} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)}>
-            <div className="group"><div><b>담당 교역자</b><span className="t">{pastors(c) || '아직 없어요. 가입할 때 고르거나 교인 소속에서 정해요'}</span></div></div>
-            {realFarms(c).map((f) => (
+          <Fold key={c.id} title={communityName(c)} note={c.is_dept ? `교인 ${people(c)}명` : `목장 ${realFarms(c).length}개`} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)}>
+            <div className="group"><div><b>담당 교역자</b><span className="t">{pastors(c) || (c.is_dept ? '아직 없어요. 대표 관리자가 교인 관리에서 지정해요' : '아직 없어요. 가입할 때 고르거나 교인 소속에서 정해요')}</span></div></div>
+            {!c.is_dept && realFarms(c).map((f) => (
               <button key={f.id} className="group" onClick={() => setSheet({ type: 'edit', item: f, community: c })}>
                 <div><b>{f.name}</b><span className="t">{f.leader ? `목자 ${f.leader}` : '목자 없음'}</span></div><span className="t" style={{ flex: 'none' }}>수정</span>
               </button>
             ))}
             <div className="two">
-              <button className="btn g" onClick={() => setSheet({ type: 'edit', community: c })}><Icon name="plus" size={18} />목장 추가</button>
-              <button className="btn g" onClick={() => setSheet({ type: 'edit', item: c })}>공동체 수정</button>
+              {!c.is_dept && <button className="btn g" onClick={() => setSheet({ type: 'edit', community: c })}><Icon name="plus" size={18} />목장 추가</button>}
+              <button className="btn g" onClick={() => setSheet({ type: 'edit', item: c })}>{c.is_dept ? '부서 수정' : '공동체 수정'}</button>
             </div>
           </Fold>
         ))}</div>}
@@ -88,7 +89,7 @@ export default function Org() {
       )}
       {sheet?.type === 'remove' && (sheet.count ? (
         <Sheet key="blocked" label="삭제할 수 없음" onClose={close}>
-          <p>소속된 교인이 {sheet.count}명 있어요<span className="t">교인들이 다른 목장으로 옮긴 뒤에 삭제할 수 있어요</span></p>
+          <p>소속된 교인이 {sheet.count}명 있어요<span className="t">교인들이 다른 소속으로 옮긴 뒤에 삭제할 수 있어요</span></p>
           <button className="btn g" onClick={close}>닫기</button>
         </Sheet>
       ) : (
@@ -111,7 +112,7 @@ function EditSheet({ item, community, onSave, onRemove, onClose }) {
     if (!name.trim()) return say('이름을 적어주세요');
     onSave({ name, leader });
   };
-  const kind = community ? '목장' : '공동체';
+  const kind = community ? '목장' : item?.is_dept ? '교육부서' : '공동체';
   return (
     <Sheet label={`${kind} ${item ? '수정' : '추가'}`} onClose={onClose}>
       <form onSubmit={save}>

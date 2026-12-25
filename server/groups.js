@@ -1,8 +1,8 @@
 import { db, tx } from './db.js';
 import { need } from './fail.js';
 import { purgePhotos } from './photo.js';
-import { AFF, dropPosts } from './posts.js';
-import { setFarm, startReading } from './auth.js';
+import { AFF, AFF_NAME, dropPosts } from './posts.js';
+import { placeUser, setFarm, startReading } from './auth.js';
 import { notify } from './push.js';
 
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -11,9 +11,9 @@ const id = (v) => { const n = Number(v); need(Number.isSafeInteger(n) && n > 0);
 // 공동체와 목장 -------------------------------------------------------------
 
 export async function org() {
-  const rows = await db.rows("select id, type, parent_id, name, leader, is_pastor from groups where type <> 'club' order by is_pastor, id");
-  return rows.filter((g) => g.type === 'community').map(({ id: cid, name }) => ({
-    id: cid, name, farms: rows.filter((f) => f.parent_id === cid).map((f) => ({ id: f.id, name: f.name, leader: f.leader, is_pastor: f.is_pastor })),
+  const rows = await db.rows("select id, type, parent_id, name, leader, is_pastor, is_dept from groups where type <> 'club' order by is_pastor, id");
+  return rows.filter((g) => g.type === 'community').map(({ id: cid, name, is_dept }) => ({
+    id: cid, name, is_dept, farms: rows.filter((f) => f.parent_id === cid).map((f) => ({ id: f.id, name: f.name, leader: f.leader, is_pastor: f.is_pastor })),
   }));
 }
 
@@ -24,15 +24,22 @@ async function addCommunity(q, name) {
   return c;
 }
 
+const DEPTS = ['영아부', '유치부', '초등1부', '초등2부', '청소년부'];
+// 교육부서에는 목장이 없고, 교인과 교역자의 자리만 있다 (db/010_departments.sql)
+async function addDept(q, name) {
+  const { id: did } = await q.one("insert into groups (type, name, is_dept) values ('community', $1, true) returning id", [name]);
+  await q.run("insert into groups (type, parent_id, name, is_pastor, is_dept) values ('farm', $1, '교인', false, true), ('farm', $1, '담당 교역자', true, true)", [did]);
+}
+
 export async function saveOrg(a) {
   const name = text(a.name);
   const leader = a.community ? text(a.leader) : '';
   if (a.id) {
-    need(await db.run("update groups set name = $2, leader = $3 where id = $1 and type <> 'club' and not is_pastor", [id(a.id), name, leader]), 'gone', 404);
+    need(await db.run("update groups set name = $2, leader = $3 where id = $1 and type <> 'club' and not is_pastor and not (type = 'farm' and is_dept)", [id(a.id), name, leader]), 'gone', 404);
     return { id: a.id };
   }
   if (!a.community) return tx((q) => addCommunity(q, name));
-  const parent = await db.one("select id from groups where id = $1 and type = 'community'", [id(a.community)]);
+  const parent = await db.one("select id from groups where id = $1 and type = 'community' and not is_dept", [id(a.community)]);
   need(parent, 'gone', 404);
   return db.one("insert into groups (type, parent_id, name, leader) values ('farm', $1, $2, $3) returning id", [parent.id, name, leader]);
 }
@@ -48,7 +55,7 @@ const dropGroup = async (q, gid) => {
 export async function deleteOrg(a, me) {
   const gone = await tx(async (q) => {
     const gid = id(a.id);
-    need(await q.one("select 1 from groups where id = $1 and type <> 'club' and not is_pastor for update", [gid]), 'gone', 404);
+    need(await q.one("select 1 from groups where id = $1 and type <> 'club' and not is_pastor and not (type = 'farm' and is_dept) for update", [gid]), 'gone', 404);
     need(!await q.one('select 1 from users where farm_id in (select id from groups where id = $1 or parent_id = $1) limit 1', [gid]), 'has_members', 409);
     // 모임을 지우면 그 안의 글도 지워지므로, 글이 있으면 대표 관리자만 지울 수 있다
     need(me.is_owner || !await q.one(`with g as (select id from groups where id = $1 or parent_id = $1)
@@ -68,6 +75,7 @@ export const importData = (a) => tx(async (q) => {
     const { id: cid } = await addCommunity(q, text(c.name));
     for (const f of c.farms) await q.run("insert into groups (type, parent_id, name, leader) values ('farm', $1, $2, $3)", [cid, text(f.name), text(f.leader)]);
   }
+  for (const name of DEPTS) if (!a.org.some((c) => text(c.name) === name)) await addDept(q, name);
   for (const s of Array.isArray(a.sermons) ? a.sermons.slice(0, 100) : []) {
     await q.run(`insert into sermons (preached_on, title, subtitle, passage, scripture, summary) values ($1, $2, $3, $4, $5, $6)
       on conflict (preached_on) do nothing`, [text(s.preached_on), ...['title', 'subtitle', 'passage', 'scripture', 'summary'].map((k) => text(s[k]))]);
@@ -78,7 +86,7 @@ export const importData = (a) => tx(async (q) => {
 
 export const groups = (_a, me) => db.rows(`
   select g.id, g.type, g.parent_id, g.leader, g.description, o.name as owner, g.owner_id = $1 as mine,
-    case when g.type = 'farm' then pc.name || ' ' || g.name when g.type = 'community' then g.name || ' 공동체' else g.name end as name,
+    case when g.type = 'farm' then pc.name || ' ' || g.name when g.type = 'community' and not g.is_dept then g.name || ' 공동체' else g.name end as name,
     g.name as short, g.id = any($2::bigint[]) as joined,
     exists (select 1 from members m where m.group_id = g.id and m.user_id = $1 and m.status = 'wait') as waiting,
     coalesce(n.n, 0) as people, l.body as last_body, l.author as last_author, coalesce(l.mine, false) as last_mine,
@@ -97,7 +105,7 @@ export const groups = (_a, me) => db.rows(`
     select m.body, u.name as author, m.author_id = $1 as mine from messages m join users u on u.id = m.author_id
     where m.group_id = g.id and g.id = any($2::bigint[]) order by m.id desc limit 1
   ) l on true
-  where not g.is_pastor
+  where not g.is_pastor and not (g.type = 'farm' and g.is_dept)
   order by case g.type when 'farm' then 0 when 'community' then 1 else 2 end, case when g.type = 'club' then -g.id else g.id end`, [me.id, me.groups]);
 
 const mustJoin = (gid, me) => need(me.groups.includes(gid), 'not_member', 403);
@@ -106,7 +114,7 @@ const mustLead = async (q, gid, me) => need(await q.one('select 1 from groups wh
 export async function people(a, me) {
   const gid = id(a.id);
   mustJoin(gid, me);
-  return db.rows(`select u.id, u.name, u.avatar, c.name || '-' || f.name as aff, u.id = $2 as me, coalesce(m.status = 'wait', false) as waiting,
+  return db.rows(`select u.id, u.name, u.avatar, ${AFF_NAME}, u.id = $2 as me, coalesce(m.status = 'wait', false) as waiting,
       case when g.type = 'club' then u.id = g.owner_id when g.type = 'farm' then g.leader <> '' and u.name = g.leader else f.is_pastor end as leads
     from groups g join users u on u.status = 'approved' ${AFF}
     left join members m on m.group_id = g.id and m.user_id = u.id
@@ -115,7 +123,7 @@ export async function people(a, me) {
 }
 
 // 선물할 수 있는, 나와 같은 모임의 사람들
-export const circle = (_a, me) => db.rows(`select u.id, u.name, u.avatar, c.name || '-' || f.name as aff from users u ${AFF}
+export const circle = (_a, me) => db.rows(`select u.id, u.name, u.avatar, ${AFF_NAME} from users u ${AFF}
   where u.status = 'approved' and u.id <> $1 and (c.id = $2 or exists (
     select 1 from members m where m.user_id = u.id and m.status = 'in' and m.group_id = any($3::bigint[])))
   order by u.name`, [me.id, me.community_id, me.clubs]);
@@ -191,7 +199,7 @@ export async function say(a, me) {
   const body = text(a.body);
   await db.run('insert into messages (group_id, author_id, body) values ($1, $2, $3)', [gid, me.id, body]);
   // 담당 교역자는 목장 모임이 없으므로 목장 소속으로는 치지 않는다
-  const { name, users } = await db.one(`select case when g.type = 'farm' then pc.name || ' ' || g.name when g.type = 'community' then g.name || ' 공동체' else g.name end as name,
+  const { name, users } = await db.one(`select case when g.type = 'farm' then pc.name || ' ' || g.name when g.type = 'community' and not g.is_dept then g.name || ' 공동체' else g.name end as name,
       array(select u.id from users u left join groups f on f.id = u.farm_id where u.status = 'approved' and u.id <> $2
         and (u.farm_id = g.id or f.parent_id = g.id or exists (select 1 from members m where m.group_id = g.id and m.user_id = u.id and m.status = 'in'))) as users
     from groups g left join groups pc on pc.id = g.parent_id where g.id = $1`, [gid, me.id]);
@@ -200,7 +208,7 @@ export async function say(a, me) {
 
 // 교인 -------------------------------------------------------------------
 
-export const members = () => db.rows(`select u.id, u.name, u.avatar, u.status, u.is_admin, u.is_owner, u.farm_id, u.created_at, c.name || '-' || f.name as aff
+export const members = () => db.rows(`select u.id, u.name, u.avatar, u.status, u.is_admin, u.is_owner, u.farm_id, u.pastor_title, u.created_at, ${AFF_NAME}
   from users u ${AFF} order by u.is_owner desc, u.is_admin desc, coalesce(f.is_pastor, false) desc, u.created_at desc`);
 
 export async function setMemberStatus(a) {
@@ -231,7 +239,36 @@ export async function setAdmin(a) {
   need(await db.run("update users set is_admin = $2 where id = $1 and not is_owner and status = 'approved'", [a.id, a.on]), 'gone', 404);
 }
 
-export const moveMember = (a) => tx((q) => setFarm(q, a.id, a.farm));
+// 대표 관리자만 부를 수 있다. 명칭을 비우면 교역자에서 해제한다.
+// dept가 숫자면 그 교육부서를 맡고, null이면 소속 없이 교역자만, 없으면 지금 소속 그대로 명칭만 바꾼다
+export const setPastor = (a) => tx(async (q) => {
+  const title = text(a.title);
+  need(title.length <= 20);
+  const u = await q.one(`select u.farm_id, f.parent_id, f.is_pastor, f.is_dept from users u left join groups f on f.id = u.farm_id
+    where u.id = $1 and u.status = 'approved' for update of u`, [a.id]);
+  need(u, 'gone', 404);
+  const slot = async (dept, pastor) => {
+    const s = await q.one("select id from groups where parent_id = $1 and type = 'farm' and is_dept and is_pastor = $2", [dept, pastor]);
+    need(s, 'gone', 404);
+    return s.id;
+  };
+  let farm = u.farm_id;
+  if (!title) {
+    // 교육부서를 맡았으면 그 부서의 교인으로 남고, 공동체의 담당 교역자였으면 소속을 다시 고르게 비운다
+    if (u.is_pastor) farm = u.is_dept ? await slot(u.parent_id, false) : null;
+  } else if (a.dept === null) farm = null;
+  else if (a.dept !== undefined) farm = await slot(id(a.dept), true);
+  await q.run('update users set pastor_title = $2 where id = $1', [a.id, title]);
+  if (farm === u.farm_id) return;
+  if (farm) await placeUser(q, a.id, u, farm);
+  else await q.run('update users set farm_id = null where id = $1', [a.id]);
+});
+
+// 교육부서를 맡은 교역자는 대표 관리자만 옮길 수 있다
+export const moveMember = (a, me) => tx(async (q) => {
+  need(me.is_owner || !await q.one('select 1 from users u join groups f on f.id = u.farm_id where u.id = $1 and f.is_pastor and f.is_dept', [a.id]), 'owner_only', 403);
+  await setFarm(q, a.id, a.farm);
+});
 
 export const saveMe = (a, me) => tx(async (q) => {
   await q.run('update users set name = $2 where id = $1', [me.id, text(a.name)]);

@@ -175,6 +175,7 @@ export const dropPush = (endpoint) => call('dropPush', { endpoint });
 export const listMembers = () => call('members');
 export const setMemberStatus = (id, status) => call('setMemberStatus', { id, status });
 export const setAdmin = (id, on) => call('setAdmin', { id, on });
+export const setPastor = (id, title, dept) => call('setPastor', { id, title, dept });
 export const moveMember = (id, farm) => call('moveMember', { id, farm });
 export const deleteMember = (id) => call('deleteMember', { id });
 export const resetPassword = (id) => call('resetPassword', { id });
