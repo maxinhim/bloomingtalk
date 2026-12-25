@@ -582,8 +582,28 @@ form .pair .f{padding:14px 12px}
 .car .line1 .cname{flex:0 0 5.2em;font-weight:700}
 .car .stop{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border-top:1px solid var(--line);padding:4px 0}
 .car .stop input{flex:1}
-.car .stop input[type=time]{flex:0 0 6em;font-weight:600;font-variant-numeric:tabular-nums}
-.car .stop input[type=time]::-webkit-calendar-picker-indicator{display:none}
+.car .time{flex:0 0 auto;min-width:6em;min-height:44px;padding:0 8px;border-radius:10px;background:var(--fill);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.car .time.auto{color:var(--sub);font-weight:500}
+.car .time[aria-expanded=true]{background:var(--brand);color:var(--onbrand)}
+.timepick{flex:1 0 100%;display:grid;gap:8px;padding:6px 0 10px}
+.hours{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.hours button,.fine button{min-height:44px;border-radius:12px;background:var(--fill);font-weight:600;font-variant-numeric:tabular-nums}
+.hours [aria-pressed=true],.fine .ok{background:var(--brand);color:var(--onbrand)}
+.hours :disabled,.fine :disabled{opacity:.4}
+.fine{display:grid;grid-template-columns:1fr 1fr 2fr;gap:6px}
+.ideas{flex:1 0 100%;display:flex;gap:6px;min-width:0;margin:0 -14px;padding:2px 14px 8px;overflow-x:auto;scrollbar-width:none}
+.ideas button{flex:none;min-height:44px;padding:5px 13px;border-radius:14px;background:var(--tint);color:var(--brand);font-size:.9rem;line-height:1.3;text-align:left;white-space:nowrap}
+.ideas b{font-weight:600}
+.ideas small{display:block;font-size:.8rem;opacity:.8}
+.courses{margin-top:18px}
+.courses h2{margin:0 0 8px;font-size:.9375rem;font-weight:600;color:var(--sub)}
+.courses .ideas{margin:0 -16px;padding:0 16px 12px}
+.btn.again{display:block;height:auto;margin-top:14px;padding:10px 14px;line-height:1.35}
+.again small{display:block;font-size:.85rem;font-weight:400;opacity:.85}
+.saved{display:flex;align-items:center;gap:8px;min-height:52px;text-align:left}
+.saved span{flex:1;line-height:1.4}
+.saved small{display:block;color:var(--sub);font-size:.85rem}
+.saved button{flex:none;width:44px;min-height:44px;color:var(--sub)}
 .car .line1 input{flex:1 1 0}
 .car .line1 input[type=tel]{flex:1.7 1 0}
 .car .stop .ic{flex:none;width:40px;color:var(--sub)}

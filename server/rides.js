@@ -209,6 +209,37 @@ function riderWords(before, after, place, first, changed) {
   return `${first ? '시간표가 나왔어요' : '시간표가 바뀌었어요'}. 내 탑승 시간은 아직 정하는 중이에요`;
 }
 
+// 다음에 빨리 짤 수 있게 운행자와 코스를 남긴다. 이름이나 방면을 고친 차량은 예전 코스를 새것으로 바꾼다
+async function keepBook(q, r, cars) {
+  await q.run("select pg_advisory_xact_lock(hashtext('ride_book'))");
+  for (const c of cars) {
+    if (c.driver) {
+      const known = !c.phone && await q.one("select 1 from ride_people where name = $1 and phone <> ''", [c.driver]);
+      if (!known) await q.run('insert into ride_people (name, phone) values ($1, $2) on conflict (name, phone) do update set used_at = now()', [c.driver, c.phone]);
+      if (c.phone) await q.run("delete from ride_people where name = $1 and phone = ''", [c.driver]);
+    }
+    const old = r.cars.find((x) => x.id === c.id);
+    if (old && (old.name !== c.name || old.area !== c.area)) await q.run('delete from ride_courses where title = $1 and name = $2 and area = $3', [r.title, old.name, old.area]);
+  }
+  for (const c of cars.filter((x) => x.stops.length)) {
+    await q.run(`insert into ride_courses (title, name, area, starts, car) values ($1, $2, $3, $4, $5)
+      on conflict (title, name, area) do update set starts = excluded.starts, car = excluded.car, used_at = now()`, [r.title, c.name, c.area, r.starts, JSON.stringify(c)]);
+  }
+}
+
+export async function rideBook() {
+  const [people, courses] = await Promise.all([
+    db.rows('select id, name, phone from ride_people order by used_at desc, id limit 100'),
+    db.rows('select id, title, starts, car from ride_courses order by used_at desc, id limit 60'),
+  ]);
+  return { people, courses };
+}
+
+export async function dropRideBook(a) {
+  need(['person', 'course'].includes(a.kind));
+  await db.run(`delete from ${a.kind === 'person' ? 'ride_people' : 'ride_courses'} where id = $1`, [id(a.id)]);
+}
+
 // 시간표를 확정하거나 고친다. seats는 화면에서 배정한 [{id, rev, stop}]이고, 그사이 바뀌거나 새로 온 신청은 건드리지 않는다
 export async function savePlan(a, me) {
   const cars = readCars(a.cars);
@@ -222,6 +253,7 @@ export async function savePlan(a, me) {
     const changed = !r.version || flat(was) !== flat(now);
     await q.run('update rides set cars = $2, version = version + 1, planned_at = case when $3 then now() else planned_at end where id = $1',
       [r.id, JSON.stringify(cars), changed]);
+    if (changed) await keepBook(q, r, cars);
     const list = [];
     for (const ask of await q.rows('select * from ride_asks where ride_id = $1 order by id', [r.id])) {
       const seat = a.seats.find((s) => s?.id === ask.id && s.rev === ask.rev);
@@ -246,4 +278,4 @@ export async function savePlan(a, me) {
 }
 
 // 새 시간표를 만들 때 불러올 지난 시간표
-export const oldPlans = (a) => db.rows('select id, title, day, cars from rides where version > 0 and id <> $1 order by day desc, id desc limit 12', [id(a.id)]);
+export const oldPlans = (a) => db.rows('select id, title, day, starts, cars from rides where version > 0 and id <> $1 order by day desc, id desc limit 12', [id(a.id)]);
