@@ -43,7 +43,6 @@ export default function Auth() {
       <form className="auth" noValidate onSubmit={submit}>
         <Brand />
         <h1>묵상과 감사, 나눔을 함께해요</h1>
-        {joining && <p className="lead">가입하면 관리자가 확인한 뒤 승인해요.</p>}
         {joining && (
           <>
             <Tip className="up">프로필 사진을 설정할 수 있어요</Tip>

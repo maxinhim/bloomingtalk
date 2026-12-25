@@ -99,8 +99,8 @@ export async function signup({ email, password, name, farm, avatar }, ctx) {
     // 앱을 연 뒤 가장 먼저 가입한 사람이 대표 관리자가 된다
     const first = !await q.one('select 1 from users limit 1');
     const hasOrg = await q.one("select 1 from groups where type = 'farm' limit 1");
-    const user = await q.one('insert into users (email, password_hash, name, status, is_admin, is_owner) values ($1, $2, $3, $4, $5, $5) returning id',
-      [email, hash, name, first ? 'approved' : 'pending', first]);
+    const user = await q.one("insert into users (email, password_hash, name, status, is_admin, is_owner) values ($1, $2, $3, 'approved', $4, $4) returning id",
+      [email, hash, name, first]);
     if (hasOrg) await setFarm(q, user.id, farm);
     if (avatar) await putAvatar(q, user.id, avatar);
     return open(q, user.id);
