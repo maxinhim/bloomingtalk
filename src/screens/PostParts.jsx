@@ -2,7 +2,7 @@ import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { errorText, when } from '../lib/format.js';
-import { Aff, Avatar, Icon, Sheet, useApp } from '../ui.jsx';
+import { Avatar, Icon, Sheet, useApp } from '../ui.jsx';
 import { Sticker } from '../Items.jsx';
 import DecoSheet from './DecoSheet.jsx';
 
@@ -48,7 +48,7 @@ export function PostAuthor({ post, about, onDeleted, onDecorated }) {
   return (
     <div className="who">
       <Avatar name={name} photo={post.avatar} />
-      <div><b>{name}</b><Aff>{post.aff}</Aff><span>{when(post.created_at)}{{ community: ' · 공동체만', farm: ' · 목장만', me: ' · 나만 보기' }[post.audience]}{about && ` · ${about}`}</span></div>
+      <div><b>{name}</b><span>{post.aff && `${post.aff} · `}{when(post.created_at)}{{ community: ' · 공동체만', farm: ' · 목장만', me: ' · 나만 보기' }[post.audience]}{about && ` · ${about}`}</span></div>
       {(post.mine || me.is_owner) && <button className="ic" aria-label="글 메뉴" onClick={() => setSheet('menu')}><Icon name="more" /></button>}
       {sheet === 'menu' && (
         <Sheet label="글 메뉴" onClose={() => setSheet(null)}>
@@ -88,12 +88,25 @@ export function PostActions({ post, onChange, onTalk }) {
     setBusy(false);
   }
 
+  // 글 내용은 넣지 않고 주소만 보낸다. 받은 사람은 로그인해야 볼 수 있다
+  async function share() {
+    const url = `${window.location.origin}/#post-${post.id}`;
+    try {
+      if (navigator.share) return void await navigator.share({ url });
+      await navigator.clipboard.writeText(url);
+      say('글 주소를 복사했어요');
+    } catch (e) {
+      if (e.name !== 'AbortError') say('공유하지 못했어요');
+    }
+  }
+
   return (
     <div className="act">
       <button className={post.liked ? 'on' : ''} aria-pressed={post.liked} aria-label={`좋아요 ${post.like_count}개`} onClick={like}>
-        <Icon name="heart" size={25} />{post.like_count || ''}
+        <Icon name="heart" size={22} />{post.like_count || ''}
       </button>
-      <button aria-label={`댓글 ${post.comment_count}개`} onClick={onTalk}><Icon name="talk" size={25} />{post.comment_count || ''}</button>
+      <button aria-label={`댓글 ${post.comment_count}개`} onClick={onTalk}><Icon name="talk" size={22} />{post.comment_count || ''}</button>
+      {post.audience !== 'me' && <button className="share" aria-label="공유하기" onClick={share}><Icon name="share" size={20} /></button>}
     </div>
   );
 }

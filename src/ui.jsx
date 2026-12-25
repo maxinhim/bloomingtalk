@@ -33,6 +33,7 @@ const PATHS = {
   person: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4.5 20.5c.6-3.7 3.6-5.5 7.5-5.5s6.9 1.8 7.5 5.5" />,
   people: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.8a3.5 3.5 0 0 1 0 6.4M17.5 14.4c2.4.7 4 2.7 4 5.6" /></>,
   deco: <><path d="M20 12.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7zM20 12.5h-5a2 2 0 0 0-2 2V20" /><path d="M8.5 10h.01M14.5 10h.01M9 13.2c.6.7 1.4 1 2.3 1" /></>,
+  share: <path d="M8.7 10.8l6.6-3.8M8.7 13.2l6.6 3.8M18 8.2a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4M6 14.7a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4M18 21.2a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4" />,
   send: <path d="M12 20V5M5.5 11.5 12 5l6.5 6.5" />,
   camera: <><path d="M3 8h4l2-3h6l2 3h4v12H3z" /><circle cx="12" cy="13.5" r="3.5" /></>,
 };
@@ -130,7 +131,7 @@ export function Fab({ onClick, children }) {
   }, []);
   return (
     <div className="fab" ref={box}>
-      <button className={small ? 'plus small' : 'plus'} aria-label={children} onClick={onClick}><Icon name="plus" size={24} /><span>{children}</span></button>
+      <button className={small ? 'plus small' : 'plus'} aria-label={children} onClick={onClick}><Icon name="plus" size={20} /><span>{children}</span></button>
     </div>
   );
 }
