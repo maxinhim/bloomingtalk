@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import { db, tx } from './db.js';
 import { need } from './fail.js';
 import { putAvatar } from './photo.js';
+import { AFF, AFF_NAME } from './posts.js';
 
 const COOKIE = '__Host-sid';
 const DAYS = 365;
@@ -30,18 +31,19 @@ async function open(q, userId) {
   return cookie(token, DAYS * 86400);
 }
 
-const USER = `select u.id, u.name, u.status, u.is_admin, u.is_owner, u.avatar, u.farm_id, f.is_pastor, f.parent_id as community_id,
-    c.name || '-' || f.name as aff,
+const USER = `select u.id, u.name, u.status, u.is_admin, u.is_owner, u.avatar, u.farm_id, f.is_pastor, f.is_dept, u.pastor_title, f.parent_id as community_id,
+    ${AFF_NAME},
     array(select m.group_id from members m where m.user_id = u.id and m.status = 'in') as clubs
-  from users u left join groups f on f.id = u.farm_id left join groups c on c.id = f.parent_id`;
+  from users u ${AFF}`;
 
 export async function currentUser(token) {
   if (!token) return null;
   const user = await db.one(`${USER} join sessions s on s.user_id = u.id where s.token_hash = $1 and s.expires_at > now()`, [sha(token)]);
   if (!user) return null;
   user.clubs = user.clubs.map(Number);
-  // 담당 교역자는 목장 모임 없이 공동체 모임에만 들어간다
-  user.groups = [!user.is_pastor && user.farm_id, user.community_id, ...user.clubs].filter(Boolean);
+  // 담당 교역자와 교육부서는 목장 모임 없이 공동체 모임에만 들어간다
+  user.own_farm = user.is_pastor || user.is_dept ? null : user.farm_id;
+  user.groups = [user.own_farm, user.community_id, ...user.clubs].filter(Boolean);
   return user;
 }
 
@@ -56,8 +58,9 @@ async function limit(key, max, minutes) {
   need(n <= max, 'too_many', 429);
 }
 
-export async function checkFarm(q, farm) {
-  need(Number.isSafeInteger(farm) && await q.one("select 1 from groups where id = $1 and type = 'farm'", [farm]), 'farm_required');
+// 교육부서의 교역자 자리는 여기서 고를 수 없다. 대표 관리자가 setPastor로만 지정한다
+async function checkFarm(q, farm) {
+  need(Number.isSafeInteger(farm) && await q.one("select 1 from groups where id = $1 and type = 'farm' and not (is_dept and is_pastor)", [farm]), 'farm_required');
 }
 
 // 새로 들어온 모임의 지난 대화는 읽은 것으로 친다
@@ -67,23 +70,53 @@ export const startReading = (q, user, groupIds) => q.run(
    on conflict (group_id, user_id) do update set last_id = excluded.last_id`, [groupIds, user]);
 
 export async function setFarm(q, user, farm) {
-  await checkFarm(q, farm);
   const old = await q.one('select farm_id from users where id = $1 for update', [user]);
   need(old, 'gone', 404);
   if (old.farm_id === farm) return;
+  await checkFarm(q, farm);
+  await placeUser(q, user, old, farm);
+}
+
+// 소속을 옮기고, 새로 들어간 모임의 지난 대화를 읽은 것으로 친다. old는 옮기기 전의 farm_id를 가진 행
+export async function placeUser(q, user, old, farm) {
   await q.run('update users set farm_id = $2 where id = $1', [user, farm]);
   const { parent_id } = await q.one('select parent_id from groups where id = $1', [farm]);
   const before = old.farm_id && await q.one('select parent_id from groups where id = $1', [old.farm_id]);
   await startReading(q, user, before?.parent_id === parent_id ? [farm] : [farm, parent_id]);
 }
 
-export async function signup({ email, password, name, farm, avatar }, ctx) {
+// 가입 코드 ---------------------------------------------------------------
+
+// 가입 화면에는 코드가 필요한지만 알려준다
+export const joinInfo = async () => ({ code: (await db.one('select is_on from join_code')).is_on });
+// 대표 관리자만 부를 수 있다
+export const joinCode = () => db.one('select code, is_on from join_code');
+export async function saveJoinCode(a) {
+  const code = text(a.code);
+  need(typeof a.on === 'boolean' && (code ? code.length >= 4 && code.length <= 20 : !a.on), 'bad_code_form');
+  await db.run('update join_code set code = $1, is_on = $2', [code, a.on]);
+}
+
+// 코드를 켰을 때만 확인한다. 대소문자는 가리지 않고, 한 곳에서 여러 번 틀리면 막는다
+async function checkCode(code, ctx) {
+  const set = await joinCode();
+  if (!set.is_on) return;
+  const key = `code:${ctx.ip}`;
+  const { n } = await db.one("select count(*) as n from attempts where key = $1 and at > now() - interval '15 minutes'", [key]);
+  need(n < 30, 'too_many', 429);
+  if (text(code).toLowerCase() === set.code.toLowerCase()) return;
+  await db.run('insert into attempts (key) values ($1)', [key]);
+  need(false, 'bad_code');
+}
+
+export async function signup({ email, password, name, farm, avatar, code }, ctx) {
   email = text(email).toLowerCase();
   name = text(name);
   need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 200, 'bad_email');
   need(goodPassword(password), 'weak_password');
   need(name && name.length <= 20, 'invalid');
   await limit(`join:${ctx.ip}`, 200, 60);
+  await checkCode(code, ctx);
   const hash = await hashPassword(password);
   ctx.cookie = await tx(async (q) => {
     await q.run("select pg_advisory_xact_lock(hashtext('signup'))");
@@ -91,8 +124,8 @@ export async function signup({ email, password, name, farm, avatar }, ctx) {
     // 앱을 연 뒤 가장 먼저 가입한 사람이 대표 관리자가 된다
     const first = !await q.one('select 1 from users limit 1');
     const hasOrg = await q.one("select 1 from groups where type = 'farm' limit 1");
-    const user = await q.one('insert into users (email, password_hash, name, status, is_admin, is_owner) values ($1, $2, $3, $4, $5, $5) returning id',
-      [email, hash, name, first ? 'approved' : 'pending', first]);
+    const user = await q.one("insert into users (email, password_hash, name, status, is_admin, is_owner) values ($1, $2, $3, 'approved', $4, $4) returning id",
+      [email, hash, name, first]);
     if (hasOrg) await setFarm(q, user.id, farm);
     if (avatar) await putAvatar(q, user.id, avatar);
     return open(q, user.id);

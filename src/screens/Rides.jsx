@@ -6,6 +6,7 @@ import { clearNote, onPush } from '../lib/push.js';
 import { back, go } from '../lib/router.js';
 import { allStops, findStop, korTime, samePlace, seatText } from '../../shared/ride.js';
 import AppHeader from '../AppHeader.jsx';
+import Pull from '../Pull.jsx';
 import { Aff, Avatar, BackHeader, Empty, Fab, Failed, Icon, Sheet, SubmitBar, useApp, useLoad } from '../ui.jsx';
 import { PushCard } from './Alerts.jsx';
 import { remember, useRemembered } from './Feed.jsx';
@@ -28,6 +29,7 @@ export function Rides() {
   return (
     <>
       <AppHeader tab="rides" title="운행신청" />
+      <Pull onRefresh={load} />
       <main {...main}>
         {failed && !rides && <Failed onRetry={load} />}
         {rides?.length === 0 && <div className="empty"><Icon name="car" size={40} />지금 신청받는 차량 운행이 없어요.</div>}

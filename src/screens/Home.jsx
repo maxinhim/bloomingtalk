@@ -4,6 +4,7 @@ import { go } from '../lib/router.js';
 import { monthDay, sundayOf, today, weekday } from '../lib/dates.js';
 import { Empty, Failed, Icon, useApp } from '../ui.jsx';
 import AppHeader from '../AppHeader.jsx';
+import Pull from '../Pull.jsx';
 import { remember, useRemembered } from './Feed.jsx';
 
 // '12월 24일(목) 저녁 8시 본당. 많은 참여…'처럼 날짜로 시작하는 광고는 일정으로 보여준다
@@ -57,6 +58,7 @@ export default function Home() {
   return (
     <>
       <AppHeader tab="home" title="사톡" />
+      <Pull onRefresh={load} />
       <main {...main}>
         {failed && !data && <Failed onRetry={load} />}
         {data && (

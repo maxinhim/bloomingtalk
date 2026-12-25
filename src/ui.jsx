@@ -16,6 +16,7 @@ const PATHS = {
   book: <path d="M5 3h13a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5zM5 3v18M12 15.5l-2.8-2.8a1.8 1.8 0 0 1 2.8-2.2 1.8 1.8 0 0 1 2.8 2.2z" />,
   gift: <path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8S11 3 8 3a2.5 2.5 0 0 0 0 5zM12 8s1-5 4-5a2.5 2.5 0 0 1 0 5z" />,
   news: <path d="M4 10v4h3l9 4.5V5.5L7 10zM7 14l1.5 6H11l-1.3-5M19 9.5a3.5 3.5 0 0 1 0 5" />,
+  refresh: <path d="M20 12a8 8 0 1 1-2.5-5.8M20 3.5V8h-4.5" />,
   bell: <path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 8H4c0-1 2-2 2-8M10 20.5a2.2 2.2 0 0 0 4 0" />,
   heart: <path d="M12 20.5 4 12.6a5 5 0 0 1 8-6.1 5 5 0 0 1 8 6.1z" />,
   talk: <path d="M12 4c5 0 9 3.2 9 7.5S17 19 12 19c-.8 0-1.5-.1-2.2-.2L6 21v-3.6c-1.8-1.4-3-3.5-3-5.9C3 7.2 7 4 12 4z" />,
@@ -178,23 +179,35 @@ export function Sheet({ label, onClose, children }) {
   ), document.getElementById('app'));
 }
 
-// 공동체를 고르면 그 공동체의 목장만 나온다
+export const communityName = (c) => (c.is_dept ? c.name : `${c.name} 공동체`);
+
+// 공동체를 고르면 그 공동체의 목장만 나온다. 교육부서는 목장 없이 부서만 고른다
 export function FarmPicker({ org, value, onChange }) {
   const { community, farm } = value;
-  const farms = org.find((c) => c.id === community)?.farms ?? [];
+  const first = useRef(value).current;
+  const chosen = org.find((c) => c.id === community);
+  const farms = chosen?.farms ?? [];
+  const depts = org.filter((c) => c.is_dept);
+  const choose = (cid) => {
+    const c = org.find((x) => x.id === cid);
+    // 부서를 맡은 교역자가 다른 곳을 골랐다가 돌아오면 원래 자리를 지킨다
+    const seat = c?.is_dept && (cid === first.community ? first.farm : realFarms(c)[0].id);
+    onChange({ community: cid, farm: seat || null });
+  };
+  const options = (list) => list.map((c) => <option key={c.id} value={c.id}>{communityName(c)}</option>);
   const number = (e) => (e.target.value ? Number(e.target.value) : null);
   return (
     <>
       <label htmlFor="community">공동체</label>
-      <select className="f" id="community" value={community ?? ''} onChange={(e) => onChange({ community: number(e), farm: null })}>
+      <select className="f" id="community" value={community ?? ''} onChange={(e) => choose(number(e))}>
         <option value="">공동체를 골라주세요</option>
-        {org.map((c) => <option key={c.id} value={c.id}>{c.name} 공동체</option>)}
+        {depts.length ? <><optgroup label="공동체">{options(org.filter((c) => !c.is_dept))}</optgroup><optgroup label="교육부서">{options(depts)}</optgroup></> : options(org)}
       </select>
-      <label htmlFor="farm">목장</label>
+      {!chosen?.is_dept && <><label htmlFor="farm">목장</label>
       <select className="f" id="farm" value={farm ?? ''} disabled={!community} onChange={(e) => onChange({ community, farm: number(e) })}>
         <option value="">{community ? '목장을 골라주세요' : '공동체를 먼저 골라주세요'}</option>
         {farms.map((f) => <option key={f.id} value={f.id}>{farmName(f)}</option>)}
-      </select>
+      </select></>}
     </>
   );
 }
@@ -202,6 +215,7 @@ export const realFarms = (community) => community.farms.filter((f) => !f.is_past
 export const farmName = (f) => f.name + (f.leader ? ` (${f.leader})` : '');
 
 // 불러오기, 실패, 다시 시도를 한곳에서 다룬다
+// load는 새로 받았으면 true를 돌려준다
 export function useLoad(fetch, deps = []) {
   const [data, setData] = useState(undefined);
   const [failed, setFailed] = useState(false);
@@ -212,8 +226,10 @@ export function useLoad(fetch, deps = []) {
     try {
       const next = await fetch();
       if (turn === latest.current) setData(next);
+      return true;
     } catch {
       if (turn === latest.current) setFailed(true);
+      return false;
     }
   };
   useEffect(() => { load(); return () => { latest.current += 1; }; }, deps);

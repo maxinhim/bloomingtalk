@@ -1,6 +1,6 @@
 import { db } from './db.js';
 import { need } from './fail.js';
-import { AFF } from './posts.js';
+import { AFF, AFF_NAME } from './posts.js';
 import { notify } from './push.js';
 
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -12,10 +12,21 @@ export const UNREAD = `(select count(*) from messages m left join reads r on r.g
   + (select count(*) from directs d left join direct_reads r on r.user_id = $1 and r.other_id = d.from_id
     where d.to_id = $1 and d.id > coalesce(r.last_id, 0))`;
 
+const NAME = "case when g.type = 'farm' then pc.name || ' ' || g.name when g.type = 'community' and not g.is_dept then g.name || ' 공동체' else g.name end";
+
+// 아직 읽지 않은 대화 가운데 가장 나중 것. 종 아래에 미리 보여준다
+export const NEWEST = `(select row_to_json(x) from (select m.id, m.group_id, ${NAME} as name, u.name as author, left(m.body, 80) as body, m.created_at
+      from messages m join users u on u.id = m.author_id join groups g on g.id = m.group_id left join groups pc on pc.id = g.parent_id
+        left join reads r on r.group_id = m.group_id and r.user_id = $1
+      where m.group_id = any($2::bigint[]) and m.author_id <> $1 and m.id > coalesce(r.last_id, 0) order by m.id desc limit 1) x) as room,
+    (select row_to_json(x) from (select d.id, d.from_id, u.name, u.avatar, left(d.body, 80) as body, d.created_at
+      from directs d join users u on u.id = d.from_id left join direct_reads r on r.user_id = $1 and r.other_id = d.from_id
+      where d.to_id = $1 and d.id > coalesce(r.last_id, 0) order by d.id desc limit 1) x) as direct`;
+
 // 메시지함: 내 모임의 단체 채팅과 1:1 채팅
 export async function inbox(_a, me) {
   const [rooms, people] = await Promise.all([
-    db.rows(`select g.id, case when g.type = 'farm' then pc.name || ' ' || g.name when g.type = 'community' then g.name || ' 공동체' else g.name end as name,
+    db.rows(`select g.id, ${NAME} as name,
         l.body, l.author, l.author_id = $1 as mine, l.created_at,
         (select count(*) from messages m where m.group_id = g.id and m.author_id <> $1
           and m.id > coalesce((select last_id from reads r where r.group_id = g.id and r.user_id = $1), 0)) as unread
@@ -35,7 +46,7 @@ export async function inbox(_a, me) {
 }
 
 export async function person(a) {
-  return db.one(`select u.id, u.name, u.avatar, u.status = 'approved' as active, c.name || '-' || f.name as aff from users u ${AFF} where u.id = $1`, [a.id]);
+  return db.one(`select u.id, u.name, u.avatar, u.status = 'approved' as active, ${AFF_NAME} from users u ${AFF} where u.id = $1`, [a.id]);
 }
 
 // 두 사람만 볼 수 있다. after 뒤에 온 대화, 없으면 최근 100개, before가 있으면 그 앞의 100개

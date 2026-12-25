@@ -9,6 +9,7 @@ import { Empty, Failed, Icon, Photo, ShareBadge, useApp } from '../ui.jsx';
 import Chips from '../Chips.jsx';
 import WriteButton from '../WriteButton.jsx';
 import AppHeader from '../AppHeader.jsx';
+import Pull from '../Pull.jsx';
 import { Cards, isShiny } from '../Items.jsx';
 import { Heading, PostActions, PostAuthor, PostBody } from './PostParts.jsx';
 import { goRegister, latestBoard, SermonCard } from './SermonWeek.jsx';
@@ -33,8 +34,10 @@ export function useRemembered(key, filter, fetch) {
     try {
       const next = await fetch(memory[key].data);
       if (call === latest.current) setData(next);
+      return true;
     } catch {
       if (call === latest.current) setFailed(true);
+      return false;
     }
   }, [key, fetch]);
 
@@ -87,10 +90,12 @@ export const PAGE = 20;
 
 // 아침묵상은 어느 카테고리에서나 boardId의 설교(없으면 가장 최근 설교)를 위에, 그 설교의 묵상 글을 아래에 보여준다
 export default function Feed({ kind, boardId }) {
-  const { refreshBadges } = useApp();
+  const { me, refreshBadges } = useApp();
   const key = boardId ? `board-${boardId}` : kind;
   remember(key);
-  const [filter, setFilter] = useState(memory[key].filter);
+  // 교육부서에는 목장이 없다
+  const filters = KINDS[kind].filters.filter(([name]) => name !== 'farm' || !me.is_dept);
+  const [filter, setFilter] = useState(filters.some(([name]) => name === memory[key].filter) ? memory[key].filter : 'all');
   const count = useRef(PAGE);
   const boards = kind === 'morning';
 
@@ -119,7 +124,7 @@ export default function Feed({ kind, boardId }) {
     setFilter(next);
     main.ref.current.scrollTop = 0;
   };
-  const swipe = useSwipe(KINDS[kind].filters.map(([name]) => name), filter, choose);
+  const swipe = useSwipe(filters.map(([name]) => name), filter, choose);
   const more = () => {
     count.current = data.posts.length + PAGE;
     return load();
@@ -128,8 +133,9 @@ export default function Feed({ kind, boardId }) {
   return (
     <>
       <AppHeader tab={kind} title={KINDS[kind].name} />
+      <Pull onRefresh={load} />
       <main {...main} {...swipe}>
-        <Chips options={KINDS[kind].filters} value={filter} onChoose={choose} />
+        <Chips options={filters} value={filter} onChoose={choose} />
         {failed && !data && <Failed onRetry={load} />}
         {boards && data && !data.board && <NoSermon boards={data.boards} />}
         {boards && data?.board && (

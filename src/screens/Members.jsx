@@ -1,19 +1,22 @@
 import { useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
 import { errorText, when } from '../lib/format.js';
-import { Avatar, BackHeader, Empty, Failed, Sheet, useApp } from '../ui.jsx';
+import { Avatar, BackHeader, Empty, Failed, Icon, Sheet, useApp, useLoad } from '../ui.jsx';
 
 // 대표 관리자만 쓴다
 export default function Members() {
-  const { me, say } = useApp();
+  const { me, say, loadMe } = useApp();
   const [members, setMembers] = useState(null);
+  const [org, setOrg] = useState([]);
   const [failed, setFailed] = useState(false);
   const [asking, setAsking] = useState(null);
 
   const load = async () => {
     setFailed(false);
     try {
-      setMembers(await api.listMembers());
+      const [people, groups] = await Promise.all([api.listMembers(), api.listOrg()]);
+      setMembers(people);
+      setOrg(groups);
     } catch {
       setFailed(true);
     }
@@ -63,6 +66,17 @@ export default function Members() {
     }
   }
 
+  async function setPastor(member, title, dept) {
+    setAsking(null);
+    try {
+      await api.setPastor(member.id, title, dept);
+      await Promise.all([load(), member.id === me.id && loadMe()]);
+      say(title ? `${member.name}님을 교역자로 지정했어요` : `${member.name}님을 교역자에서 해제했어요`);
+    } catch (e) {
+      say(errorText(e));
+    }
+  }
+
   const group = (title, status, action) => {
     const list = members.filter((m) => m.status === status);
     return list.length > 0 && (
@@ -91,8 +105,9 @@ export default function Members() {
         {failed && !members && <Failed onRetry={load} />}
         {members && (
           <>
+            <JoinCode />
             {group('승인 대기', 'pending', (m) => <>{block(m)}{approve(m)}</>)}
-            {group('교인', 'approved', (m) => !m.is_owner && manage(m))}
+            {group('교인', 'approved', manage)}
             {group('차단됨', 'blocked', (m) => <>{drop(m)}{approve(m)}</>)}
           </>
         )}
@@ -100,12 +115,16 @@ export default function Members() {
       {asking?.step === 'menu' && (
         <Sheet key="menu" label="교인 관리" onClose={() => setAsking(null)}>
           <p>{asking.member.name}님</p>
-          <button className="btn g" onClick={() => setAsking({ ...asking, step: 'admin' })}>{asking.member.is_admin ? '관리자 해제하기' : '관리자로 지정하기'}</button>
-          <button className="btn g" onClick={() => setAsking({ ...asking, step: 'reset' })}>비밀번호 새로 만들기</button>
+          <button className="btn g" onClick={() => setAsking({ ...asking, step: 'pastor' })}>{isPastor(org, asking.member) ? '교역자 명칭·부서 바꾸기' : '교역자로 지정하기'}</button>
+          {!asking.member.is_owner && <button className="btn g" onClick={() => setAsking({ ...asking, step: 'admin' })}>{asking.member.is_admin ? '관리자 해제하기' : '관리자로 지정하기'}</button>}
+          {!asking.member.is_owner && <button className="btn g" onClick={() => setAsking({ ...asking, step: 'reset' })}>비밀번호 새로 만들기</button>}
           {!asking.member.is_admin && <button className="btn g on" onClick={() => setAsking({ ...asking, step: 'block' })}>차단하기</button>}
           {!asking.member.is_admin && <button className="btn g on" onClick={() => setAsking({ ...asking, step: 'delete' })}>아이디 삭제하기</button>}
           <button className="btn g" onClick={() => setAsking(null)}>닫기</button>
         </Sheet>
+      )}
+      {asking?.step === 'pastor' && (
+        <PastorSheet key="pastor" org={org} member={asking.member} onClose={() => setAsking(null)} onSave={(title, dept) => setPastor(asking.member, title, dept)} />
       )}
       {asking?.step === 'admin' && (
         <Sheet key="admin" label="관리자 지정" onClose={() => setAsking(null)}>
@@ -145,5 +164,81 @@ export default function Members() {
         </Sheet>
       )}
     </>
+  );
+}
+
+// 가입할 때 코드를 받을지와 그 코드를 정한다
+function JoinCode() {
+  const { say } = useApp();
+  const { data, load } = useLoad(api.getJoinCode);
+  // 코드를 적는 창. 저장하면서 켤지를 담는다
+  const [editing, setEditing] = useState(null);
+  if (!data) return null;
+
+  async function save(code, on) {
+    try {
+      await api.saveJoinCode(code, on);
+      await load();
+      setEditing(null);
+      say(on ? '이제 코드를 아는 사람만 가입해요' : data.is_on ? '이제 코드 없이 가입해요' : '가입 코드를 저장했어요');
+    } catch (e) {
+      say(errorText(e));
+    }
+  }
+
+  return (
+    <>
+      <div className="rows">
+        <button role="switch" aria-checked={data.is_on} onClick={() => (data.is_on || data.code ? save(data.code, !data.is_on) : setEditing({ on: true }))}>
+          <span>가입할 때 코드 받기<small>{data.is_on ? '코드를 아는 사람만 가입할 수 있어요' : '지금은 누구나 코드 없이 바로 가입해요'}</small></span><i className="sw" />
+        </button>
+        <button onClick={() => setEditing({ on: data.is_on })}><span>가입 코드</span><b>{data.code || '정하기'}</b><Icon name="next" size={18} /></button>
+      </div>
+      {editing && (
+        <Sheet label="가입 코드" onClose={() => setEditing(null)}>
+          <form onSubmit={(e) => { e.preventDefault(); save(new FormData(e.currentTarget).get('code').trim(), editing.on); }}>
+            <label htmlFor="join-code" style={{ marginTop: 0 }}>가입 코드</label>
+            <input className="f" id="join-code" name="code" autoComplete="off" autoCapitalize="none" minLength={4} maxLength={20} required placeholder="4~20자" defaultValue={data.code} />
+            <button className="btn" style={{ marginTop: 20 }}>저장</button>
+          </form>
+          <button className="btn g" onClick={() => setEditing(null)}>닫기</button>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+const homeOf = (org, member) => org.find((c) => c.farms.some((f) => f.id === member.farm_id));
+const isPastor = (org, member) => !!member.pastor_title || !!homeOf(org, member)?.farms.some((f) => f.is_pastor && f.id === member.farm_id);
+
+// 교역자의 명칭과 맡은 교육부서를 정한다. 부서를 맡지 않아도 된다
+function PastorSheet({ org, member, onSave, onClose }) {
+  const { say } = useApp();
+  const home = homeOf(org, member);
+  const [title, setTitle] = useState(member.pastor_title);
+  // 교육부서 번호, 'keep'(지금 소속 그대로), 'none'(소속 없음)
+  const [place, setPlace] = useState(home?.is_dept ? String(home.id) : home ? 'keep' : 'none');
+  const save = (e) => {
+    e.preventDefault();
+    if (!title.trim()) return say('명칭을 적어주세요');
+    onSave(title.trim(), place === 'keep' ? undefined : place === 'none' ? null : Number(place));
+  };
+  return (
+    <Sheet label="교역자 지정" onClose={onClose}>
+      <form onSubmit={save}>
+        <p style={{ padding: 0 }}>{member.name}님 교역자 지정</p>
+        <label htmlFor="pastor-title">명칭</label>
+        <input className="f" id="pastor-title" maxLength={20} placeholder="예: 전도사, 행정목사" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <label htmlFor="pastor-place">맡은 교육부서</label>
+        <select className="f" id="pastor-place" value={place} onChange={(e) => setPlace(e.target.value)}>
+          {org.filter((c) => c.is_dept).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {home && !home.is_dept && <option value="keep">맡은 부서 없음 (지금 소속 그대로)</option>}
+          <option value="none">맡은 부서 없음 (소속 없이 교역자만)</option>
+        </select>
+        <button className="btn" style={{ marginTop: 20 }}>저장</button>
+      </form>
+      {isPastor(org, member) && <button className="btn g on" onClick={() => onSave('')}>교역자 해제하기</button>}
+      <button className="btn g" onClick={onClose}>닫기</button>
+    </Sheet>
   );
 }

@@ -13,10 +13,13 @@ export const VISIBLE = `(p.author_id = $1 or (not p.is_private and (p.audience_i
   and (p.group_id is null or p.group_id = any($2::bigint[]))`;
 // '공동체-목장' 글자를 만드는 연결. u가 글쓴이다
 export const AFF = 'left join groups f on f.id = u.farm_id left join groups c on c.id = f.parent_id';
+// 교육부서는 목장 없이 부서만, 교역자는 명칭을 뒤에 붙인다. 예: 남성A-1목장, 영아부, 영아부 전도사, 행정목사
+export const AFF_NAME = `nullif(btrim(concat_ws(' ', concat_ws('-', c.name,
+    case when not (f.is_dept or (f.is_pastor and u.pastor_title <> '')) then f.name end), u.pastor_title)), '') as aff`;
 
 const SELECT = `select p.id, p.kind, p.title, p.ref, p.body, p.items, p.place, p.contact, p.author_id, p.photo_id, p.sticker, p.cards, p.share_status,
     case when p.is_private then 'me' else coalesce(t.type, 'all') end as audience,
-    case when p.author_id = $1 then p.audience_id end as audience_id, p.sermon_id, p.group_id, p.created_at, p.author_id = $1 as mine, u.name as author, u.avatar, c.name || '-' || f.name as aff,
+    case when p.author_id = $1 then p.audience_id end as audience_id, p.sermon_id, p.group_id, p.created_at, p.author_id = $1 as mine, u.name as author, u.avatar, ${AFF_NAME},
     s.preached_on, g.name as group_name,
     (select count(*) from likes l where l.post_id = p.id) as like_count,
     exists (select 1 from likes l where l.post_id = p.id and l.user_id = $1) as liked,
@@ -28,9 +31,9 @@ const SELECT = `select p.id, p.kind, p.title, p.ref, p.body, p.items, p.place, p
 const FILTERS = {
   all: () => 'true',
   mine: () => 'p.author_id = $1',
-  // 나와 같은 공동체, 같은 목장 사람들이 쓴 글. 담당 교역자는 목장이 없다
+  // 나와 같은 공동체, 같은 목장 사람들이 쓴 글. 담당 교역자와 교육부서는 목장이 없다
   community: (add, me) => `u.farm_id in (select id from groups where parent_id = ${add(me.community_id)}::bigint)`,
-  farm: (add, me) => `u.farm_id = ${add(me.is_pastor ? null : me.farm_id)}::bigint`,
+  farm: (add, me) => `u.farm_id = ${add(me.own_farm)}::bigint`,
 };
 
 export async function posts({ kind, filter = 'all', sermon, group, count = 20 }, me) {
@@ -66,13 +69,13 @@ async function readAudience(q, a, old, me) {
   if (['all', 'me'].includes(a.audience)) return { is_private: a.audience === 'me', audience_id: null };
   need(['community', 'farm'].includes(a.audience));
   // 고칠 때 범위를 바꾸지 않았으면, 그사이 소속이 바뀌었어도 처음 고른 모임을 지킨다
-  const pick = a.audience === 'farm' && me.is_pastor && a.farm ? id(a.farm) : null;
+  const pick = a.audience === 'farm' && me.is_pastor && !me.is_dept && a.farm ? id(a.farm) : null;
   if (pick && pick !== old?.audience_id) {
     need(await q.one("select 1 from groups where id = $1 and parent_id = $2 and type = 'farm' and not is_pastor", [pick, me.community_id]), 'farm_required');
     return { is_private: false, audience_id: pick };
   }
   const kept = old?.audience_id && await q.one('select id from groups where id = $1 and type = $2', [old.audience_id, a.audience]);
-  const gid = kept ? kept.id : a.audience === 'community' ? me.community_id : !me.is_pastor && me.farm_id;
+  const gid = kept ? kept.id : a.audience === 'community' ? me.community_id : me.own_farm;
   need(gid, 'farm_required');
   return { is_private: false, audience_id: gid };
 }
@@ -167,7 +170,7 @@ export const setLike = (a, me) => tx(async (q) => {
 // 댓글 -------------------------------------------------------------------
 
 export async function comments(a, me) {
-  return db.rows(`select m.id, m.body, m.created_at, m.author_id = $1 as mine, u.name as author, u.avatar, c.name || '-' || f.name as aff
+  return db.rows(`select m.id, m.body, m.created_at, m.author_id = $1 as mine, u.name as author, u.avatar, ${AFF_NAME}
     from comments m join posts p on p.id = m.post_id join users u on u.id = m.author_id ${AFF}
     where ${VISIBLE} and p.id = $3 order by m.id`, [me.id, me.groups, id(a.id)]);
 }

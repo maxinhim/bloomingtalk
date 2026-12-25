@@ -35,6 +35,7 @@ function call(name, args = {}) {
 
 export const getMe = () => call('me');
 export const listOrg = () => call('org');
+export const joinInfo = () => call('joinInfo');
 export const signup = ({ avatar, ...fields }) => call('signup', { ...fields, avatar: base64(avatar) });
 export const login = (fields) => call('login', fields);
 export const logout = () => call('logout');
@@ -177,9 +178,12 @@ export const dropPush = (endpoint) => call('dropPush', { endpoint });
 export const listMembers = () => call('members');
 export const setMemberStatus = (id, status) => call('setMemberStatus', { id, status });
 export const setAdmin = (id, on) => call('setAdmin', { id, on });
+export const setPastor = (id, title, dept) => call('setPastor', { id, title, dept });
 export const moveMember = (id, farm) => call('moveMember', { id, farm });
 export const deleteMember = (id) => call('deleteMember', { id });
 export const resetPassword = (id) => call('resetPassword', { id });
+export const getJoinCode = () => call('joinCode');
+export const saveJoinCode = (code, on) => call('saveJoinCode', { code, on });
 export const saveOrg = (fields) => call('saveOrg', fields);
 export const deleteOrg = (id) => call('deleteOrg', { id });
 export const importData = (data) => call('importData', data);

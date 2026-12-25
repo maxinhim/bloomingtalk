@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as api from './lib/api.js';
-import { go, useRoute } from './lib/router.js';
+import { go, onLeaving, useRoute } from './lib/router.js';
 import { KINDS } from './lib/kinds.js';
 import { onPush, syncPush } from './lib/push.js';
 import { useSwipe } from './lib/swipe.js';
@@ -50,6 +50,8 @@ export default function App() {
     localStorage.setItem('font', font);
   }, [font]);
 
+  useEffect(() => onLeaving(() => say('한 번 더 누르면 사톡이 종료돼요')), [say]);
+
   const loadMe = useCallback(async () => {
     try {
       const next = await api.getMe();
@@ -74,7 +76,7 @@ export default function App() {
   const id = me?.id;
   useEffect(() => clearFeeds, [id]);
 
-  // 새 메시지 숫자. 휴대폰 알림이 오면 바로, 아니면 앱을 만지고 있는 동안에만 1분마다 확인해 무료 사용량을 아낀다
+  // 새 메시지 숫자. 휴대폰 알림이 오면 바로, 아니면 앱을 만지고 있는 동안에만 15초마다 확인해 무료 사용량을 아낀다
   const approved = me?.status === 'approved';
   useEffect(() => {
     if (!approved) return undefined;
@@ -83,7 +85,7 @@ export default function App() {
     const touch = () => { touched = Date.now(); };
     const check = setInterval(() => {
       if (document.visibilityState === 'visible' && Date.now() - touched < 5 * 60000) refreshBadges();
-    }, 60000);
+    }, 15000);
     const onShow = () => document.visibilityState === 'visible' && refreshBadges();
     document.addEventListener('visibilitychange', onShow);
     window.addEventListener('pointerdown', touch);
