@@ -1,4 +1,5 @@
-import { allStops, findStop, matchStop, seatText, withDrivers } from '../shared/ride.js';
+import { randomBytes } from 'node:crypto';
+import { allStops, findStop, matchStop, putStop, samePlace, seatText, withDrivers } from '../shared/ride.js';
 import { db, tx } from './db.js';
 import { need } from './fail.js';
 import { AFF, AFF_NAME } from './posts.js';
@@ -275,6 +276,43 @@ export async function savePlan(a, me) {
   });
   sendAll(sends);
   return { told };
+}
+
+// 신청 한 건을 바로 배정한다. stop은 시간표에 있는 정류장, time은 신청한 곳에 새로 서는 시간이고, 둘 다 없으면 배정을 푼다.
+// 탑승 시간이 바뀌는 본인과, 정류장이 늘어난 차의 자원한 운행자에게만 알린다
+export async function seatAsk(a, me) {
+  sendAll(await tx(async (q) => {
+    const r = await lockRide(q, a.id);
+    const ask = await q.one('select * from ride_asks where id = $1 and ride_id = $2', [id(a.ask), r.id]);
+    need(ask && ask.rev === a.rev, 'ask_stale', 409);
+    const drivers = await driversOf(q, r.id);
+    const sends = [];
+    let { cars } = r;
+    let stop = a.stop ?? null;
+    if (a.time) {
+      need(TIME.test(a.time));
+      const car = cars.find((c) => c.id === a.car);
+      need(car, 'ride_stale', 409);
+      stop = car.stops.find((s) => s.time === a.time && samePlace(s.place, ask.place))?.id;
+      if (!stop) {
+        need(car.stops.length < 40);
+        stop = randomBytes(6).toString('hex');
+        const next = { ...car, stops: putStop(car.stops, { id: stop, place: ask.place, time: a.time }) };
+        cars = cars.map((c) => (c === car ? next : c));
+        await q.run('update rides set cars = $2, version = version + 1, planned_at = now() where id = $1', [r.id, JSON.stringify(cars)]);
+        await keepBook(q, r, [next]);
+        const driver = car.need && drivers.find((d) => d.car === car.id);
+        if (driver) sends.push(await tellRider(q, r, me, driver.user_id, `운행할 ${car.name}의 시간표가 바뀌었어요. 확인해주세요`));
+      }
+    }
+    const now = withDrivers(cars, drivers);
+    need(!stop || findStop(now, stop), 'ride_stale', 409);
+    if (stop === ask.stop) return sends;
+    // rev를 올려, 이 신청을 예전에 불러온 화면이 배정을 되돌리지 못하게 한다
+    await q.run('update ride_asks set stop = $2, rev = rev + 1 where id = $1', [ask.id, stop]);
+    sends.push(await tellRider(q, r, me, ask.user_id, riderWords(findStop(withDrivers(r.cars, drivers), ask.stop), findStop(now, stop), ask.place, false, true)));
+    return sends;
+  }));
 }
 
 // 새 시간표를 만들 때 불러올 지난 시간표

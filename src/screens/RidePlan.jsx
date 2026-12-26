@@ -3,9 +3,9 @@ import * as api from '../lib/api.js';
 import { monthDay } from '../lib/dates.js';
 import { errorText } from '../lib/format.js';
 import { back } from '../lib/router.js';
-import { addMin, allStops, findStop, flowTimes, korTime, matchStop, moveStops, samePlace, stopIdeas } from '../../shared/ride.js';
-import { BackHeader, Empty, Failed, Icon, Sheet, SubmitBar, useApp, useLoad } from '../ui.jsx';
-import { BookSheet, courseSub, Ideas, TimePick } from './RideParts.jsx';
+import { addMin, allStops, findStop, flowTimes, korTime, matchStop, moveStops, putStop, samePlace, stopIdeas } from '../../shared/ride.js';
+import { BackHeader, Empty, Failed, Icon, SubmitBar, useApp, useLoad } from '../ui.jsx';
+import { AskCard, BookSheet, courseSub, Ideas, SeatSheet, TimePick } from './RideParts.jsx';
 
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
 const newStop = (place = '', gap) => ({ id: newId(), place, time: '', gap });
@@ -181,9 +181,9 @@ export default function RidePlan({ id }) {
             {waiting.length > 0 && (
               <section className="news waiting">
                 <h2>배정할 신청 <small>{waiting.reduce((n, w) => n + w.asks.length, 0)}건</small></h2>
-                <ul>{waiting.map((w) => (
-                  <li key={w.asks[0].id}><div><h3>{w.place}</h3><p>{names(w.asks)}</p></div><button type="button" className="edit" aria-label={`${w.place} 배정하기`} onClick={() => setPlacing(w)}>배정</button></li>
-                ))}</ul>
+                {waiting.map((w) => (
+                  <AskCard key={w.asks[0].id} need name={w.asks.length > 1 ? `${w.asks[0].name} 외 ${w.asks.length - 1}` : w.asks[0].name} people={w.asks.reduce((n, a) => n + a.people, 0)} place={w.place} note={w.asks.some((a) => a.note)} onClick={() => setPlacing(w)} />
+                ))}
               </section>
             )}
             {!plan.cars.length && data.old.length > 0 && (
@@ -247,42 +247,19 @@ export default function RidePlan({ id }) {
       {listing && <BookSheet book={book} onClose={() => setListing(false)}
         onDrop={(kind, id) => setBook((b) => (kind === 'person' ? { ...b, people: b.people.filter((x) => x.id !== id) } : { ...b, courses: b.courses.filter((x) => x.id !== id) }))} />}
       {placing && (
-        <PlaceSheet placing={placing} cars={plan.cars} onClose={() => setPlacing(null)}
+        <SeatSheet place={placing.place} cars={plan.cars} from={placing.from} near={r.starts} canAddCar={plan.cars.length < 20} onClose={() => setPlacing(null)}
+          head={<p><b>{names(placing.asks)}</b><span className="t">{placing.place}</span>{placing.asks.filter((a) => a.note).map((a) => <span className="t" key={a.id}>{a.note}</span>)}</p>}
+          people={(stopId) => r.asks.reduce((n, a) => n + (stopOf(a) === stopId ? a.people : 0), 0)}
           onStop={(stopId) => { seat(placing.asks.map((a) => a.id), stopId); setPlacing(null); }}
-          onNew={(carId) => {
-            const stop = newStop(placing.place);
+          onNew={(carId, time) => {
+            const stop = { ...newStop(placing.place), time };
             update((p) => ({
-              cars: carId ? p.cars.map((c) => (c.id === carId ? { ...c, stops: flowTimes([...c.stops, stop]) } : c)) : [...p.cars, { ...newCar(p.cars), stops: [stop] }],
+              cars: carId ? p.cars.map((c) => (c.id === carId ? { ...c, stops: flowTimes(putStop(c.stops, stop)) } : c)) : [...p.cars, { ...newCar(p.cars), stops: [stop] }],
               seats: p.seats.map((s) => (placing.asks.some((a) => a.id === s.id) ? { ...s, stop: stop.id } : s)),
             }));
-            setTiming(stop.id);
-            say('정류장을 넣었어요. 시간을 골라주세요');
             setPlacing(null);
           }} />
       )}
     </>
-  );
-}
-
-// 신청한 사람을 어느 정류장에서 태울지 고른다
-function PlaceSheet({ placing, cars, onStop, onNew, onClose }) {
-  return (
-    <Sheet label="정류장 배정" onClose={onClose}>
-      <p>{placing.place}<span className="t">{placing.asks.map((a) => a.name).join(', ')}님을 어디에서 태울까요?</span></p>
-      <div className="scroll">
-        {cars.map((c) => (
-          <div className="pickcar" key={c.id}>
-            <h3>{[c.name, c.area].filter(Boolean).join(' · ')}</h3>
-            {c.stops.filter((s) => s.place.trim()).map((s) => (
-              <button key={s.id} type="button" aria-pressed={s.id === placing.from} onClick={() => onStop(s.id)}><span>{s.place}</span><small>{s.time ? korTime(s.time) : '시간 없음'}</small></button>
-            ))}
-            <button type="button" className="new" onClick={() => onNew(c.id)}><Icon name="plus" size={18} /><span>'{placing.place}' 정류장 새로 넣기</span></button>
-          </div>
-        ))}
-        {cars.length < 20 && <button type="button" className="btn soft" onClick={() => onNew(null)}><Icon name="plus" size={20} />새 차량에 넣기</button>}
-        {placing.from && <button type="button" className="btn g" onClick={() => onStop(null)}>배정 풀기</button>}
-      </div>
-      <button className="btn g" onClick={onClose}>닫기</button>
-    </Sheet>
   );
 }

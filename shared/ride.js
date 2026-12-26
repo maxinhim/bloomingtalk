@@ -59,3 +59,10 @@ export const stopIdeas = (courses, cars, before) => {
   return [...ideas.filter((x) => x.follows), ...ideas.filter((x) => !x.follows)]
     .filter((x, i, all) => all.findIndex((y) => samePlace(y.place, x.place)) === i);
 };
+
+// 시간 순서에 맞는 자리에 정류장을 끼운다. 뒤 정류장이 새 정류장을 따라 움직이지 않게 시간을 굳힌다
+export const putStop = (stops, stop) => {
+  const at = stops.findIndex((s) => s.time > stop.time);
+  if (at < 0) return [...stops, stop];
+  return [...stops.slice(0, at), stop, { ...stops[at], gap: undefined }, ...stops.slice(at + 1)];
+};

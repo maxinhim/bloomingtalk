@@ -443,7 +443,7 @@ select.f:disabled{background-color:var(--fill);color:var(--sub);opacity:1}
 /* 겹쳐 뜨는 것 */
 #sheet{position:absolute;inset:0;background:#241a3352;z-index:9;display:flex;align-items:flex-end;animation:fade .2s}
 @keyframes fade{from{opacity:0}}
-#sheet>div{width:100%;background:var(--bg);border-radius:28px 28px 0 0;padding:26px 20px max(24px,env(safe-area-inset-bottom));display:grid;gap:10px;animation:up .3s var(--ease)}
+#sheet>div{width:100%;background:var(--bg);border-radius:28px 28px 0 0;padding:26px 20px max(24px,env(safe-area-inset-bottom));display:grid;gap:10px;max-height:calc(100% - 20px);overflow-y:auto;animation:up .3s var(--ease)}
 @keyframes up{from{transform:translateY(40px)}}
 #sheet p{text-align:center;font-weight:500;color:var(--ink);font-size:1rem;padding-bottom:8px}
 #toast{position:absolute;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);background:#2b2435f0;color:var(--bg);padding:10px 20px;border-radius:24px;font-size:.9rem;z-index:10;white-space:nowrap;animation:fade .2s}
@@ -575,12 +575,39 @@ main>.sect:first-child,main>section:first-child>.sect:first-child{padding-top:4p
 form .pair{margin-top:0}
 form .pair .f{padding:14px 12px}
 .news h2 small{margin-left:4px;color:var(--brand);font-size:.9375rem;font-weight:600}
-.asks li,.waiting li{display:flex;gap:12px;align-items:center}
-.asks li{align-items:flex-start}
-.asks li>div,.waiting li>div{flex:1}
-.asks li>.ic{margin-right:-10px;color:var(--brand)}
-.asks .lead{color:var(--brand)}
-.asks .st{display:inline-block;margin-top:5px}
+.asks .group{margin:14px 0 8px;padding:0;font-size:.9375rem;font-weight:600;color:var(--sub)}
+.asks .group b{color:#a8480c}
+/* 신청 한 줄. 배정이 필요하면 떠 있는 호박색 카드, 배정했으면 납작한 줄 */
+.ask{display:flex;align-items:center;gap:7px;width:100%;min-height:46px;padding:0 4px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.ask>b{flex:none;font-weight:600}
+.ask .n{flex:none;color:var(--sub);font-size:.875rem}
+.ask .where{flex:1;overflow:hidden;text-overflow:ellipsis;color:var(--sub);font-size:.9rem}
+.ask .at{flex:none;color:var(--brand);font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums}
+.ask .memo{flex:none;padding:0 6px;border-radius:6px;background:#fbe6ea;color:#a3283f;font-size:.75rem;font-weight:600}
+.ask.need{min-height:52px;margin-bottom:9px;padding:0 7px 0 14px;border:1px solid #f0b95c;border-radius:15px;background:linear-gradient(180deg,#fff8e8,#ffdf9f);box-shadow:inset 0 1px 0 #fff,0 3px 0 #dc9a35,0 8px 14px -4px rgba(150,90,10,.35);transition:transform .1s,box-shadow .1s}
+.ask.need:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #fff,0 0 0 #dc9a35,0 2px 4px rgba(150,90,10,.3)}
+.ask.need .n,.ask.need .where{color:#6b4710}
+.ask .do{flex:none;padding:6px 13px;border-radius:11px;background:var(--brand);color:var(--onbrand);font-size:.875rem;font-weight:600;line-height:1.5}
+/* 호차와 시간을 고르는 창 */
+#sheet .seathead{display:grid;gap:6px;justify-items:center}
+#sheet .seathead p{padding:0;line-height:1.45}
+#sheet .seathead p b{margin-right:6px;font-size:1.125rem;font-weight:700}
+.step{margin:4px 0 -2px;font-size:.9375rem;font-weight:600}
+.carpick{display:flex;gap:8px;margin:0 -20px;padding:2px 20px 4px;overflow-x:auto;scrollbar-width:none}
+.carpick button{flex:none;min-width:88px;min-height:56px;padding:6px 14px;border:1.5px solid var(--edge);border-radius:15px;line-height:1.35;white-space:nowrap}
+.carpick b,.carpick small{display:block}
+.carpick b{font-weight:600}
+.carpick small{color:var(--sub);font-size:.8125rem}
+.carpick [aria-pressed=true]{border-color:var(--brand);background:var(--brand);color:var(--onbrand)}
+.carpick [aria-pressed=true] small{color:inherit;opacity:.85}
+#sheet .seathead~.scroll{max-height:36vh;grid-auto-rows:max-content;gap:6px}
+#sheet .seathead~.scroll:has(.timepick){max-height:none;overflow:visible}
+.seatrow{display:flex;align-items:center;gap:10px;min-height:50px;padding:7px 14px;border-radius:14px;background:var(--fill);text-align:left}
+.seatrow time{flex:none;min-width:5.4em;color:var(--brand);font-weight:700;font-variant-numeric:tabular-nums}
+.seatrow span{flex:1;line-height:1.35}
+.seatrow em{display:inline-block;margin-left:6px;padding:0 7px;border-radius:6px;background:#fdf0d5;color:#8d5a12;font-size:.75rem;font-style:normal;font-weight:600}
+.seatrow small{flex:none;color:var(--sub);font-size:.875rem}
+.seatrow[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 1.5px var(--brand)}
 .tthead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:12px 4px 10px}
 .tthead h2{font-size:1.1875rem;font-weight:700;letter-spacing:-.03em}
 .vehicle{margin:0 -16px;padding:16px 16px 10px;background:var(--card)}
@@ -607,7 +634,6 @@ form .pair .f{padding:14px 12px}
 .count b{font-weight:600}
 .waiting{margin-top:14px;background:#fdf6ea}
 .waiting h2 small{color:#8d5a12}
-.waiting li+li{border-color:#f0e2c8}
 .car{margin:14px 0 0;padding:8px 14px 8px;border:1px solid var(--edge);border-radius:16px;background:var(--card)}
 .car input{width:100%;min-height:44px;padding:0 4px;border:0;border-radius:10px;background:none}
 .car input:focus{outline:2px solid var(--brand);outline-offset:0}
@@ -646,14 +672,6 @@ form .pair .f{padding:14px 12px}
 .addstop{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-height:46px;border-top:1px solid var(--line);color:var(--brand);font-weight:600;font-size:.9375rem}
 .car+.btn,select+.btn,.waiting+.btn{margin-top:14px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.pickcar h3{margin:8px 4px 4px;font-size:.9375rem;font-weight:600;color:var(--sub)}
-.pickcar button{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:0 14px;border-radius:14px;text-align:left}
-.pickcar button+button{margin-top:4px}
-.pickcar button:not(.new){background:var(--fill)}
-.pickcar button[aria-pressed=true]{background:var(--tint);color:var(--brand);font-weight:600}
-.pickcar span{flex:1}
-.pickcar small{font-size:.9rem;color:var(--sub)}
-.pickcar .new{color:var(--brand);font-weight:500;font-size:.9375rem}
 .st.need{background:#fdeef0;color:#b3263e}
 .vehicle .top .st{display:inline-block}
 .vehicle .drive{min-height:48px;margin-bottom:12px;font-size:.9375rem}
