@@ -22,8 +22,12 @@ function RideState({ ride: r }) {
   return <span className="st">{r.version ? '시간표 확정' : '신청받는 중'}</span>;
 }
 
-// 신청한 사람에게만 보이는 줄. 배정되었으면 타는 시각과 곳, 차량을 크게 보여준다
-const seatLine = ({ seat, place }) => (seat ? `${korTime(seat.stop.time)} · ${seat.stop.place} ${seat.car.name}` : `${place} · 시간 정하는 중`);
+// 목록에서 가장 크게 보이는 줄. 배정된 사람에게는 타는 시각과 곳, 차량을 보여준다
+function rideLine({ seat, place, starts }) {
+  if (seat) return `${korTime(seat.stop.time)} · ${seat.stop.place} ${seat.car.name}`;
+  if (place) return `${place} · 시간 정하는 중`;
+  return starts ? `${korTime(starts)} 시작` : '시작 시간 미정';
+}
 
 function RideButton({ ride: r }) {
   if (r.place) return <button className="go done" onClick={() => go(`ride-${r.id}`)}>신청완료</button>;
@@ -56,11 +60,10 @@ export function Rides() {
         {rides?.map((r) => (
           <div key={r.id} className={r.waiting > 0 ? 'ridecard wait' : 'ridecard'}>
             <button className="what" onClick={() => go(`ride-${r.id}`)}>
-              <span className="day1">{r.day === today() && <em>오늘</em>}{dayLine(r)}</span>
-              <b>{r.title}</b>
-              {r.place && <strong>{seatLine(r)}</strong>}
+              <span className="day1">{r.day === today() && <em>오늘</em>}{dateText(r)} · {r.title}</span>
+              <b>{rideLine(r)}</b>
               {me.is_admin && <span>신청 {r.people}명</span>}
-              <span className="states">{(r.version > 0 || !r.is_open || r.past) && <RideState ride={r} />}{r.drives && <span className="st b">내가 {r.drives} 운행</span>}{r.needs > 0 && <span className="st need">운행자 필요</span>}</span>
+              <span className="states"><RideState ride={r} />{r.place && <span className="st b">내가 신청함</span>}{r.drives && <span className="st b">내가 {r.drives} 운행</span>}{r.needs > 0 && <span className="st need">운행자 필요</span>}</span>
             </button>
             <RideButton ride={r} />
             {r.waiting > 0 && <NeedBar people={r.waiting} title="배정을 기다려요" act="보기" onClick={() => go(`ride-${r.id}`)} />}

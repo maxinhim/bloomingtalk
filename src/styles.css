@@ -97,7 +97,7 @@ article{padding:16px 16px 6px}
 @keyframes pop{40%{transform:scale(1.22)}}
 .item{display:flex;gap:14px;align-items:center;width:calc(100% + 32px);text-align:left;padding:16px}
 .item .pic{width:96px;height:96px;aspect-ratio:1;margin:0;flex:none;border-radius:12px}
-.item .top{display:flex;align-items:flex-start;gap:8px}
+.item .top{display:flex;align-items:center;gap:8px}
 .item .top .ttl{flex:1}
 .item .st{flex:none;padding:2px 8px;border-radius:6px;font-weight:700;font-size:.7059rem;line-height:1.5}
 .item .sum{margin-top:3px;color:#4b5563;font-size:.7941rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -407,7 +407,7 @@ main.chat>*{animation:none}
 .ttl h2{flex:1;color:var(--text);font-size:1rem;font-weight:700;line-height:1.45;letter-spacing:-.02em}
 .ttl .big{font-size:1.375rem}
 .item .ttl{margin:0;gap:7px}
-.item .ttl h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:.9412rem;line-height:1.4}
+.item .ttl h2{font-size:.9412rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 끝난 나눔은 물러나 보이고, 아직 받을 수 있는 물건이 먼저 보인다 */
 .item.over .pic{opacity:.5;filter:grayscale(.6)}
 .item.over .ttl h2,.item.over .sum{color:var(--mute)}
@@ -572,14 +572,12 @@ main>.sect:first-child,main>section:first-child>.sect:first-child{padding-top:4p
 .ridecard .what{flex:1;padding:16px 0 16px 16px;text-align:left;line-height:1.5}
 .ridecard .what>*{display:block}
 .ridecard .what>b{margin:2px 0;color:var(--text);font-size:1rem;font-weight:700;letter-spacing:-.03em;line-height:1.4}
-.ridecard .what>strong{color:var(--brand);font-size:1rem;font-weight:700;letter-spacing:-.03em;line-height:1.45}
 .ridecard .what>span{color:var(--mute);font-size:.7647rem}
 .ridecard .what>.day1{color:#4b5563;font-weight:500}
 .day1 em{margin-right:5px;color:var(--brand);font-style:normal;font-weight:700}
 .ridecard .go{flex:none;min-height:44px;padding:0 13px;border-radius:12px;background:var(--brand);color:var(--onbrand);font-size:.7941rem;font-weight:600}
 .ridecard .go.done{background:var(--tint);color:var(--brand)}
 .ridecard .what>.states{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.ridecard .states:empty{display:none}
 .ridecard .st{padding:2px 8px;border-radius:6px;font-size:.7059rem;font-weight:600}
 .ridetop{padding:4px 4px 18px}
 .ridetop h2{margin:8px 0 2px;font-size:1.5rem;font-weight:700;letter-spacing:-.04em;line-height:1.35}
