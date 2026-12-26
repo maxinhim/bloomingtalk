@@ -2,16 +2,20 @@ import { useState, useSyncExternalStore } from 'react';
 import { device, getOffer, install, isInstalled, subscribe } from '../lib/install.js';
 import mark from '../assets/mark.webp';
 
-const ShareIcon = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-label="공유">
-    <path d="M12 15V3.5M8.5 7 12 3.5 15.5 7M7 10.5H5.5v10h13v-10H17" />
-  </svg>
+// 아이폰 화면에 나오는 단추 모양
+const Glyph = ({ label, d }) => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={label}><path d={d} /></svg>
 );
+const MenuIcon = () => <Glyph label="가로 선 세 개" d="M4 6h16M4 12h16M4 18h11" />;
+const ShareIcon = () => <Glyph label="공유" d="M12 15V3.5M8.5 7 12 3.5 15.5 7M7 10.5H5.5v10h13v-10H17" />;
+const DownIcon = () => <Glyph label="아래 화살표" d="m5 9 7 7 7-7" />;
+const AddIcon = () => <Glyph label="더하기" d="M7.5 3.5h9a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-9a4 4 0 0 1-4-4v-9a4 4 0 0 1 4-4zM12 8v8M8 12h8" />;
 
 const STEPS = {
   ios: [
-    <>사파리 주소창의 <b>⋯</b>를 누르고 <b>공유</b> <ShareIcon />를 눌러주세요<small>⋯가 없으면 화면 아래 <ShareIcon />를 바로 눌러주세요</small></>,
-    <>아래로 내려 <b>홈 화면에 추가</b>를 눌러주세요</>,
+    <>화면 아래 주소창 왼쪽의 <MenuIcon />를 누르고 <b>공유</b> <ShareIcon />를 눌러주세요<small><MenuIcon />가 없으면 화면 아래 <ShareIcon />를 바로 눌러주세요</small></>,
+    <>아래 화살표 <DownIcon /> <b>더 보기</b>를 눌러주세요<small>더 보기가 없으면 화면을 아래로 내려주세요</small></>,
+    <><AddIcon /> <b>홈 화면에 추가</b>를 눌러주세요</>,
     <>오른쪽 위 <b>추가</b>를 눌러주세요</>,
   ],
   android: [
