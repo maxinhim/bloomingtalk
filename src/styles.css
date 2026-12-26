@@ -760,3 +760,21 @@ header{position:relative;z-index:4}
 .pull svg{opacity:var(--pull,0);transform:rotate(calc(var(--pull,0) * 270deg))}
 .pull.busy svg{opacity:1;animation:turn .8s linear infinite}
 @keyframes turn{from{transform:rotate(270deg)}to{transform:rotate(630deg)}}
+
+/* 이름을 누르면 프로필 */
+.to{display:flex;align-items:center;gap:10px;min-width:0;min-height:44px;text-align:left;color:inherit;font:inherit;letter-spacing:inherit}
+.to>div{min-width:0;line-height:1.4}
+.who>.to{margin:-4px auto -4px 0}
+.member>.to{flex:1}
+.to.nm{display:inline-flex;justify-content:center;min-width:44px;margin:-11px -6px;padding:0 6px;vertical-align:middle}
+.cm .to.nm{align-self:auto;color:var(--text);margin:-11px 0 -11px -6px;padding:0 0 0 6px;justify-content:flex-start}
+.msg .to.nm{margin:-14px 0 -8px -6px}
+.msg .to.nm b{margin:0}
+header h1 .to{gap:0;max-width:100%}
+.person{display:flex;flex-direction:column;align-items:center;padding:20px 0 4px;text-align:center}
+.person h2{margin-top:10px;font-size:var(--f22);font-weight:700;letter-spacing:-.03em;color:var(--text)}
+.reach{display:flex;gap:8px;width:100%;margin-top:18px}
+.reach .btn{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;min-height:50px;font-size:var(--f16)}
+.pickable{gap:4px;margin-bottom:8px;padding:4px}
+.pickable button{border-radius:var(--r12);font-size:var(--f14)}
+.pickable button[aria-pressed=true]{background:var(--card);color:var(--text);font-weight:600}

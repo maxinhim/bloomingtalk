@@ -44,7 +44,7 @@ async function shop(_a, u) {
   const [{ talent }, inventory, gifts] = await Promise.all([
     db.one('select talent from users where id = $1', [u.id]),
     db.rows('select item, qty from inventory where user_id = $1 and qty > 0', [u.id]),
-    db.rows(`select x.id, x.item, x.body, x.created_at, x.from_id = $1 as sent, w.name as other from gifts x
+    db.rows(`select x.id, x.item, x.body, x.created_at, x.from_id = $1 as sent, w.id as other_id, w.name as other from gifts x
       join users w on w.id = case when x.from_id = $1 then x.to_id else x.from_id end
       where $1 in (x.from_id, x.to_id) order by x.id desc limit 30`, [u.id]),
   ]);
@@ -79,7 +79,7 @@ const MEMBER = {
   badges, alerts, shop, talent, gift, buy: buyItem, changePassword: auth.changePassword,
   posts: posts.posts, post: posts.post, savePost: posts.savePost, deletePost: posts.deletePost, setShareStatus: posts.setShareStatus,
   decorate: posts.decorate, setLike: posts.setLike, comments: posts.comments, addComment: posts.addComment, deleteComment: posts.deleteComment,
-  countMine: posts.countMine, boards: posts.boards, sermon: posts.sermon, latestSermon: posts.latestSermon,
+  countMine: posts.countMine, profile: posts.profile, boards: posts.boards, sermon: posts.sermon, latestSermon: posts.latestSermon,
   groups: groups.groups, people: groups.people, circle: groups.circle, saveClub: groups.saveClub, deleteClub: groups.deleteClub,
   applyClub: groups.applyClub, leaveClub: groups.leaveClub, answerClub: groups.answerClub, chat: groups.chat, say: groups.say, saveMe: groups.saveMe, setAvatar,
   inbox, person, direct, sayDirect, openDeal, deal, dealChat, sayDeal, pushKey, savePush, dropPush, notice: notices.notice,

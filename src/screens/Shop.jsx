@@ -5,7 +5,7 @@ import Chips from '../Chips.jsx';
 import { useSwipe } from '../lib/swipe.js';
 import { errorText, when } from '../lib/format.js';
 import { getItem, itemLabel, ITEMS, RULES, tier } from '../../shared/shop.js';
-import { Aff, Avatar, BackHeader, Empty, PeopleFind, Sheet, SubmitBar, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Empty, PeopleFind, Sheet, SubmitBar, To, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 import { COIN, Goods, isShiny, ItemArt, Sticker } from '../Items.jsx';
 
 const TABS = [['sticker', '스티커'], ['verse', '말씀카드'], ['postcard', '엽서'], ['box', '보관함']];
@@ -34,7 +34,7 @@ function Preview({ item }) {
   );
 }
 
-export default function Shop({ tab: from }) {
+export default function Shop({ tab: from, to }) {
   const { say } = useApp();
   const [tab, setTab] = useState(lastTab);
   const [sheet, setSheet] = useState(null);
@@ -97,7 +97,7 @@ export default function Shop({ tab: from }) {
                 {data.gifts.length > 0 && <h2 className="sect">주고받은 선물</h2>}
                 {data.gifts.map((g) => (
                   <div className="got" key={g.id}>
-                    <b>{g.other}{g.sent ? '님에게' : '님이'}</b> {getItem(g.item) && itemLabel(getItem(g.item))} {g.sent ? '보냄' : '선물'}
+                    <To id={g.other_id} className="nm"><b>{g.other}{g.sent ? '님에게' : '님이'}</b></To> {getItem(g.item) && itemLabel(getItem(g.item))} {g.sent ? '보냄' : '선물'}
                     <span className="t">{when(g.created_at)}</span>{g.body && <p className="txt">{g.body}</p>}
                   </div>
                 ))}
@@ -121,7 +121,7 @@ export default function Shop({ tab: from }) {
           <Preview item={item} />
           <p>{bought ? '구매했어요. 어떻게 쓸까요?' : itemLabel(item)}</p>
           <button className="btn" onClick={() => setSheet({ item, step: 'posts' })}>{item.type === 'sticker' ? '내 글 제목에 붙이기' : '내 글에 붙이기'}</button>
-          <button className="btn g" onClick={() => { close(); go(`give-${item.id}`); }}>선물하기</button>
+          <button className="btn g" onClick={() => { close(); go(to ? `give-${item.id}-${to}` : `give-${item.id}`); }}>선물하기</button>
           <button className="btn g" onClick={close}>{bought ? '보관함에 두기' : '닫기'}</button>
         </Sheet>
       )}
@@ -215,7 +215,7 @@ export function Give({ itemId, to }) {
           <p className="lab" id="who">받는 사람</p>
           {wrong.why('who')}
           <Wait ready={!!people} failed={failed} onRetry={load} />
-          {people?.length === 0 && <p className="t">같은 모임에 있는 교인에게 선물할 수 있어요. 아직 아무도 없어요.</p>}
+          {people?.length === 0 && <p className="t">아직 선물할 교인이 없어요.</p>}
           {target && (
             <div className="al chosen">
               <Avatar name={target.name} photo={target.avatar} /><span><b>{target.name}</b><Aff>{target.aff}</Aff></span>

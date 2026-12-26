@@ -57,7 +57,7 @@ export function useRemembered(key, filter, fetch) {
   return { data, setData, failed, load, main: { ref: view, onScroll, className: 'glow' } };
 }
 
-export function Posts({ data, setData, load, reload, kind, empty }) {
+export function Posts({ data, setData, load, reload, kind, about, empty }) {
   const [busy, setBusy] = useState(false);
   const patch = (id, change) => setData((d) => ({ ...d, posts: d.posts.map((p) => (p.id === id ? { ...p, ...change } : p)) }));
   const drop = (id) => setData((d) => ({ ...d, posts: d.posts.filter((p) => p.id !== id) }));
@@ -69,11 +69,11 @@ export function Posts({ data, setData, load, reload, kind, empty }) {
   if (data.posts.length === 0) return <Empty art={kind}>{empty}</Empty>;
   return (
     <>
-      {data.posts.map((p) => (kind === 'share'
+      {data.posts.map((p) => (p.kind === 'share'
         ? <ShareRow key={p.id} post={p} />
         : (
           <article key={p.id} className={isShiny(p.sticker) ? 'hi' : ''}>
-            <PostAuthor post={p} onDeleted={() => drop(p.id)} onDecorated={reload} />
+            <PostAuthor post={p} about={about?.(p)} onDeleted={() => drop(p.id)} onDecorated={reload} />
             <div className="open" role="link" tabIndex={0} style={{ cursor: 'pointer' }}
               onClick={() => go(`post-${p.id}`)} onKeyDown={(e) => e.key === 'Enter' && go(`post-${p.id}`)}>
               <PostBody post={p} clamp /><Photo src={p.image} /><Cards ids={p.cards} />

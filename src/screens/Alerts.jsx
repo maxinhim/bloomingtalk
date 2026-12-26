@@ -77,7 +77,7 @@ function Inbox({ reload }) {
   );
 }
 
-// 같은 모임 사람 가운데 골라 1:1 채팅을 시작한다
+// 교인 가운데 골라 1:1 채팅을 시작한다
 export function NewChat() {
   const { data: people, failed, load } = useLoad(api.listCircle);
   return (
@@ -86,7 +86,7 @@ export function NewChat() {
       <main>
         <Wait ready={!!people} failed={failed} onRetry={load} />
         {people?.length > 0 && <PeopleFind people={people} onPick={(p) => go(`dm-${p.id}`, { replace: true })} />}
-        {people?.length === 0 && <Empty>아직 같은 모임 사람이 없어요</Empty>}
+        {people?.length === 0 && <Empty>아직 다른 교인이 없어요</Empty>}
       </main>
     </>
   );

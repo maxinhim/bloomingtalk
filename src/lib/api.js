@@ -172,6 +172,7 @@ export async function getInbox() {
   const { deals, ...rest } = await call('inbox');
   return { ...rest, deals: deals.map(withPhoto) };
 }
+export const getProfile = (id) => call('profile', { id });
 export const getPerson = (id) => call('person', { id });
 export const getDirect = (id, range) => call('direct', { id, ...range });
 export const sayDirect = (id, body) => call('sayDirect', { id, body });

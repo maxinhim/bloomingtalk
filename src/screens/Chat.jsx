@@ -3,7 +3,7 @@ import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { clock, dayName, errorText } from '../lib/format.js';
 import { clearNote, onPush } from '../lib/push.js';
-import { Aff, Avatar, BackHeader, Empty, Icon, ShareBadge, Thumb, useApp, useLoad, Wait } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Empty, Icon, ShareBadge, Thumb, To, useApp, useLoad, Wait } from '../ui.jsx';
 import { loadGroup, RoomHeader } from './Groups.jsx';
 
 // 새 대화를 물어보는 간격(초). 대화가 뜸하면 길게 해서 무료 사용량을 아낀다
@@ -34,7 +34,7 @@ export function Direct({ id, tab }) {
   const room = useMemo(() => ({ tag: `dm-${id}`, get: (range) => api.getDirect(id, range), say: (body) => api.sayDirect(id, body) }), [id]);
   return (
     <>
-      <BackHeader title={person ? <>{person.name}<Aff>{person.aff}</Aff></> : ''} fallback={tab} />
+      <BackHeader title={person ? <To id={id}>{person.name}<Aff>{person.aff}</Aff></To> : ''} fallback={tab} />
       {person ? <Talk key={id} room={room} person={person} closed={!person.active} /> : (
         <main>{person === null ? <Empty>찾을 수 없는 사람이에요</Empty> : <Wait ready={false} failed={failed} onRetry={load} />}</main>
       )}
@@ -48,7 +48,7 @@ export function Deal({ id }) {
   const room = useMemo(() => ({ tag: `deal-${id}`, get: (range) => api.getDealChat(id, range), say: (body) => api.sayDeal(id, body) }), [id]);
   return (
     <>
-      <BackHeader title={deal ? <>{deal.name}<Aff>{deal.aff}</Aff></> : ''} fallback="alerts-message" />
+      <BackHeader title={deal ? <To id={deal.other_id}>{deal.name}<Aff>{deal.aff}</Aff></To> : ''} fallback="alerts-message" />
       {deal ? (
         <>
           <button className="goods" disabled={!deal.post_id} onClick={() => go(`post-${deal.post_id}`)}>
@@ -199,7 +199,7 @@ function Talk({ room, person, closed }) {
               <div className={`msg ${m.mine ? 'my' : ''} ${next ? 'next' : ''}`}>
                 {!m.mine && <Avatar name={person?.name ?? m.author} photo={person ? person.avatar : m.avatar} size="s" />}
                 <div>
-                  {!m.mine && !next && !person && <b>{m.author}</b>}
+                  {!m.mine && !next && !person && <To id={m.author_id} className="nm"><b>{m.author}</b></To>}
                   <div className="line"><span className="bub">{m.body}</span><time>{clock(m.created_at)}</time></div>
                 </div>
               </div>

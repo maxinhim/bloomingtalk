@@ -1,0 +1,72 @@
+import { useCallback, useRef, useState } from 'react';
+import * as api from '../lib/api.js';
+import { go } from '../lib/router.js';
+import { KINDS } from '../lib/kinds.js';
+import { Avatar, BackHeader, Empty, Icon, Wait } from '../ui.jsx';
+import Pull from '../Pull.jsx';
+import { PAGE, Posts, remember, useRemembered } from './Feed.jsx';
+import { GiftSheet } from './Groups.jsx';
+
+const FILTERS = [['all', '전체'], ...Object.entries(KINDS).map(([key, k]) => [key, k.name])];
+
+// 한 사람의 프로필: 선물과 메시지 보내기, 그리고 그 사람이 쓴 글 가운데 내가 볼 수 있는 글
+export default function Person({ id, tab }) {
+  const key = `person-${id}`;
+  remember(key);
+  const [filter, setFilter] = useState('all');
+  const [giving, setGiving] = useState(false);
+  const count = useRef(PAGE);
+
+  const fetch = useCallback(async (old) => {
+    count.current = Math.max(count.current, old?.posts?.length ?? 0);
+    const [person, feed] = await Promise.all([
+      api.getProfile(id),
+      api.listPosts({ author: id, kind: filter === 'all' ? undefined : filter, count: count.current }),
+    ]);
+    return { person, ...feed };
+  }, [id, filter]);
+  const { data, setData, failed, load, main } = useRemembered(key, filter, fetch);
+  const person = data?.person;
+  const total = (name) => (name === 'all' ? Object.keys(KINDS).reduce((n, k) => n + total(k), 0) : person.counts[name] ?? 0);
+
+  const more = () => {
+    count.current = data.posts.length + PAGE;
+    return load();
+  };
+
+  return (
+    <>
+      <BackHeader title="프로필" fallback={tab} />
+      <Pull onRefresh={load} />
+      <main {...main}>
+        <Wait ready={!!data} failed={failed} onRetry={load} />
+        {person === null && <Empty>찾을 수 없는 사람이에요</Empty>}
+        {person && (
+          <>
+            <div className="person">
+              <Avatar name={person.name} photo={person.avatar} size="l" />
+              <h2>{person.name}</h2>
+              {person.aff && <span className="t">{person.aff}</span>}
+              {person.me && <div className="reach"><button className="btn soft" onClick={() => go('me')}>내 정보</button></div>}
+              {!person.me && person.active && (
+                <div className="reach">
+                  <button className="btn soft" onClick={() => setGiving(true)}><Icon name="gift" size={20} />선물하기</button>
+                  <button className="btn" onClick={() => go(`dm-${id}`)}><Icon name="talk" size={20} />메시지</button>
+                </div>
+              )}
+            </div>
+            <h2 className="sect">쓴 글</h2>
+            <div className="cnt pickable">
+              {FILTERS.map(([name, label]) => (
+                <button key={name} aria-pressed={filter === name} onClick={() => { count.current = PAGE; setFilter(name); }}><b>{total(name)}</b>{label}</button>
+              ))}
+            </div>
+            <Posts data={data} setData={setData} load={more} reload={load} kind={filter === 'all' ? 'morning' : filter}
+              about={(p) => KINDS[p.kind].name} empty="아직 볼 수 있는 글이 없어요" />
+          </>
+        )}
+      </main>
+      {giving && <GiftSheet person={person} onClose={() => setGiving(false)} />}
+    </>
+  );
+}

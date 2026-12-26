@@ -122,11 +122,9 @@ export async function people(a, me) {
     order by leads desc, u.name`, [gid, me.id]);
 }
 
-// 선물할 수 있는, 나와 같은 모임의 사람들
+// 선물하거나 1:1 채팅을 할 수 있는, 나를 뺀 교인 모두
 export const circle = (_a, me) => db.rows(`select u.id, u.name, u.avatar, ${AFF_NAME} from users u ${AFF}
-  where u.status = 'approved' and u.id <> $1 and (c.id = $2 or exists (
-    select 1 from members m where m.user_id = u.id and m.status = 'in' and m.group_id = any($3::bigint[])))
-  order by u.name`, [me.id, me.community_id, me.clubs]);
+  where u.status = 'approved' and u.id <> $1 order by u.name`, [me.id]);
 
 export const saveClub = (a, me) => tx(async (q) => {
   const name = text(a.name);

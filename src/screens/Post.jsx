@@ -4,7 +4,7 @@ import { back } from '../lib/router.js';
 import { sermonName } from '../lib/dates.js';
 import { errorText, when } from '../lib/format.js';
 import { KINDS, SHARE_STATUS } from '../lib/kinds.js';
-import { Aff, Avatar, BackHeader, Confirm, Empty, Icon, Photo, Segments, ShareBadge, useApp, Wait } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Confirm, Empty, Icon, Photo, Segments, ShareBadge, To, useApp, Wait } from '../ui.jsx';
 import { Cards } from '../Items.jsx';
 import { openDeal } from './Chat.jsx';
 import { Heading, PostActions, PostAuthor, PostBody } from './PostParts.jsx';
@@ -115,7 +115,7 @@ export default function Post({ id, tab }) {
         {comments.map((c) => (
           <div className="cm" key={c.id}>
             <Avatar name={c.author} photo={c.avatar} size="s" />
-            <div><b>{c.author}</b><Aff>{c.aff}</Aff> <span className="t">{when(c.created_at)}</span><p className="txt">{c.body}</p></div>
+            <div><To id={c.author_id} className="nm"><b>{c.author}</b></To><Aff>{c.aff}</Aff> <span className="t">{when(c.created_at)}</span><p className="txt">{c.body}</p></div>
             {(c.mine || me.is_owner) && <button onClick={() => setErasing(c.id)}>삭제</button>}
           </div>
         ))}

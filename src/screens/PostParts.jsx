@@ -2,7 +2,7 @@ import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { errorText, when } from '../lib/format.js';
-import { Avatar, Confirm, Icon, Sheet, useApp } from '../ui.jsx';
+import { Avatar, Confirm, Icon, Sheet, To, useApp } from '../ui.jsx';
 import { Sticker } from '../Items.jsx';
 import DecoSheet from './DecoSheet.jsx';
 
@@ -47,8 +47,10 @@ export function PostAuthor({ post, about, onDeleted, onDecorated }) {
 
   return (
     <div className="who">
-      <Avatar name={name} photo={post.avatar} />
-      <div><b>{name}</b><span>{post.aff && `${post.aff} · `}{when(post.created_at)}{{ community: ' · 공동체만', farm: ' · 목장만', me: ' · 나만 보기' }[post.audience]}{about && ` · ${about}`}</span></div>
+      <To id={post.author_id}>
+        <Avatar name={name} photo={post.avatar} />
+        <div><b>{name}</b><span>{post.aff && `${post.aff} · `}{when(post.created_at)}{{ community: ' · 공동체만', farm: ' · 목장만', me: ' · 나만 보기' }[post.audience]}{about && ` · ${about}`}</span></div>
+      </To>
       {(post.mine || me.is_owner) && <button className="ic" aria-label="글 메뉴" onClick={() => setSheet('menu')}><Icon name="more" /></button>}
       {sheet === 'menu' && (
         <Sheet label="글 메뉴" onClose={() => setSheet(null)}>

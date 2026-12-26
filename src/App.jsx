@@ -14,6 +14,7 @@ import Post from './screens/Post.jsx';
 import Write from './screens/Write.jsx';
 import Alerts, { NewChat } from './screens/Alerts.jsx';
 import Me, { MeEdit } from './screens/Me.jsx';
+import Person from './screens/Person.jsx';
 import Members from './screens/Members.jsx';
 import Sermon from './screens/Sermon.jsx';
 import SermonForm from './screens/SermonForm.jsx';
@@ -167,6 +168,8 @@ function Main() {
   } else if (page === 'dm' && arg) {
     screen = <Direct key={route} id={route.slice(3)} tab={tab} />;
     nav = false;
+  } else if (page === 'person' && arg) {
+    screen = <Person key={route} id={route.slice('person-'.length)} tab={tab} />;
   } else if (page === 'deal' && arg) {
     screen = <Deal key={route} id={Number(arg)} />;
     nav = false;
@@ -177,7 +180,7 @@ function Main() {
     screen = <Give key={route} itemId={arg} to={route.split('-').slice(2).join('-')} />;
     nav = false;
   } else if (['people', 'shop', 'talent', 'org'].includes(page)) {
-    screen = { people: <People key={route} id={Number(arg)} />, shop: <Shop tab={tab} />, talent: <Talent />, org: <Org /> }[page];
+    screen = { people: <People key={route} id={Number(arg)} />, shop: <Shop tab={tab} to={route.slice('shop-'.length)} />, talent: <Talent />, org: <Org /> }[page];
   } else if (page === 'me' && arg === 'edit') {
     screen = <MeEdit />;
     nav = false;

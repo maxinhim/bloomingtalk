@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import logo from './assets/logo.png';
 import * as api from './lib/api.js';
 import { errorText } from './lib/format.js';
-import { back } from './lib/router.js';
+import { back, go } from './lib/router.js';
 import { SHARE_STATUS } from './lib/kinds.js';
 import emptyMorning from './assets/empty-morning.webp';
 import emptyShare from './assets/empty-share.webp';
@@ -92,6 +92,11 @@ export const Segments = ({ options, value, onChange }) => (
       <button key={String(key)} type="button" aria-pressed={key === value} onClick={() => key !== value && onChange(key)}>{label}</button>
     ))}
   </div>
+);
+
+// 누르면 그 사람의 프로필로 간다
+export const To = ({ id, className = '', children }) => (
+  <button type="button" className={`to ${className}`} onClick={() => go(`person-${id}`)}>{children}</button>
 );
 
 export const Aff = ({ children }) => (children ? <small className="aff">{children}</small> : null);

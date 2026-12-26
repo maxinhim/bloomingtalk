@@ -2,7 +2,7 @@ import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { back, go } from '../lib/router.js';
 import { errorText } from '../lib/format.js';
-import { Aff, Avatar, BackHeader, Confirm, Empty, Icon, Sheet, SubmitBar, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Confirm, Empty, Icon, Sheet, SubmitBar, To, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 import { ITEMS } from '../../shared/shop.js';
 import { Goods } from '../Items.jsx';
 
@@ -85,7 +85,7 @@ export function People({ id }) {
         {waiting.length > 0 && <h2 className="sect">가입 신청 {waiting.length}</h2>}
         {waiting.length > 0 && <div className="list">{waiting.map((p) => (
           <div className="member" key={p.id}>
-            <Avatar name={p.name} photo={p.avatar} /><div><b>{p.name}</b><Aff>{p.aff}</Aff></div>
+            <To id={p.id}><Avatar name={p.name} photo={p.avatar} /><div><b>{p.name}</b><Aff>{p.aff}</Aff></div></To>
             <button className="btn g" onClick={() => answer(p, false)}>거절</button>
             <button className="btn" onClick={() => answer(p, true)}>승인</button>
           </div>
@@ -93,8 +93,8 @@ export function People({ id }) {
         {data && <h2 className="sect">교인 {inside.length}명</h2>}
         {inside.length > 0 && <div className="list">{inside.map((p) => (
           <div className="member" key={p.id}>
-            <Avatar name={p.name} photo={p.avatar} />
-            <div><b>{p.name}</b>{group.type !== 'farm' && <Aff>{p.aff}</Aff>}{(p.me || p.leads) && <span className="t">{[p.me && '나', p.leads && role].filter(Boolean).join(' · ')}</span>}</div>
+            <To id={p.id}><Avatar name={p.name} photo={p.avatar} />
+              <div><b>{p.name}</b>{group.type !== 'farm' && <Aff>{p.aff}</Aff>}{(p.me || p.leads) && <span className="t">{[p.me && '나', p.leads && role].filter(Boolean).join(' · ')}</span>}</div></To>
             {!p.me && <><button className="btn g" onClick={() => setGiving(p)}>선물</button><button className="btn soft" onClick={() => go(`dm-${p.id}`)}>채팅</button></>}
           </div>
         ))}</div>}
@@ -104,7 +104,7 @@ export function People({ id }) {
   );
 }
 
-function GiftSheet({ person, onClose }) {
+export function GiftSheet({ person, onClose }) {
   const { data, failed, load } = useLoad(api.getShop);
   const items = data ? ITEMS.filter((x) => data.inventory[x.id] > 0) : [];
   const leave = (route) => { onClose(); go(route); };
@@ -113,7 +113,7 @@ function GiftSheet({ person, onClose }) {
       <p>{data && !items.length ? '선물할 것이 없어요' : `${person.name}님에게 무엇을 선물할까요?`}</p>
       <Wait ready={!!data} failed={failed} onRetry={load} />
       {items.length > 0 && <Goods className="scroll" items={items} counts={data.inventory} onPick={(x) => leave(`give-${x.id}-${person.id}`)} />}
-      <button className={`btn ${items.length ? 'g' : ''}`} onClick={() => leave('shop')}>상점 가기</button>
+      <button className={`btn ${items.length ? 'g' : ''}`} onClick={() => leave(`shop-${person.id}`)}>상점 가기</button>
       <button className="btn g" onClick={onClose}>닫기</button>
     </Sheet>
   );
