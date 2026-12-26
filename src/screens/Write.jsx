@@ -46,7 +46,7 @@ export default function Write({ kind, id, sermonId }) {
   };
   useEffect(() => { if (!ready) load(); }, []);
 
-  const problem = id && !ready?.original?.mine ? '수정할 수 없는 글이에요.' : kind === 'morning' && !ready?.sermon ? '아직 등록된 설교가 없어요.' : '';
+  const problem = id && !ready?.original?.mine ? '수정할 수 없는 글이에요' : kind === 'morning' && !ready?.sermon ? '아직 올라온 설교가 없어요' : '';
   if (!ready || problem) {
     return <><BackHeader title={id ? '글 수정' : KINDS[kind].write} fallback={kind ?? 'share'} /><main>{ready ? <Empty>{problem}</Empty> : <Wait ready={false} failed={failed} onRetry={load} />}</main></>;
   }
@@ -59,7 +59,7 @@ export default function Write({ kind, id, sermonId }) {
   return <Editor kind={original.kind} original={original} sermon={sermon} farms={farms} initial={{ ref, body, items, title, place, contact, audience, farm: audience === 'farm' ? original.audience_id : null, sticker, cards }} />;
 }
 
-function Editor({ kind, original, sermon, groups, farms, initial }) {
+function Editor({ kind, original, sermon, farms, initial }) {
   const { me, say } = useApp();
   const [d, setD] = useState(initial);
   const [photo, setPhoto] = useState(null);
@@ -82,6 +82,7 @@ function Editor({ kind, original, sermon, groups, farms, initial }) {
 
   async function pick(e) {
     const file = e.target.files[0];
+    e.target.value = '';
     if (!file) return;
     try {
       const blob = await api.shrink(file);
@@ -106,12 +107,12 @@ function Editor({ kind, original, sermon, groups, farms, initial }) {
 
   async function submit(e) {
     e.preventDefault();
-    if (kind === 'morning' && !d.body.trim()) return wrong.fail('묵상을 적어주세요.', 'body');
-    if (kind === 'thanks' && !d.items.some((x) => x.trim())) return wrong.fail('감사한 일을 한 가지 이상 적어주세요.', 'one-0');
-    if (kind === 'share' && !d.title.trim()) return wrong.fail('물건 이름을 적어주세요.', 'title');
-    if (kind === 'comm' && !d.body.trim() && !photo && !keepPhoto) return wrong.fail('나눌 이야기를 적어주세요.', 'body');
+    if (kind === 'morning' && !d.body.trim()) return wrong.fail('묵상을 적어주세요', 'body');
+    if (kind === 'thanks' && !d.items.some((x) => x.trim())) return wrong.fail('감사한 일을 한 가지 이상 적어주세요', 'one-0');
+    if (kind === 'share' && !d.title.trim()) return wrong.fail('물건 이름을 적어주세요', 'title');
+    if (kind === 'comm' && !d.body.trim() && !photo && !keepPhoto) return wrong.fail('나눌 이야기를 적어주세요', 'body');
     if (homeless) return wrong.fail('내 정보에서 공동체와 목장을 먼저 정해주세요. 또는 공개 범위를 바꿔주세요.');
-    if (choosing && !d.farm) return wrong.fail('공개할 목장을 골라주세요.', 'openfarm');
+    if (choosing && !d.farm) return wrong.fail('공개할 목장을 골라주세요', 'openfarm');
     setBusy(true);
     try {
       const { earned } = await api.savePost({
@@ -125,7 +126,7 @@ function Editor({ kind, original, sermon, groups, farms, initial }) {
         const list = sermon ? `board-${sermon.id}` : kind;
         forget(list);
         if (sermon) forget('morning');
-        say(earned ? `올렸어요. 달란트 ${earned}개를 받았어요` : '올렸어요');
+        say(earned ? `올렸어요. 달란트 ${earned}개를 받았어요.` : '올렸어요');
         finish(list);
       }
     } catch (err) {

@@ -72,7 +72,7 @@ function Inbox({ reload }) {
           <span className="t">{r.created_at && when(r.created_at)}<Unread count={r.unread} /></span>
         </button>
       ))}</div>}
-      {rows.length === 0 && <Empty>{shelf === 'deal' ? '아직 나눔 채팅이 없어요.' : '아직 메시지가 없어요.'}</Empty>}
+      {rows.length === 0 && <Empty>{shelf === 'deal' ? <>아직 나눔 채팅이 없어요.<br />나눔 글에서 ‘나눔 채팅하기’를 누르면 여기에 모여요.</> : <>아직 메시지가 없어요.<br />‘새 채팅’에서 같은 모임 사람과 이야기할 수 있어요.</>}</Empty>}
     </>
   );
 }
@@ -93,7 +93,7 @@ export function NewChat() {
             <Avatar name={p.name} photo={p.avatar} /><span><b>{p.name}</b><Aff>{p.aff}</Aff></span>
           </button>
         ))}</div>}
-        {found?.length === 0 && <Empty>{find.trim() ? '찾는 이름이 없어요.' : '아직 같은 모임 사람이 없어요.'}</Empty>}
+        {found?.length === 0 && <Empty>{find.trim() ? '찾는 이름이 없어요' : '아직 같은 모임 사람이 없어요'}</Empty>}
       </main>
     </>
   );
@@ -113,7 +113,7 @@ function Activity({ reload }) {
   return (
     <>
       <Wait ready={!!alerts} failed={failed} onRetry={load} />
-        {alerts?.length === 0 && <Empty>아직 활동이 없어요.</Empty>}
+        {alerts?.length === 0 && <Empty>아직 활동이 없어요.<br />내 글에 하트나 댓글이 달리면 여기에서 알려드려요.</Empty>}
         {alerts?.length > 0 && <div className="list">{alerts.map((a) => (
           <button key={a.id} className={`al ${a.is_read ? 'seen' : 'new'}`} onClick={() => openAlert(a)}>
             <Avatar name={a.actor} photo={a.avatar} />

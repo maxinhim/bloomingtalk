@@ -89,7 +89,7 @@ export default function Shop({ tab: from }) {
             {['verse', 'postcard'].includes(tab) && <Goods items={ITEMS.filter((x) => x.type === tab)} prices onPick={pick} />}
             {tab === 'box' && (
               <>
-                {own.length === 0 && <Empty art="share">보관함이 비어 있어요.<br />마음에 드는 것을 골라보세요.</Empty>}
+                {own.length === 0 && <Empty art="share">보관함이 비어 있어요.<br />스티커나 카드를 사면 여기에 모여요.</Empty>}
                 {TYPES.map(([type, name]) => {
                   const items = own.filter((x) => x.type === type);
                   return items.length > 0 && <section key={type}><h2 className="sect">{name}</h2><Goods items={items} counts={data.inventory} onPick={(x) => setSheet({ item: x, step: 'own' })} /></section>;
@@ -173,7 +173,7 @@ export function Talent() {
             {data.log.length > 0 && <div className="list">{data.log.map((x) => (
               <div className="rule" key={x.id}><span>{x.note}<span className="t">{when(x.created_at)}</span></span><b className={x.amount < 0 ? 'm' : ''}>{x.amount > 0 && '+'}{x.amount}</b></div>
             ))}</div>}
-            <p className="note">달란트는 앱 안에서만 쓰며 돈으로 사고팔 수 없어요</p>
+            <p className="note">달란트는 앱 안에서만 쓰고 돈으로 사고팔 수 없어요</p>
           </>
         )}
       </main>
@@ -195,7 +195,7 @@ export function Give({ itemId, to }) {
 
   async function send(e) {
     e.preventDefault();
-    if (!target) return wrong.fail('받는 사람을 골라주세요.', 'who');
+    if (!target) return wrong.fail('받는 사람을 골라주세요', 'who');
     setBusy(true);
     try {
       await api.gift(target.id, item.id, body);
@@ -207,7 +207,7 @@ export function Give({ itemId, to }) {
     }
   }
 
-  if (!item) return <><BackHeader title="선물하기" fallback="shop" /><main><Empty>없는 물건이에요.</Empty></main></>;
+  if (!item) return <><BackHeader title="선물하기" fallback="shop" /><main><Empty>없는 물건이에요</Empty></main></>;
   return (
     <>
       <BackHeader title="선물하기" fallback="shop" />

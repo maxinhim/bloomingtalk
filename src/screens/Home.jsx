@@ -96,7 +96,7 @@ function Events({ events }) {
   const past = events.filter(isPast);
   return (
     <section className="news"><h2>일정</h2>
-      {coming.length > 0 ? <ul>{coming.map((e, i) => <Event key={i} event={e} />)}</ul> : <p className="none">다가오는 일정이 없어요.</p>}
+      {coming.length > 0 ? <ul>{coming.map((e, i) => <Event key={i} event={e} />)}</ul> : <p className="none">다가오는 일정이 없어요</p>}
       {past.length > 0 && <button className="pasts" aria-expanded={open} onClick={() => setOpen(!open)}>지난 일정 {open ? '접기' : `보기 (${past.length})`}<Icon name="down" size={18} /></button>}
       {open && <ul className="past">{past.map((e, i) => <Event key={i} event={e} />)}</ul>}
     </section>
@@ -128,7 +128,7 @@ export default function Home() {
             {notice && <span className="t">{monthDay(notice.week)} 주보</span>}
           </div>
         )}
-        {data && !notice && <Empty art="thanks">아직 올라온 광고가 없어요.</Empty>}
+        {data && !notice && <Empty art="thanks">아직 올라온 광고가 없어요.<br />{me.is_admin ? '아래 광고 등록에서 주보 파일로 올릴 수 있어요.' : '주보의 교회 광고가 올라오면 여기에서 볼 수 있어요.'}</Empty>}
         {events.length > 0 && <Events events={events} />}
         {news.length > 0 && (
           <section className="news notes"><h2>알려드려요</h2>
