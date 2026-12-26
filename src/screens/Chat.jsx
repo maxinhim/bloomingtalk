@@ -21,7 +21,7 @@ export default function Chat({ id }) {
       {group && joined ? <Talk key={id} room={room} /> : (
         <main>
           <Wait ready={group !== undefined} failed={failed} onRetry={load} />
-          {group !== undefined && !joined && <Empty>모임에 들어온 사람만 볼 수 있어요.</Empty>}
+          {group !== undefined && !joined && <Empty>모임에 들어온 사람만 볼 수 있어요</Empty>}
         </main>
       )}
     </>
@@ -36,7 +36,7 @@ export function Direct({ id, tab }) {
     <>
       <BackHeader title={person ? <>{person.name}<Aff>{person.aff}</Aff></> : ''} fallback={tab} />
       {person ? <Talk key={id} room={room} person={person} closed={!person.active} /> : (
-        <main>{person === null ? <Empty>찾을 수 없는 사람이에요.</Empty> : <Wait ready={false} failed={failed} onRetry={load} />}</main>
+        <main>{person === null ? <Empty>찾을 수 없는 사람이에요</Empty> : <Wait ready={false} failed={failed} onRetry={load} />}</main>
       )}
     </>
   );
@@ -58,7 +58,7 @@ export function Deal({ id }) {
           </button>
           <Talk key={id} room={room} person={deal} closed={!deal.active} />
         </>
-      ) : <main>{deal === null ? <Empty>찾을 수 없는 대화예요.</Empty> : <Wait ready={false} failed={failed} onRetry={load} />}</main>}
+      ) : <main>{deal === null ? <Empty>찾을 수 없는 대화예요</Empty> : <Wait ready={false} failed={failed} onRetry={load} />}</main>}
     </>
   );
 }
@@ -207,7 +207,7 @@ function Talk({ room, person, closed }) {
           );
         })}
       </main>
-      {closed ? <p className="bar t">지금은 대화할 수 없는 사람이에요.</p> : <form className="bar" onSubmit={send}>
+      {closed ? <p className="bar t">지금은 대화할 수 없는 사람이에요</p> : <form className="bar" onSubmit={send}>
         <input ref={input} value={text} onChange={(e) => write(e.target.value)} maxLength={500} autoComplete="off" aria-label="메시지" placeholder="메시지를 입력하세요" />
         <button className={text.trim() ? 'send' : 'send idle'} aria-label="메시지 보내기"><Icon name="send" /></button>
       </form>}

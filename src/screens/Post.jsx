@@ -75,7 +75,7 @@ export default function Post({ id, tab }) {
   const fallback = post?.sermon_id ? `board-${post.sermon_id}` : post?.group_id ? 'alerts' : post?.kind ?? tab;
   const header = <BackHeader title={post ? post.group_name ?? KINDS[post.kind].name : ''} fallback={fallback} />;
   if (!post) {
-    return <>{header}<main>{post === null ? <Empty>삭제되었거나 볼 수 없는 글이에요.</Empty> : <Wait ready={false} failed={failed} onRetry={load} />}</main></>;
+    return <>{header}<main>{post === null ? <Empty>삭제되었거나 볼 수 없는 글이에요</Empty> : <Wait ready={false} failed={failed} onRetry={load} />}</main></>;
   }
 
   const share = post.kind === 'share';

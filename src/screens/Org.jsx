@@ -46,7 +46,7 @@ export default function Org() {
     setSheet({ type: 'remove', item, count, name: community ? `${community.name} ${item.name}` : communityName(item) });
   };
 
-  if (!me.is_admin) return <><BackHeader title="공동체·목장 관리" fallback="me" /><main><Empty>관리자만 볼 수 있어요.</Empty></main></>;
+  if (!me.is_admin) return <><BackHeader title="공동체·목장 관리" fallback="me" /><main><Empty>관리자만 볼 수 있어요</Empty></main></>;
   return (
     <>
       <BackHeader title="공동체·목장 관리" fallback="me">
@@ -106,7 +106,7 @@ function EditSheet({ item, community, onSave, onRemove, onClose }) {
   const wrong = useWrong(name);
   const save = (e) => {
     e.preventDefault();
-    if (!name.trim()) return wrong.fail('이름을 적어주세요.', 'org-name');
+    if (!name.trim()) return wrong.fail('이름을 적어주세요', 'org-name');
     onSave({ name, leader });
   };
   const kind = community ? '목장' : item?.is_dept ? '교육부서' : '공동체';
@@ -132,7 +132,7 @@ function MoveSheet({ org, member, onSave, onClose }) {
   const wrong = useWrong(place);
   const save = (e) => {
     e.preventDefault();
-    if (!place.farm) return place.community ? wrong.fail('목장을 골라주세요.', 'farm') : wrong.fail('공동체를 골라주세요.', 'community');
+    if (!place.farm) return place.community ? wrong.fail('목장을 골라주세요', 'farm') : wrong.fail('공동체를 골라주세요', 'community');
     onSave(place.farm);
   };
   return (

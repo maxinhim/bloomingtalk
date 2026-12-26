@@ -27,10 +27,10 @@ export default function Auth() {
     const password = form.get('password');
     const name = form.get('name')?.trim();
     const code = form.get('code')?.trim();
-    if (joining && !name) return wrong.fail('이름을 적어주세요.', 'name');
+    if (joining && !name) return wrong.fail('이름을 적어주세요', 'name');
     if (joining && !(org && info)) { loadOrg(); loadInfo(); return wrong.fail('공동체 목록을 아직 불러오지 못했어요. 잠시 후 다시 눌러주세요.'); }
-    if (joining && org.length > 0 && !place.farm) return org.some((c) => c.id === place.community) ? wrong.fail('목장을 골라주세요.', 'farm') : wrong.fail('공동체를 골라주세요.', 'community');
-    if (joining && info.code && !code) return wrong.fail('가입 코드를 적어주세요.', 'code');
+    if (joining && org.length > 0 && !place.farm) return org.some((c) => c.id === place.community) ? wrong.fail('목장을 골라주세요', 'farm') : wrong.fail('공동체를 골라주세요', 'community');
+    if (joining && info.code && !code) return wrong.fail('가입 코드를 적어주세요', 'code');
     if (emailProblem(email)) return wrong.fail(emailProblem(email), 'email');
     if (joining ? passwordProblem(password) : !password) return wrong.fail(passwordProblem(password), 'password');
     setBusy(true);
@@ -39,7 +39,7 @@ export default function Auth() {
       await (joining ? api.signup({ email, password, name, farm: place.farm, avatar, code }) : api.login({ email, password }));
       const entered = await loadMe();
       if (entered === undefined) wrong.failed();
-      else if (joining && entered) say(`${name}님, 반가워요. 가입했어요`);
+      else if (joining && entered) say(`${name}님, 반가워요. 가입했어요.`);
     } catch (failed) {
       wrong.failed(failed, { bad_code: 'code', bad_email: 'email', email_exists: 'email', weak_password: 'password', farm_required: 'community' }[failed.code]);
       // 화면을 열어 둔 사이 코드를 켰으면 입력 칸이 나오게 한다
@@ -67,7 +67,7 @@ export default function Auth() {
                 <FarmPicker org={org} value={place} onChange={setPlace} wrong={wrong} />
               </>
             )}
-            <p className="warn">실명과 실제 소속대로 설정하지 않으면 아이디가 임의로 삭제될 수 있어요.</p>
+            <p className="warn">실명과 실제 소속대로 설정하지 않으면 아이디가 임의로 삭제될 수 있어요</p>
           </>
         )}
         {joining && info?.code && (
@@ -105,7 +105,7 @@ export function Waiting() {
         <Brand />
         <h1>{blocked ? '이용할 수 없는 계정이에요' : '승인을 기다리고 있어요'}</h1>
         <p className="lead">
-          {blocked ? '교회 관리자에게 문의해주세요.' : <>{me.name}님, 가입해주셔서 감사합니다.<br />{me.aff && <>{me.aff} 소속으로 신청했어요.<br /></>}관리자가 확인하면 바로 이용할 수 있어요.</>}
+          {blocked ? '교회 관리자에게 문의해주세요' : <>{me.name}님, 가입해주셔서 감사합니다.<br />{me.aff && <>{me.aff} 소속으로 신청했어요.<br /></>}관리자가 확인하면 바로 이용할 수 있어요.</>}
         </p>
         {!blocked && <button className="btn" onClick={loadMe}>승인되었는지 확인</button>}
         <button className="link" onClick={() => api.logout().then(loadMe)}>로그아웃</button>

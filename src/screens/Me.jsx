@@ -99,7 +99,7 @@ function PasswordSheet({ onClose }) {
   const wrong = useWrong(current + next);
   async function save(e) {
     e.preventDefault();
-    if (!current) return wrong.fail('지금 비밀번호를 적어주세요.', 'current');
+    if (!current) return wrong.fail('지금 비밀번호를 적어주세요', 'current');
     if (passwordProblem(next)) return wrong.fail(passwordProblem(next), 'next');
     setBusy(true);
     try {
@@ -149,8 +149,8 @@ export function MeEdit() {
 
   async function save(e) {
     e.preventDefault();
-    if (!name.trim()) return wrong.fail('이름을 적어주세요.', 'name');
-    if (org?.length > 0 && !place.farm && (place.community || !me.pastor_title)) return place.community ? wrong.fail('목장을 골라주세요.', 'farm') : wrong.fail('공동체를 골라주세요.', 'community');
+    if (!name.trim()) return wrong.fail('이름을 적어주세요', 'name');
+    if (org?.length > 0 && !place.farm && (place.community || !me.pastor_title)) return place.community ? wrong.fail('목장을 골라주세요', 'farm') : wrong.fail('공동체를 골라주세요', 'community');
     setBusy(true);
     try {
       await api.saveMe(name.trim(), place.farm);

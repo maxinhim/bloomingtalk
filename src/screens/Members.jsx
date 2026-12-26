@@ -81,7 +81,7 @@ export default function Members() {
     const list = members.filter((m) => m.status === status);
     return list.length > 0 && (
       <section>
-        <h2 className="sect">{title} {list.length}</h2>
+        <h2 className="sect">{title} {list.length}명</h2>
         <div className="list">{list.map((m) => (
           <div className="member" key={m.id}>
             <Avatar name={m.name} photo={m.avatar} size="s" />
@@ -101,7 +101,7 @@ export default function Members() {
     <>
       <BackHeader title="교인 관리" fallback="me" />
       <main>
-        {!me.is_owner && <Empty>대표 관리자만 볼 수 있어요.</Empty>}
+        {!me.is_owner && <Empty>대표 관리자만 볼 수 있어요</Empty>}
         {me.is_owner && <Wait ready={members} failed={failed} onRetry={load} />}
         {members && (
           <>
@@ -205,7 +205,7 @@ function PastorSheet({ org, member, onSave, onClose }) {
   const wrong = useWrong(title);
   const save = (e) => {
     e.preventDefault();
-    if (!title.trim()) return wrong.fail('명칭을 적어주세요.', 'pastor-title');
+    if (!title.trim()) return wrong.fail('명칭을 적어주세요', 'pastor-title');
     onSave(title.trim(), place === 'keep' ? undefined : place === 'none' ? null : Number(place));
   };
   return (

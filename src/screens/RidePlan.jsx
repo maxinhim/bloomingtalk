@@ -117,18 +117,18 @@ export default function RidePlan({ id }) {
     const seats = plan.seats.map((s) => ({ ...s, stop: matchStop(cars, r.asks.find((a) => a.id === s.id).place) }));
     update(() => ({ cars, seats }));
     const n = seats.filter((s) => s.stop).length;
-    say(n ? `시간표를 가져오고 신청 ${n}건을 배정했어요` : '시간표를 가져왔어요. 시간을 확인해주세요');
+    say(n ? `시간표를 가져오고 신청 ${n}건을 배정했어요` : '시간표를 가져왔어요. 시간을 확인해주세요.');
   }
 
   async function submit(e) {
     e.preventDefault();
     // 추가만 하고 비워 둔 줄은 뺀다
     const cars = plan.cars.map((c) => ({ ...c, stops: c.stops.filter((s) => s.place.trim() || (s.time && s.gap === undefined)) }));
-    if (!cars.length) return wrong.fail('차량을 하나 이상 넣어주세요.');
+    if (!cars.length) return wrong.fail('차량을 하나 이상 넣어주세요');
     const bare = cars.find((c) => !c.name.trim());
     if (bare) return wrong.fail('차량 이름을 적어주세요. 예: 1호차', `car-${bare.id}`);
     const open = allStops(cars).find(({ stop }) => !stop.place.trim() || !stop.time)?.stop;
-    if (open) return open.place.trim() ? wrong.fail('시간을 골라주세요.', `time-${open.id}`) : wrong.fail('장소를 적어주세요.', `place-${open.id}`);
+    if (open) return open.place.trim() ? wrong.fail('시간을 골라주세요', `time-${open.id}`) : wrong.fail('장소를 적어주세요', `place-${open.id}`);
     setBusy(true);
     try {
       const { told } = await api.savePlan({ id, version: r.version, seats: plan.seats, cars });
@@ -141,8 +141,8 @@ export default function RidePlan({ id }) {
     }
   }
 
-  const title = r?.version ? '시간표 고치기' : '시간표 만들기';
-  if (!me.is_admin) return <><BackHeader title={title} fallback={`ride-${id}`} /><main><Empty>관리자만 쓸 수 있어요.</Empty></main></>;
+  const title = r?.version ? '시간표 수정' : '시간표 만들기';
+  if (!me.is_admin) return <><BackHeader title={title} fallback={`ride-${id}`} /><main><Empty>관리자만 쓸 수 있어요</Empty></main></>;
 
   const stopOf = (a) => findStop(plan.cars, plan.seats.find((s) => s.id === a.id)?.stop)?.stop.id;
   // 같은 곳에서 타는 신청은 한 번에 배정한다
@@ -186,7 +186,7 @@ export default function RidePlan({ id }) {
       <BackHeader title={title} fallback={`ride-${id}`} />
       <main>
         <Wait ready={!!data} failed={failed} onRetry={load} />
-        {plan && r.past && <Empty>지난 날짜의 운행이에요.</Empty>}
+        {plan && r.past && <Empty>지난 날짜의 운행이에요</Empty>}
         {plan && !r.past && (
           <form id="plan" onSubmit={submit} onKeyDown={enterMoves}>
             <p className="ridefor"><b>{r.title}</b>{monthDay(r.day)}{r.starts && ` ${korTime(r.starts)}`}</p>
@@ -219,7 +219,7 @@ export default function RidePlan({ id }) {
                 </div>
                 {wrong.why(`car-${c.id}`)}
                 <button type="button" className="needs" role="switch" aria-checked={!!c.need} onClick={() => setCar(c.id, () => (c.driver_id ? { need: false, driver: '', phone: '', driver_id: null } : { need: !c.need }))}><span>운행자 필요</span><i className="sw" /></button>
-                {c.need && <p className="t">{c.driver_id ? `${c.driver}님이 운행하기로 했어요. 끄면 자원이 취소돼요.` : "교인이 '운행할게요'를 눌러 자원할 수 있어요."}</p>}
+                {c.need && <p className="t">{c.driver_id ? `${c.driver}님이 운행하기로 했어요. 끄면 자원이 취소돼요.` : "교인이 '운행할게요'를 눌러 자원할 수 있어요"}</p>}
                 {!c.need && <div className="line1">
                   <input aria-label={`${c.name} 기사님`} placeholder="기사님" maxLength={20} value={c.driver} onFocus={() => setActive({ id: c.id })} onChange={(e) => setCar(c.id, () => ({ driver: e.target.value }))} />
                   <input type="tel" aria-label={`${c.name} 전화번호`} placeholder="전화번호" maxLength={20} value={c.phone} onChange={(e) => setCar(c.id, () => ({ phone: e.target.value }))} />

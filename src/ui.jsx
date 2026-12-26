@@ -169,8 +169,8 @@ export function Password({ id, ...props }) {
 }
 
 // 전에 쓰다 만 것을 이어서 쓰고 있다고 알린다
-export const Resume = ({ children, onReset }) => (
-  <p className="resume"><span>{children}</span><button type="button" onClick={onReset}>새로 쓰기</button></p>
+export const Resume = ({ children, reset = '새로 쓰기', onReset }) => (
+  <p className="resume"><span>{children}</span><button type="button" onClick={onReset}>{reset}</button></p>
 );
 
 // 오른쪽 아래에 떠 있는 단추
@@ -208,7 +208,7 @@ export const Empty = ({ art, children }) => (
 );
 
 const Failed = ({ onRetry }) => (
-  <div className="empty">불러오지 못했어요.<button className="btn soft" onClick={onRetry}>다시 시도</button></div>
+  <div className="empty">불러오지 못했어요<button className="btn soft" onClick={onRetry}>다시 시도</button></div>
 );
 
 // 자료가 오기 전의 자리. 금방 오면 깜빡이지 않게 잠시 뒤에만 불러오는 중이라고 알리고, 오래 걸리면 다시 시도할 수 있게 한다.
@@ -230,7 +230,7 @@ export function Wait({ ready, failed, onRetry }) {
     return () => { clearTimeout(timer); };
   }, [waiting, slow]);
   if (ready) {
-    return failed ? <div className="stale" role="status"><span>연결이 원활하지 않아 전에 받은 내용을 보여드려요.</span><button type="button" onClick={onRetry}>다시 시도</button></div> : null;
+    return failed ? <div className="stale" role="status"><span>연결이 원활하지 않아 전에 받은 내용을 보여드려요</span><button type="button" onClick={onRetry}>다시 시도</button></div> : null;
   }
   if (failed) return <Failed onRetry={onRetry} />;
   return (

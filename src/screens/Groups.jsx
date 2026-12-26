@@ -90,7 +90,7 @@ export function People({ id }) {
             <button className="btn" onClick={() => answer(p, true)}>승인</button>
           </div>
         ))}</div>}
-        {data && <h2 className="sect">교인 {inside.length}</h2>}
+        {data && <h2 className="sect">교인 {inside.length}명</h2>}
         {inside.length > 0 && <div className="list">{inside.map((p) => (
           <div className="member" key={p.id}>
             <Avatar name={p.name} photo={p.avatar} />
@@ -124,7 +124,7 @@ function GiftSheet({ person, onClose }) {
 export function ClubForm({ id }) {
   const { data: group, failed, load } = useLoad(() => loadGroup(id), [id]);
   if (!group?.mine) {
-    return <><BackHeader title="모임 수정" fallback={`chat-${id}`} /><main>{group !== undefined ? <Empty>수정할 수 없는 모임이에요.</Empty> : <Wait ready={false} failed={failed} onRetry={load} />}</main></>;
+    return <><BackHeader title="모임 수정" fallback={`chat-${id}`} /><main>{group !== undefined ? <Empty>수정할 수 없는 모임이에요</Empty> : <Wait ready={false} failed={failed} onRetry={load} />}</main></>;
   }
   return <ClubEditor group={group} />;
 }
@@ -138,7 +138,7 @@ function ClubEditor({ group }) {
 
   async function submit(e) {
     e.preventDefault();
-    if (!name.trim()) return wrong.fail('모임 이름을 적어주세요.', 'name');
+    if (!name.trim()) return wrong.fail('모임 이름을 적어주세요', 'name');
     setBusy(true);
     try {
       await api.saveClub({ id: group.id, name, description });

@@ -27,7 +27,7 @@ export default function SermonForm({ id, date }) {
   const { me } = useApp();
   const { sermon, failed, load } = useSermon(id);
   const title = id ? '설교 수정' : '설교 등록';
-  if (!me.is_admin) return <><BackHeader title={title} fallback="morning" /><main><Empty>관리자만 쓸 수 있어요.</Empty></main></>;
+  if (!me.is_admin) return <><BackHeader title={title} fallback="morning" /><main><Empty>관리자만 쓸 수 있어요</Empty></main></>;
   if (id && !sermon) return <><BackHeader title={title} fallback="morning" /><main><Wait ready={false} failed={failed} onRetry={load} /></main></>;
   return <Editor title={title} sermon={sermon} date={date} />;
 }
@@ -70,15 +70,15 @@ function Editor({ title, sermon, date }) {
 
   async function submit(e) {
     e.preventDefault();
-    if (!d.title.trim()) return wrong.fail('설교 제목을 적어주세요.', 'title');
-    if (!d.passage.trim()) return wrong.fail('성경 구절을 적어주세요.', 'passage');
+    if (!d.title.trim()) return wrong.fail('설교 제목을 적어주세요', 'title');
+    if (!d.passage.trim()) return wrong.fail('성경 구절을 적어주세요', 'passage');
     setBusy(true);
     try {
       const fields = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim()]));
       const { id } = await api.saveSermon(sermon?.id, fields);
       if (!sermon) localStorage.removeItem('draft-sermon');
       clearFeeds();
-      say(sermon ? '저장했어요' : '설교를 등록했어요');
+      say(sermon ? '저장했어요' : '설교를 올렸어요');
       if (sermon) back(`board-${id}`);
       else go(`board-${id}`, { replace: true });
     } catch (err) {
@@ -124,7 +124,7 @@ function Editor({ title, sermon, date }) {
         </form>
         {sermon && <button className="link" onClick={() => setAsking(true)}>설교 삭제</button>}
       </main>
-      <SubmitBar form="sermon" disabled={busy} note={wrong.why()}>{busy ? '올리는 중' : sermon ? '저장' : '등록'}</SubmitBar>
+      <SubmitBar form="sermon" disabled={busy} note={wrong.why()}>{busy ? (sermon ? '저장하는 중' : '올리는 중') : sermon ? '저장' : '올리기'}</SubmitBar>
       {asking && (
         <Confirm label="삭제 확인" ok="삭제하기" danger onOk={remove} onClose={() => setAsking(false)}>이 설교를 삭제할까요?</Confirm>
       )}

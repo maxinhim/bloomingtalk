@@ -57,7 +57,7 @@ export default function NoticeForm() {
     localStorage.removeItem(DRAFT);
     setResumed(false);
     setD({ ...was.current.base, items: withKeys(was.current.base.items) });
-    say('올라와 있는 광고로 되돌렸어요', { label: '취소', run: () => edit(() => ({ ...old, id: old.id })) });
+    say('올라와 있는 광고로 되돌렸어요', { label: '다시 이어 쓰기', run: () => edit(() => ({ ...old, id: old.id })) });
   }
 
   async function pick(e) {
@@ -67,13 +67,13 @@ export default function NoticeForm() {
     setReading(true);
     try {
       const { items, week } = await readBulletin(file);
-      if (!items.length) say("이 파일에서 '교회 광고'를 찾지 못했어요. 아래에 직접 적어주세요");
+      if (!items.length) say("이 파일에서 '교회 광고'를 찾지 못했어요. 아래에 직접 적어주세요.");
       else {
         edit(() => ({ id: undefined, week: week ?? sundayOf(today()), items: withKeys(items) }));
-        say(`광고 ${items.length}개를 가져왔어요. 확인하고 올려주세요`);
+        say(`광고 ${items.length}개를 가져왔어요. 확인하고 올려주세요.`);
       }
     } catch (err) {
-      say(err.code === 'locked' ? '암호가 걸린 파일이에요. 암호를 풀고 다시 골라주세요' : '이 파일은 열 수 없어요. HWP나 PDF로 저장해주세요');
+      say(err.code === 'locked' ? '암호가 걸린 파일이에요. 암호를 풀고 다시 골라주세요.' : '이 파일은 열 수 없어요. HWP나 PDF로 저장해주세요.');
     }
     setReading(false);
   }
@@ -81,9 +81,9 @@ export default function NoticeForm() {
   async function submit(e) {
     e.preventDefault();
     const items = d.items.filter((x) => x.title.trim() || x.body.trim()).map(({ title, body }) => ({ title, body }));
-    if (!items.length) return wrong.fail('광고를 하나 이상 적어주세요.');
+    if (!items.length) return wrong.fail('광고를 하나 이상 적어주세요');
     const bare = d.items.find((x) => !x.title.trim() && x.body.trim());
-    if (bare) return wrong.fail('이 광고의 제목을 적어주세요.', `ad-${bare.key}`);
+    if (bare) return wrong.fail('이 광고의 제목을 적어주세요', `ad-${bare.key}`);
     setBusy(true);
     try {
       await api.saveNotice({ id: d.id, week: d.week, items });
@@ -107,8 +107,8 @@ export default function NoticeForm() {
     edit((prev) => ({ items: prev.items.filter((x) => x !== item) }));
     say(`${item.title.trim() ? `'${item.title.trim()}' 광고를` : '광고를'} 뺐어요`, { label: '되돌리기', run: () => edit((prev) => ({ items: prev.items.toSpliced(at, 0, item) })) });
   }
-  const title = '교회 광고 올리기';
-  if (!me.is_admin) return <><BackHeader title={title} fallback="home" /><main><Empty>관리자만 쓸 수 있어요.</Empty></main></>;
+  const title = '광고 등록';
+  if (!me.is_admin) return <><BackHeader title={title} fallback="home" /><main><Empty>관리자만 쓸 수 있어요</Empty></main></>;
   return (
     <>
       <BackHeader title={title} fallback="home" />
@@ -116,7 +116,7 @@ export default function NoticeForm() {
         <Wait ready={d} failed={failed} onRetry={load} />
         {d && (
           <form id="notice" onSubmit={submit} onKeyDown={enterMoves}>
-            {resumed && <Resume onReset={startOver}>아직 올리지 않은 내용이에요</Resume>}
+            {resumed && <Resume reset="되돌리기" onReset={startOver}>아직 올리지 않은 내용이에요</Resume>}
             <label className="photo pdf"><Icon name="file" /><span><b>{reading ? '주보를 읽는 중이에요' : '주보 파일 고르기'}</b><small>한글(HWP)이나 PDF에서 교회 광고만 가져와요</small></span>
               <input type="file" accept=".hwp,.pdf,application/pdf,application/x-hwp,application/haansofthwp,application/vnd.hancom.hwp" disabled={reading} onChange={pick} /></label>
             <label htmlFor="week">주보 날짜</label>

@@ -133,7 +133,7 @@ export async function dropDrive(a, me) {
     need(old, 'gone', 404);
     const riders = await tellCar(q, r, me, car, '운행자를 다시 찾고 있어요.');
     return old.user_id === me.id
-      ? [await tellAdmins(q, r, me, `${car.name} 운행을 취소했어요. 운행자가 다시 필요해요`), ...riders]
+      ? [await tellAdmins(q, r, me, `${car.name} 운행을 취소했어요. 운행자가 다시 필요해요.`), ...riders]
       : [...riders, await tellRider(q, r, me, old.user_id, `${car.name} 운행자에서 빠졌어요`)];
   }));
 }
@@ -151,7 +151,7 @@ export async function saveRide(a, me) {
     await q.run('update rides set title = $1, day = $2, starts = $3, note = $4 where id = $5', [...values, old.id]);
     const changed = ['title', 'day', 'starts', 'note'].some((k) => old[k] !== f[k]);
     const riders = changed ? await q.rows('select user_id from ride_asks where ride_id = $1 union select user_id from ride_drivers where ride_id = $1', [old.id]) : [];
-    const words = old.day === f.day ? '운행 안내가 바뀌었어요. 확인해주세요' : `운행 날짜가 ${dayText(f.day)}로 바뀌었어요`;
+    const words = old.day === f.day ? '운행 안내가 바뀌었어요. 확인해주세요.' : `운행 날짜가 ${dayText(f.day)}로 바뀌었어요`;
     const list = [];
     for (const x of riders) list.push(await tellRider(q, { ...old, ...f }, me, x.user_id, words));
     return { saved: { id: old.id }, sends: list };
@@ -207,7 +207,7 @@ function riderWords(before, after, place, first, changed) {
   if (!after && before) return `탑승 시간을 다시 정하고 있어요. 신청한 곳: ${place}`;
   if (!changed) return null;
   if (after) return `시간표가 바뀌었어요. 내 시간은 그대로예요. ${seatText(after)}`;
-  return `${first ? '시간표가 나왔어요' : '시간표가 바뀌었어요'}. 내 탑승 시간은 아직 정하는 중이에요`;
+  return `${first ? '시간표가 나왔어요' : '시간표가 바뀌었어요'}. 내 탑승 시간은 아직 정하는 중이에요.`;
 }
 
 // 다음에 빨리 짤 수 있게 운행자와 코스를 남긴다. 이름이나 방면을 고친 차량은 예전 코스를 새것으로 바꾼다
@@ -270,7 +270,7 @@ export async function savePlan(a, me) {
       const after = now.find((c) => c.id === d.car && c.need);
       if (!after) await q.run('delete from ride_drivers where ride_id = $1 and car = $2', [r.id, d.car]);
       if (!after) list.push(await tellRider(q, r, me, d.user_id, `${before.name} 운행자에서 빠졌어요`));
-      else if (flat([before]) !== flat([after])) list.push(await tellRider(q, r, me, d.user_id, `운행할 ${after.name}의 시간표가 바뀌었어요. 확인해주세요`));
+      else if (flat([before]) !== flat([after])) list.push(await tellRider(q, r, me, d.user_id, `운행할 ${after.name}의 시간표가 바뀌었어요. 확인해주세요.`));
     }
     return { sends: list, told: list.filter(Boolean).length };
   });
@@ -302,7 +302,7 @@ export async function seatAsk(a, me) {
         await q.run('update rides set cars = $2, version = version + 1, planned_at = now() where id = $1', [r.id, JSON.stringify(cars)]);
         await keepBook(q, r, [next]);
         const driver = car.need && drivers.find((d) => d.car === car.id);
-        if (driver) sends.push(await tellRider(q, r, me, driver.user_id, `운행할 ${car.name}의 시간표가 바뀌었어요. 확인해주세요`));
+        if (driver) sends.push(await tellRider(q, r, me, driver.user_id, `운행할 ${car.name}의 시간표가 바뀌었어요. 확인해주세요.`));
       }
     }
     const now = withDrivers(cars, drivers);
