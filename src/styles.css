@@ -447,10 +447,10 @@ main.chat>*{animation:none}
 .item.over .ttl h2{font-weight:600}
 .smp{width:100%;max-width:300px;text-align:left;padding-bottom:14px;margin:0}
 .smp .ttl{margin:10px 0 0}
-/* 스티커 자리: 하트와 댓글 줄의 빈 오른쪽(나눔 목록은 시간 줄). 자리가 모자라면 줄을 늘리지 않고 겹친다 */
+/* 스티커 자리: 하트와 댓글 줄의 빈 오른쪽(나눔 목록은 시간 줄). 언제나 조금씩 겹쳐 한 묶음으로 보이고, 자리가 모자라면 더 겹친다 */
 .tk{flex:none;width:30px;height:30px;object-fit:contain}
 .stuck{display:flex;align-items:center;justify-content:flex-end;min-width:0;margin-left:auto}
-.stuck>span{flex:0 1 34px;min-width:10px}
+.stuck>span{flex:0 1 22px;min-width:10px}
 .stuck>span:last-child{flex:none}
 .stuck .tk{display:block;max-width:none}
 .act .stuck{gap:0;padding:0 4px;flex:0 1 auto}
