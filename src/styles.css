@@ -7,12 +7,15 @@
 /* 글자 크기(보통일 때 px)와 둥근 모서리는 여기 있는 것만 쓴다. 본문은 1rem(17px) */
 --f12:.7059rem;--f13:.7647rem;--f14:.8235rem;--f15:.8824rem;--f16:.9412rem;--f18:1.0588rem;--f20:1.1765rem;--f22:1.2941rem;--f24:1.4118rem;
 --r6:6px;--r12:12px;--r16:16px;--pill:99px;
+/* 새 소식을 알리는 빨강, 설교 카드의 번지는 빛, 이름표 바탕과 글자의 명도 */
+--alert:#e0364f;--onalert:#fff;--glow1:#e3d8f5;--glow2:#f6f1fb;--glow3:#fbeef3;--avbg:46% 91%;--avink:42% 34%;
 --ease:cubic-bezier(.22,.8,.3,1)}
 /* 다크모드. 내 정보에서 켜면 lib/theme.js가 data-theme을 단다. 색 이름은 위와 같고 값만 다르다 */
 :root[data-theme=dark]{color-scheme:dark;
 --brand:#c6b0f2;--onbrand:#24133f;--tint:#2f2742;--lav:#7f6da6;--love:#ff8fa8;--warn:#43212c;--warnink:#ffa3b2;
 --bg:#17141f;--page:#17141f;--card:#17141f;--ink:#e9e6f0;--sub:#b5afc3;--line:#342e42;--edge:#4d465e;--fill:#231f2d;--rule:#2b2636;--text:#f5f3f9;--mute:#a09aaf;--stage:#0d0b12;
---pop:#443a5c;--gold:#f2c879;--goldbg:#372c17;--wait:#3b2e19;--waitink:#f0c78e;--ondim:#4c3a6b;--toast:#443a5cf5;--veil:#000000a6;--off:#4d465e}
+--pop:#443a5c;--gold:#f2c879;--goldbg:#372c17;--wait:#3b2e19;--waitink:#f0c78e;--ondim:#4c3a6b;--toast:#443a5cf5;--veil:#000000a6;--off:#4d465e;
+--alert:#ff7a8e;--onalert:#3a0d16;--glow1:#43345f;--glow2:#2a2339;--glow3:#3a2839;--avbg:22% 25%;--avink:60% 82%}
 *{box-sizing:border-box;min-width:0}
 html,body,#root{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.7 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.011em;word-break:keep-all;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
@@ -39,7 +42,7 @@ header h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:va
 main.glow,main.swipe,nav{touch-action:pan-y pinch-zoom}
 .back{margin-left:-12px}
 .ic{width:44px;height:44px;display:grid;place-items:center;position:relative;border-radius:50%}
-.dot{position:absolute;top:3px;right:1px;min-width:18px;height:18px;padding:0 5px;border-radius:var(--pill);background:var(--brand);color:var(--onbrand);box-shadow:0 0 0 2px var(--page);font-size:12px;line-height:18px;font-weight:600}
+.dot{position:absolute;top:3px;right:1px;min-width:18px;height:18px;padding:0 5px;border-radius:var(--pill);background:var(--alert);color:var(--onalert);box-shadow:0 0 0 2px var(--page);font-size:12px;line-height:18px;font-weight:600}
 main{flex:1;outline:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 32px}
 main.glow{padding-top:0}
 main:has(+.fab){padding-bottom:112px}
@@ -52,8 +55,8 @@ nav [aria-current]{color:var(--brand);font-weight:600}
 nav [aria-current] svg{fill:var(--lav)}
 
 /* 목록 */
-.tabs{display:flex;margin:0 -16px;border-bottom:1px solid var(--rule);overflow-x:auto;scrollbar-width:none}
-.tab{position:relative;flex:1 0 auto;min-height:46px;padding:0 12px;color:#71717a;font-weight:500;font-size:var(--f15);white-space:nowrap;transition:color .2s}
+.tabs{position:sticky;top:0;z-index:2;display:flex;margin:0 -16px;border-bottom:1px solid var(--rule);background:var(--page);overflow-x:auto;scrollbar-width:none}
+.tab{position:relative;flex:1 0 0;min-width:max-content;min-height:46px;padding:0 12px;color:var(--mute);font-weight:500;font-size:var(--f15);white-space:nowrap;transition:color .2s}
 .tab[aria-pressed=true]{color:var(--brand);font-weight:700}
 .tab[aria-pressed=true]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--brand)}
 .chip{min-height:44px;padding:0 15px;border-radius:22px;background:var(--card);border:1px solid var(--edge);color:var(--sub);font-weight:500;font-size:var(--f16);white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
@@ -64,7 +67,12 @@ article,.item,.ridecard{margin:0 -16px;border-bottom:1px solid var(--rule);backg
 article{padding:16px 16px 6px}
 .glow article .av{width:36px;height:36px}
 .glow article .pic{aspect-ratio:16/10;border-radius:var(--r12)}
-.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--tint);color:var(--brand);font-weight:500;font-size:var(--f16)}
+/* 목록 맨 위에서 글쓰기를 권하는 줄 */
+.prompt{display:flex;align-items:center;gap:10px;width:calc(100% + 32px);margin:0 -16px;padding:12px 16px;border-bottom:8px solid var(--fill);color:var(--mute);font-size:var(--f15);text-align:left}
+.prompt .av{width:36px;height:36px}
+.prompt span:not(.av){flex:1;min-height:42px;padding:9px 16px;border-radius:var(--pill);background:var(--fill)}
+.prompt>svg{margin:0 4px;color:var(--brand)}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:hsl(var(--hue) var(--avbg));color:hsl(var(--hue) var(--avink));font-weight:600;font-size:var(--f16)}
 .av.s{width:32px;height:32px;font-size:var(--f15)}
 .av.m{width:60px;height:60px;font-size:var(--f24)}
 .av.l{width:80px;height:80px;font-size:1.75rem;font-weight:400}
@@ -105,8 +113,11 @@ article .who div span:not(.av){white-space:nowrap;overflow:hidden;text-overflow:
 .shut.more .words{-webkit-line-clamp:4;max-height:calc(var(--ln)*4)}
 .shut .words :is(h2,p,li){margin:0;line-height:var(--ln)}
 .shut .words .ttl{margin:0}
-.side{position:relative;flex:none;width:112px}
-.glow .side .pic{margin:0;aspect-ratio:4/3}
+.brief-post.shut .open{align-items:center;padding:0 18px;border-radius:var(--r16);background:linear-gradient(135deg,var(--glow2),var(--glow3))}
+.brief-post.shut .words{text-align:center}
+.brief-post.shut .words p{color:var(--text);font-size:var(--f18);font-weight:500;line-height:1.5}
+.side{position:relative;flex:none;width:calc(var(--ln)*5);max-width:36%}
+.glow .side .pic{margin:0;aspect-ratio:1}
 .side .vc{border-radius:var(--r12)}
 .side .extra{position:absolute;right:6px;bottom:6px;padding:0 7px;border-radius:var(--pill);background:#1e1629b3;color:#fff;font-size:var(--f12);font-weight:600;line-height:1.7}
 .glance .unfold{position:relative;min-height:var(--ln);margin:0;color:var(--brand)}
@@ -114,12 +125,13 @@ article .who div span:not(.av){white-space:nowrap;overflow:hidden;text-overflow:
 .glance .unfold::after{content:"";position:absolute;inset:-10px -12px}
 .glance:not(.shut) .unfold{margin-top:8px}
 .pic{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r16);margin-top:10px;background:var(--fill)}
+/* 글 하나를 볼 때는 사진을 자르지 않고, 나눔 물건은 화면 끝까지 채운다 */
+.read>.pic{aspect-ratio:auto;height:auto}
+.ware>.pic:first-child{width:calc(100% + 32px);max-width:none;border-radius:0}
 .th li{position:relative;padding:0 0 0 17px}
-.th li::before{content:"";position:absolute;left:4px;top:.68em;width:4px;height:4px;border-radius:50%;background:var(--sub)}
-.act{display:flex;gap:6px;margin:2px -10px 0;color:var(--sub);font-size:var(--f14);font-variant-numeric:tabular-nums}
-.act .share{margin-left:auto}
+.th li::before{content:"";position:absolute;left:4px;top:.68em;width:5px;height:5px;border-radius:50%;background:var(--lav)}
+.act{display:flex;gap:2px;margin:4px -10px 0;color:var(--ink);font-weight:500;font-size:var(--f14);font-variant-numeric:tabular-nums}
 .act button{display:flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 10px}
-.act .share{justify-content:flex-end}
 .on{color:var(--love)}
 .on svg{fill:currentColor;animation:pop .3s var(--ease)}
 @keyframes pop{40%{transform:scale(1.22)}}
@@ -171,9 +183,9 @@ header .edit{margin-right:6px}
 .news a{color:var(--brand);font-weight:500;white-space:nowrap}
 .ev{display:flex;gap:15px}
 .ev>div:last-child{flex:1}
-.ev .date{flex:none;align-self:flex-start;width:56px;padding-bottom:6px;overflow:hidden;border:1px solid var(--edge);border-radius:var(--r12);background:var(--card);color:var(--mute);text-align:center;line-height:1.3}
+.date{flex:none;align-self:flex-start;width:56px;padding-bottom:6px;overflow:hidden;border:1px solid var(--edge);border-radius:var(--r12);background:var(--card);color:var(--mute);text-align:center;line-height:1.3}
 .date small{display:block;font-size:var(--f12)}
-.date small:first-child{margin-bottom:5px;padding:4px 0;background:var(--tint);color:var(--brand);font-size:var(--f12);font-weight:600}
+.date>small:first-child{margin-bottom:5px;padding:4px 0;background:var(--tint);color:var(--brand);font-size:var(--f12);font-weight:600}
 .date b{display:block;color:var(--brand);font-size:var(--f22);font-weight:800;line-height:1.2;letter-spacing:-.03em}
 .ev .st{margin-left:7px;vertical-align:2px}
 .news .when{display:flex;flex-wrap:wrap;align-items:center;gap:1px 0;color:var(--sub);font-size:var(--f14);font-weight:500}
@@ -189,6 +201,8 @@ header .edit{margin-right:6px}
 .pasts svg,.unfold svg{transition:transform .25s var(--ease)}
 .pasts[aria-expanded=true] svg,.unfold[aria-expanded=true] svg{transform:rotate(180deg)}
 .today .date,.today .date>:nth-child(n),.today .st{border-color:var(--brand);background:var(--brand);color:var(--onbrand)}
+.news .today{margin:10px -6px 6px;padding:12px 10px 14px;border-radius:var(--r16);background:radial-gradient(120% 90% at 0 0,var(--glow1),transparent 70%),var(--glow2)}
+.news .today+li{border-top:0}
 .past h3,.news .past p,.past .time,.past .date b{color:var(--mute);font-weight:500}
 .past .date small:first-child,.past .inquiry{background:var(--fill);color:var(--mute)}
 .ev p,.notes p{white-space:pre-line}
@@ -217,16 +231,18 @@ form .pdf{justify-content:flex-start;gap:14px;padding:14px 18px;margin-top:4px;b
 .hint{margin-top:8px}
 .seg+.f{margin-top:10px}
 .seg [aria-pressed=true]{background:var(--pop);color:var(--brand);font-weight:600;box-shadow:0 2px 8px #3d2a5a1a}
-article>.pic:first-child{margin:0 0 16px}
+article>.pic:first-child{margin:-20px -16px 16px}
 .name{margin-top:16px}
 .name h2{margin:0}
 .ch{padding:8px 0 4px;font-size:1rem;font-weight:700}
-.cm{display:flex;gap:11px;padding:10px 0}
-.cm>div{flex:1;line-height:1.6}
+/* 댓글은 말풍선에 담고, 시간과 삭제는 그 아래에 작게 둔다 */
+.cm{display:flex;gap:9px;padding:5px 0}
+.cm>div{flex:1;line-height:1.55}
+.said{width:fit-content;max-width:100%;padding:9px 14px 10px;border-radius:6px 18px 18px;background:var(--fill)}
+.cmfoot{display:flex;align-items:center;min-height:26px;padding-left:14px;color:var(--mute);font-size:var(--f13)}
 .cm b{font-size:var(--f15);font-weight:600;margin-right:6px}
-.cm .t{display:inline}
 .cm p{font-size:var(--f16)}
-.cm button{align-self:flex-start;margin-top:-9px;color:var(--sub);font-size:var(--f15);min-width:44px;min-height:44px;padding:0 6px}
+.cmfoot button{min-width:44px;min-height:44px;margin:-9px 0;padding:0 10px;font-weight:600}
 .bar{flex:none;display:flex;gap:8px;align-items:center;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px max(10px,env(safe-area-inset-bottom))}
 .bar input{flex:1;height:46px;border-radius:var(--pill);border:1px solid transparent;background:var(--fill);padding:0 18px;font-size:1rem}
 .bar .send{width:46px;height:46px;border-radius:50%;background:var(--brand);color:var(--onbrand);display:grid;place-items:center;flex:none}
@@ -358,7 +374,7 @@ main.login{background:url(./assets/login-bg.webp) 50% 100%/cover no-repeat}
 .how b{color:var(--ink);font-weight:600}
 
 /* 주일설교: 화살표로 한 주씩 넘기고, 카드를 누르면 요약이 열린다 */
-.sermon{position:relative;margin:0 -16px;padding:6px 6px 14px;border-bottom:8px solid var(--fill)}
+.sermon{position:relative;margin:12px 0 4px;padding:8px 4px 18px;border-radius:20px;background:radial-gradient(120% 90% at 0 0,var(--glow1),transparent 70%),radial-gradient(90% 90% at 100% 100%,var(--glow3),transparent 75%),var(--glow2)}
 .weeknav .ic{position:absolute;top:11px;left:11px;color:var(--sub)}
 .weeknav .next{left:auto;right:11px}
 .weeknav .next svg{transform:scaleX(-1)}
@@ -367,7 +383,7 @@ main.login{background:url(./assets/login-bg.webp) 50% 100%/cover no-repeat}
 .day b{display:block;margin:0 40px;font-size:var(--f16);font-weight:600;color:var(--brand)}
 .day strong{display:block;margin:12px 0 2px;font-size:var(--f22);font-weight:700;line-height:1.4;letter-spacing:-.035em}
 .day span{display:block;color:var(--sub)}
-.day small{display:inline-flex;align-items:center;gap:5px;min-height:40px;margin-top:10px;padding:0 18px;border-radius:var(--pill);background:var(--tint);color:var(--brand);font-size:var(--f15);font-weight:600}
+.day small{display:inline-flex;align-items:center;gap:5px;min-height:40px;margin-top:10px;padding:0 18px;border-radius:var(--pill);background:var(--brand);color:var(--onbrand);font-size:var(--f15);font-weight:600}
 .day:disabled{cursor:default}
 .day:disabled small{background:none;min-height:0;margin-top:8px;color:var(--sub);font-weight:400}
 .manage{position:absolute;right:8px;bottom:12px;color:var(--brand)}
@@ -407,7 +423,7 @@ main.login{background:url(./assets/login-bg.webp) 50% 100%/cover no-repeat}
 .group b{font-weight:600}
 .group .t{font-size:var(--f15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gi{width:50px;height:50px;border-radius:var(--r16);display:grid;place-items:center;flex:none;background:var(--tint);color:var(--brand);font-size:var(--f20);font-weight:600}
-.un{min-width:22px;height:22px;padding:0 7px;border-radius:var(--pill);background:var(--brand);color:var(--onbrand);font-size:var(--f14);line-height:22px;font-weight:600;text-align:center;flex:none}
+.un{min-width:22px;height:22px;padding:0 7px;border-radius:var(--pill);background:var(--alert);color:var(--onalert);font-size:var(--f14);line-height:22px;font-weight:600;text-align:center;flex:none}
 .sect{font-size:1rem;font-weight:700;letter-spacing:-.03em;color:var(--text);padding:24px 0 8px}
 main.chat{padding:0 16px 14px;background:var(--fill)}
 main.chat>*{animation:none}
@@ -444,7 +460,7 @@ main.chat>*{animation:none}
 .w .good{padding:8px 8px 12px}
 .good .pr{display:flex;align-items:center;gap:4px;color:var(--sub);font-size:var(--f15);font-weight:500}
 .good .pr img{width:16px;height:16px}
-.good .un{position:absolute;right:8px;top:8px;z-index:1}
+.good .un{background:var(--brand);color:var(--onbrand);position:absolute;right:8px;top:8px;z-index:1}
 .stk{display:block;width:64px;height:64px;object-fit:contain}
 @font-face{font-family:GB;src:url(./assets/gowun-batang.woff2)}
 /* 크기가 달라도 글자가 카드에 맞춰 커지고 작아진다 */
@@ -502,7 +518,6 @@ main.chat>*{animation:none}
 .stuck>span:last-child{flex:none}
 .stuck .tk{display:block;max-width:none}
 .act .stuck{gap:0;padding:0 4px;flex:0 1 auto}
-.act .stuck~.share{margin-left:0}
 .act i{display:grid;place-items:center;width:44px;height:44px}
 .item .meta .stuck{flex:0 1 auto;padding-left:8px;gap:0}
 .item .meta .stuck::before{content:none}
@@ -591,8 +606,8 @@ p.bar{justify-content:center}
 header h1 .aff{margin-left:6px;font-weight:400}
 .bar .send.idle{background:var(--tint);color:var(--brand)}
 .member .btn.g{color:var(--brand);box-shadow:inset 0 0 0 1px var(--edge)}
-.after{margin-top:28px}
-.plus.small{gap:0;width:44px;padding:0;justify-content:center}
+.cmfoot{margin-top:28px}
+.plus.small{gap:0;width:50px;height:50px;padding:0;justify-content:center}
 .plus.small span{display:none}
 /* 한줄감사는 카드 한 장에 한 줄씩 적는다. 글이 길면 같은 글을 담은 ::after가 칸을 아래로 늘린다 */
 .gs{background:var(--card);border:1px solid var(--edge);border-radius:var(--r16);overflow:hidden}
@@ -640,16 +655,28 @@ main>.sect:first-child,main>section:first-child>.sect:first-child{padding-top:4p
 /* 차량 운행 */
 .news .none{padding:10px 0 4px}
 .asks,.waiting{padding-bottom:16px}
-.ridecard{display:flex;align-items:center;gap:12px;padding:0 16px 0 0}
-.ridecard .what{flex:1;padding:16px 0 16px 16px;text-align:left;line-height:1.5}
-.ridecard .what>*{display:block}
-.ridecard .what>b{margin:2px 0;color:var(--text);font-size:1rem;font-weight:700;letter-spacing:-.03em;line-height:1.4}
-.ridecard .what>span{color:var(--mute);font-size:var(--f13)}
-.ridecard .what>.day1{color:var(--sub);font-weight:500}
-.day1 em{margin-right:5px;color:var(--brand);font-style:normal;font-weight:700}
+.ridecard{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;padding:0 16px 0 0}
+.ridecard .what{flex:1;display:flex;align-items:center;gap:14px;padding:16px 0 16px 16px;text-align:left;line-height:1.5}
+.what>span{flex:1}
+.what>span>*{display:block}
+.what>span>b{margin:2px 0;color:var(--text);font-size:1rem;font-weight:700;letter-spacing:-.03em;line-height:1.4}
+.what .day1{color:var(--sub);font-size:var(--f14);font-weight:500}
+.ridecard .asked{flex:1 0 100%;margin-top:-8px;padding:0 0 14px 86px;color:var(--mute);font-size:var(--f13)}
+.ticket~.asked{padding-left:16px}
+/* 내가 탈 차. 시각을 가장 크게 보여준다 */
+.ticket{flex:1;margin:16px 0 16px 16px;padding:16px 18px 0;border-radius:20px;background:radial-gradient(120% 90% at 0 0,var(--glow1),transparent 70%),var(--glow2);text-align:left;line-height:1.45}
+.ticket>*{display:flex;align-items:center;gap:6px}
+.ticket .top{justify-content:space-between;color:var(--sub);font-size:var(--f14);font-weight:500}
+.ticket em{flex:none;padding:2px 10px;border-radius:var(--pill);background:var(--brand);color:var(--onbrand);font-size:var(--f13);font-style:normal;font-weight:700}
+.ticket>b{margin-top:6px;color:var(--text);font-size:1.75rem;font-weight:800;letter-spacing:-.04em;line-height:1.3}
+.ticket .where{color:var(--text);font-weight:600}
+.ticket svg{color:var(--brand)}
+.ticket .foot{min-height:48px;margin-top:14px;border-top:1px dashed var(--edge);color:var(--sub);font-size:var(--f14);font-weight:500}
+.foot>span:not(.st){flex:1}
+.foot svg:last-child{margin-left:-4px;color:var(--sub)}
 .ridecard .go{flex:none;min-height:44px;padding:0 13px;border-radius:var(--r12);background:var(--brand);color:var(--onbrand);font-size:var(--f14);font-weight:600}
 .ridecard .go.done{background:var(--tint);color:var(--brand)}
-.ridecard .what>.states{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.what .states{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .ridetop{padding:4px 4px 18px}
 .ridetop h2{margin:8px 0 2px;font-size:var(--f24);font-weight:700;letter-spacing:-.04em;line-height:1.35}
 .ridetop p{color:var(--sub)}
@@ -709,7 +736,7 @@ form .pair .f{padding:14px 12px}
 .needbar strong{font-size:var(--f18);font-weight:700;letter-spacing:-.03em}
 .needbar>span>span{margin-top:1px;color:var(--ondim);font-size:var(--f14)}
 .needbar i{flex:none;padding:9px 13px;border-radius:var(--r12);background:var(--onbrand);color:var(--brand);font-size:var(--f16);font-style:normal;font-weight:700}
-.ridecard.wait{flex-wrap:wrap;row-gap:0;padding-bottom:16px}
+.ridecard.wait{padding-bottom:16px}
 .ridecard.wait .go{background:var(--tint);color:var(--brand)}
 .ridecard .needbar{width:auto;flex:1 0 100%;margin:0 0 0 16px;max-width:calc(100% - 16px);padding:10px 10px 10px 16px;border-radius:var(--r12)}
 .ridecard .needbar>b{font-size:var(--f24)}
@@ -789,7 +816,7 @@ nav .dot{top:-5px;right:auto;left:16px;font-style:normal;letter-spacing:0}
 .car>.t{padding:0 4px 10px;line-height:1.45}
 
 /* 종의 새 알림 표시와 미리보기 말풍선 */
-.dot.new{top:auto;right:7px;bottom:8px;min-width:0;width:11px;height:11px;padding:0;border-radius:50%}
+.dot.new{top:9px;right:10px;min-width:0;width:9px;height:9px;padding:0;border-radius:50%}
 header{position:relative;z-index:4}
 .peeks{position:absolute;top:calc(100% - 4px);right:16px;left:16px;display:flex;justify-content:flex-end;pointer-events:none}
 .bubble{position:relative;display:flex;align-items:center;gap:9px;max-width:min(268px,100%);padding:9px 15px 9px 10px;border-radius:20px;text-align:left;pointer-events:auto;
@@ -821,7 +848,7 @@ header{position:relative;z-index:4}
 .who>.to{margin:-4px auto -4px 0}
 .member>.to{flex:1}
 .to.nm{display:inline-flex;justify-content:center;min-width:44px;margin:-11px -6px;padding:0 6px;vertical-align:middle}
-.cm .to.nm{align-self:auto;color:var(--text);margin:-11px 0 -11px -6px;padding:0 0 0 6px;justify-content:flex-start}
+.cm .to.nm{color:var(--text);margin:-11px 0 -11px -6px;padding:0 0 0 6px;justify-content:flex-start}
 .msg .to.nm{margin:-14px 0 -8px -6px}
 .msg .to.nm b{margin:0}
 header h1 .to{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}

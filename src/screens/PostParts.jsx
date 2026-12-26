@@ -109,8 +109,8 @@ export function PostActions({ post, onChange, onTalk }) {
       </button>
       <button aria-label={`댓글 ${post.comment_count}개`} onClick={onTalk}><Icon name="talk" size={22} />{post.comment_count || ''}</button>
       <button aria-label="스티커 붙이기" onClick={() => setSheet('pick')}><Icon name="deco" size={22} /></button>
+      {post.audience !== 'me' && <button aria-label="공유하기" onClick={share}><Icon name="share" size={20} /></button>}
       {stuck.length > 0 && <button className="stuck" aria-label={`붙은 스티커 ${stuck.length}개 보기`} onClick={() => setSheet('list')}><Stickers list={stuck} /></button>}
-      {post.audience !== 'me' && <button className="share" aria-label="공유하기" onClick={share}><Icon name="share" size={20} /></button>}
       {sheet && <StickerSheet post={post} start={sheet} onChange={onChange} onClose={() => setSheet(null)} />}
     </div>
   );

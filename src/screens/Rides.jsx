@@ -7,7 +7,7 @@ import { back, go } from '../lib/router.js';
 import { allStops, findStop, korTime, planText, samePlace } from '../../shared/ride.js';
 import AppHeader from '../AppHeader.jsx';
 import Pull from '../Pull.jsx';
-import { Aff, BackHeader, Confirm, Empty, enterMoves, Fab, Icon, Sheet, SubmitBar, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
+import { Aff, BackHeader, Confirm, DateBox, Empty, enterMoves, Fab, Icon, Sheet, SubmitBar, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 import { PushCard } from './Alerts.jsx';
 import { AskCard, SeatSheet } from './RideParts.jsx';
 import { remember, useRemembered } from './Feed.jsx';
@@ -22,9 +22,8 @@ function RideState({ ride: r }) {
   return <span className="st">{r.version ? '시간표 확정' : '신청받는 중'}</span>;
 }
 
-// 목록에서 가장 크게 보이는 줄. 배정된 사람에게는 타는 시각과 곳, 차량을 보여준다
-function rideLine({ seat, place, starts }) {
-  if (seat) return `${korTime(seat.stop.time)} · ${seat.stop.place} ${seat.car.name}`;
+// 목록에서 가장 크게 보이는 줄
+function rideLine({ place, starts }) {
   if (place) return `${place} · 시간 정하는 중`;
   return starts ? `${korTime(starts)} 시작` : '시작 시간 미정';
 }
@@ -34,6 +33,17 @@ function RideButton({ ride: r }) {
   if (r.is_open) return <button className="go" onClick={() => go(`askride-${r.id}`)}>신청하기</button>;
   return null;
 }
+
+// 탈 차가 정해진 사람에게는 언제 어디서 무엇을 타는지 탑승권처럼 보여준다
+const nearDay = (day) => ({ [today()]: '오늘', [addDays(today(), 1)]: '내일' })[day];
+const Ticket = ({ ride: r }) => (
+  <button className="ticket" onClick={() => go(`ride-${r.id}`)}>
+    <span className="top"><span>{dateText(r)} · {r.title}</span>{nearDay(r.day) && <em>{nearDay(r.day)}</em>}</span>
+    <b>{korTime(r.seat.stop.time)}</b>
+    <span className="where"><Icon name="pin" size={18} />{r.seat.stop.place}</span>
+    <span className="foot"><Icon name="car" size={20} /><span>{[r.seat.car.name, r.seat.car.driver].filter(Boolean).join(' · ')}</span>{r.drives && <span className="st">내가 {r.drives} 운행</span>}시간표<Icon name="next" size={16} /></span>
+  </button>
+);
 
 // 배정을 기다리는 인원. 화면에서 이것 하나만 진하게 칠해, 색을 구별하기 어려워도 큰 숫자로 알아보게 한다
 const NeedBar = ({ people, title, sub, act, onClick }) => (
@@ -59,13 +69,20 @@ export function Rides() {
         {rides?.length === 0 && <div className="empty"><Icon name="car" size={40} />아직 올라온 차량 운행이 없어요.<br />{me.is_admin ? '아래 운행 등록에서 신청을 받을 수 있어요.' : '운행이 올라오면 여기에서 신청할 수 있어요.'}</div>}
         {rides?.map((r) => (
           <div key={r.id} className={r.waiting > 0 ? 'ridecard wait' : 'ridecard'}>
-            <button className="what" onClick={() => go(`ride-${r.id}`)}>
-              <span className="day1">{r.day === today() && <em>오늘</em>}{dateText(r)} · {r.title}</span>
-              <b>{rideLine(r)}</b>
-              {me.is_admin && <span>신청 {r.people}명</span>}
-              <span className="states"><RideState ride={r} />{r.place && <span className="st c">내가 신청함</span>}{r.drives && <span className="st c">내가 {r.drives} 운행</span>}{r.needs > 0 && <span className="st need">운행자 필요</span>}</span>
-            </button>
-            <RideButton ride={r} />
+            {r.seat ? <Ticket ride={r} /> : (
+              <>
+                <button className={r.day === today() ? 'what today' : 'what'} onClick={() => go(`ride-${r.id}`)}>
+                  <DateBox date={r.day} />
+                  <span>
+                    <span className="day1">{r.title}</span>
+                    <b>{rideLine(r)}</b>
+                    <span className="states"><RideState ride={r} />{r.drives && <span className="st c">내가 {r.drives} 운행</span>}{r.needs > 0 && <span className="st need">운행자 필요</span>}</span>
+                  </span>
+                </button>
+                <RideButton ride={r} />
+              </>
+            )}
+            {me.is_admin && <p className="asked">신청 {r.people}명{r.seat && r.needs > 0 && ' · 운행자 필요'}</p>}
             {r.waiting > 0 && <NeedBar people={r.waiting} title="배정을 기다려요" act="보기" onClick={() => go(`ride-${r.id}`)} />}
           </div>
         ))}

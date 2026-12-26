@@ -9,7 +9,7 @@ import { when } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
 import { Empty, Icon, Photo, ShareBadge, useApp, Wait } from '../ui.jsx';
 import Chips from '../Chips.jsx';
-import WriteButton from '../WriteButton.jsx';
+import WriteButton, { WritePrompt } from '../WriteButton.jsx';
 import AppHeader from '../AppHeader.jsx';
 import Pull from '../Pull.jsx';
 import { Cards, ItemArt, Stickers, stickersOf } from '../Items.jsx';
@@ -62,6 +62,8 @@ export function useRemembered(key, filter, fetch) {
 // 글을 보고 돌아왔을 때도 펼친 글은 펼친 채로 두어 스크롤 위치가 어긋나지 않게 한다
 const unfolded = new Set();
 
+const BRIEF = 40;
+
 // 목록의 모든 글은 높이가 같다. 넘치는 글은 '더보기'로 펼치고, 사진과 카드는 작게 보여주다가 펼치면 크게 보여준다
 function Fold({ post }) {
   const box = useRef(null);
@@ -70,6 +72,8 @@ function Fold({ post }) {
   const [open, setOpen] = useState(() => unfolded.has(post.id));
   const cards = post.cards.filter(getItem);
   const extras = (post.image ? 1 : 0) + cards.length;
+  // 한두 줄짜리 글은 빈자리가 남지 않게 가운데에 크게 보여준다
+  const brief = !post.title && !post.ref && !post.items.length && !extras && post.body.length <= BRIEF && !post.body.includes('\n');
 
   useLayoutEffect(() => {
     if (open) return undefined;
@@ -92,7 +96,7 @@ function Fold({ post }) {
   const view = () => go(`post-${post.id}`);
 
   return (
-    <div ref={box} className={`glance ${open ? '' : 'shut'} ${more ? 'more' : ''}`}>
+    <div ref={box} className={`glance ${open ? '' : 'shut'} ${more ? 'more' : ''} ${brief ? 'brief-post' : ''}`}>
       <div className="open" role="link" tabIndex={0} onClick={view} onKeyDown={(e) => e.key === 'Enter' && view()}>
         <div ref={text} className="words"><PostBody post={post} /></div>
         {open && <><Photo src={post.image} /><Cards ids={cards} /></>}
@@ -189,9 +193,11 @@ export default function Feed({ kind, boardId }) {
         {boards && data?.board && (
           <>
             <SermonCard boards={data.boards} board={data.board} onChoose={(b) => openBoard(b, data.boards, filter)} />
+            <WritePrompt kind={kind} at={boardId} />
             {data.posts && <Posts data={data} setData={setData} load={more} reload={load} kind={kind} empty={<NoPosts kind={kind} filter={filter} />} />}
           </>
         )}
+        {kind === 'thanks' && data && <WritePrompt kind={kind} />}
         {!boards && data && (
           <Posts data={data} setData={setData} load={more} reload={load} kind={kind} empty={<NoPosts kind={kind} filter={filter} />} />
         )}
