@@ -48,10 +48,11 @@ export async function dress(q, user, old, { sticker, cards }) {
   return { sticker: isSticker(sticker) && await take(q, user, sticker) ? sticker : null, cards: kept };
 }
 
-// 글을 지우기 전에 붙어 있던 것을 글쓴이에게 돌려준다
+// 글을 지우기 전에 붙어 있던 것을 붙인 사람에게 돌려준다
 export const refund = (q, where, params) => q.run(
   `insert into inventory (user_id, item, qty)
    select author_id, i, count(*) from (
      select p.author_id, unnest(p.cards || case when p.sticker is null then '{}'::text[] else array[p.sticker] end) as i from posts p where ${where}
+     union all select k.user_id, k.item from post_stickers k join posts p on p.id = k.post_id where ${where}
    ) x group by author_id, i order by author_id, i
    on conflict (user_id, item) do update set qty = inventory.qty + excluded.qty`, params);

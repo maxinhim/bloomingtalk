@@ -5,7 +5,7 @@ import Chips from '../Chips.jsx';
 import { useSwipe } from '../lib/swipe.js';
 import { errorText, when } from '../lib/format.js';
 import { getItem, GROUPS, itemLabel, ITEMS, RULES } from '../../shared/shop.js';
-import { Aff, Avatar, BackHeader, Empty, PeopleFind, Segments, Sheet, SubmitBar, To, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Empty, Icon, PeopleFind, Segments, Sheet, SubmitBar, To, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 import { COIN, Goods, ItemArt, Sticker } from '../Items.jsx';
 
 const TABS = [['sticker', '스티커'], ['verse', '말씀카드'], ['postcard', '엽서'], ['box', '보관함']];
@@ -27,8 +27,9 @@ function Preview({ item }) {
   return (
     <div className="view1">
       <article className="smp">
-        <div className="who"><Avatar name={me.name} photo={me.avatar} /><div><b>{me.name}</b><span>{me.aff && `${me.aff} · `}방금</span></div><Sticker id={item.id} /></div>
-        <div className="ttl"><h2>내 글 제목</h2></div>
+        <div className="who"><Avatar name={me.name} photo={me.avatar} /><div><b>{me.name}</b><span>{me.aff && `${me.aff} · `}방금</span></div></div>
+        <div className="ttl"><h2>글 제목</h2></div>
+        <div className="act" aria-hidden="true"><i><Icon name="heart" size={22} /></i><i><Icon name="talk" size={22} /></i><span className="stuck"><span><Sticker id={item.id} /></span></span></div>
       </article>
     </div>
   );
@@ -69,7 +70,7 @@ export default function Shop({ tab: from, to }) {
   async function attach(item, post) {
     close();
     try {
-      await api.decorate(post.id, item.type === 'sticker' ? { sticker: item.id } : { card: item.id });
+      await (item.type === 'sticker' ? api.stick(post.id, item.id) : api.decorate(post.id, { card: item.id }));
       go(`post-${post.id}`);
       say('글에 붙였어요');
     } catch (e) {

@@ -1,5 +1,5 @@
 // 스티커, 말씀카드, 엽서를 그리는 조각들
-import { getItem, itemLabel, tier } from '../shared/shop.js';
+import { getItem, itemLabel } from '../shared/shop.js';
 import { Icon } from './ui.jsx';
 
 const files = import.meta.glob('./assets/items/*.webp', { eager: true, import: 'default' });
@@ -16,11 +16,18 @@ export function ItemArt({ item }) {
   );
 }
 
-// 글에 붙는 스티커. 글쓴이 줄 오른쪽의 빈자리에 작게 놓는다
-export function Sticker({ id }) {
+export const Sticker = ({ id }) => {
   const item = id && getItem(id);
-  return item ? <img className={`tk k${tier(item)}`} src={art(id)} alt={itemLabel(item)} /> : null;
-}
+  return item ? <img className="tk" src={art(id)} alt={itemLabel(item)} /> : null;
+};
+
+// 글에 붙은 스티커 모두: 글을 쓸 때 붙인 것(id 0)이 맨 앞이고, 그 뒤에 교인들이 붙인 차례대로
+export const stickersOf = (post) => [
+  ...(post.sticker ? [{ id: 0, item: post.sticker, by: post.author_id, name: post.author, mine: post.mine }] : []), ...post.stickers,
+].filter((s) => getItem(s.item));
+
+// 스티커 자리. 한 줄 안에서 자리가 모자라면 줄을 늘리지 않고 조금씩 겹친다
+export const Stickers = ({ list }) => list.map((s) => <span key={s.id}><Sticker id={s.item} /></span>);
 
 export function Cards({ ids, onRemove }) {
   const cards = ids.map((id, index) => ({ item: getItem(id), index })).filter((c) => c.item);

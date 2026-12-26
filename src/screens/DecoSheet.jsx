@@ -13,7 +13,6 @@ const count = (ids, id) => ids.filter((x) => x === id).length;
 export default function DecoSheet({ post, only, owned = [], used = [], sticker, onPick, onClose, onDone }) {
   const { say } = useApp();
   const { data, failed, load } = useLoad(api.getShop);
-  const current = post ? post.sticker : sticker;
   const cards = post ? post.cards : used.filter((id) => id !== sticker);
 
   const left = (id) => (data.inventory[id] ?? 0) + count(owned, id) - count(used, id);
@@ -25,20 +24,8 @@ export default function DecoSheet({ post, only, owned = [], used = [], sticker, 
     onClose();
     if (onPick) return onPick(item);
     try {
-      await api.decorate(post.id, isSticker ? { sticker: item.id } : { card: item.id });
+      await (isSticker ? api.stick(post.id, item.id) : api.decorate(post.id, { card: item.id }));
       say('붙였어요');
-      onDone();
-    } catch (e) {
-      say(errorText(e));
-    }
-  }
-
-  async function detach() {
-    onClose();
-    if (onPick) return onPick(null);
-    try {
-      await api.decorate(post.id, { sticker: null });
-      say('떼어서 보관함에 넣었어요');
       onDone();
     } catch (e) {
       say(errorText(e));
@@ -52,7 +39,7 @@ export default function DecoSheet({ post, only, owned = [], used = [], sticker, 
       <p>{empty ? (only === 'sticker' ? '가진 스티커가 없어요' : '붙일 것이 없어요') : title}</p>
       <Wait ready={!!data} failed={failed} onRetry={load} />
       {items.length > 0 && <Goods className="scroll" items={items} counts={Object.fromEntries(items.map((x) => [x.id, left(x.id)]))} onPick={attach} />}
-      {current && only !== 'card' && <button type="button" className="btn g" onClick={detach}>붙인 스티커 떼기</button>}
+      {sticker && only !== 'card' && <button type="button" className="btn g" onClick={() => { onClose(); onPick(null); }}>붙인 스티커 떼기</button>}
       <button type="button" className={`btn ${empty ? '' : 'g'}`} onClick={() => { onClose(); go('shop'); }}>상점 가기</button>
       <button type="button" className="btn g" onClick={onClose}>닫기</button>
     </Sheet>
