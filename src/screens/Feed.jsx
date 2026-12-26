@@ -21,7 +21,7 @@ export const clearFeeds = () => Object.keys(memory).forEach(forget);
 export const showMine = (kind) => { memory[kind] = { filter: 'mine', scroll: 0 }; };
 
 // 기억해 둔 것을 먼저 보여주고, 화면이 열리거나 앱으로 돌아올 때 새로 불러온다
-export const remember = (key) => { memory[key] ??= { filter: 'all', scroll: 0 }; };
+export const remember = (key) => { memory[key] ??= { filter: 'all', scroll: 0 }; return memory[key]; };
 export function useRemembered(key, filter, fetch) {
   const [data, setData] = useState(() => memory[key].data);
   const [failed, setFailed] = useState(false);
@@ -57,7 +57,7 @@ export function useRemembered(key, filter, fetch) {
   return { data, setData, failed, load, main: { ref: view, onScroll, className: 'glow' } };
 }
 
-export function Posts({ data, setData, load, reload, kind, about, empty }) {
+export function Posts({ data, setData, load, reload, kind, inProfile, empty }) {
   const [busy, setBusy] = useState(false);
   const patch = (id, change) => setData((d) => ({ ...d, posts: d.posts.map((p) => (p.id === id ? { ...p, ...change } : p)) }));
   const drop = (id) => setData((d) => ({ ...d, posts: d.posts.filter((p) => p.id !== id) }));
@@ -73,7 +73,7 @@ export function Posts({ data, setData, load, reload, kind, about, empty }) {
         ? <ShareRow key={p.id} post={p} />
         : (
           <article key={p.id} className={isShiny(p.sticker) ? 'hi' : ''}>
-            <PostAuthor post={p} about={about?.(p)} onDeleted={() => { drop(p.id); if (about) reload(); }} onDecorated={reload} />
+            <PostAuthor post={p} inProfile={inProfile} onDeleted={() => { drop(p.id); if (inProfile) reload(); }} onDecorated={reload} />
             <div className="open" role="link" tabIndex={0} style={{ cursor: 'pointer' }}
               onClick={() => go(`post-${p.id}`)} onKeyDown={(e) => e.key === 'Enter' && go(`post-${p.id}`)}>
               <PostBody post={p} clamp /><Photo src={p.image} /><Cards ids={p.cards} />

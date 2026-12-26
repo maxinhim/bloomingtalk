@@ -390,6 +390,7 @@ main.chat>*{animation:none}
 .wallet button{min-height:44px;color:var(--brand);font-weight:600;font-size:var(--f15)}
 .shop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:4px}
 .shop.w{grid-template-columns:repeat(2,1fr)}
+.swipe>.tabs{position:sticky;top:-4px;z-index:2;background:var(--page)}
 .tabs+.shop{padding-top:16px}
 .good{display:grid;justify-items:center;align-content:start;gap:6px;padding:14px 8px 12px;border-radius:var(--r12);background:var(--fill);font-size:var(--f15);line-height:1.4;position:relative}
 .w .good{padding:8px 8px 12px}
@@ -413,7 +414,7 @@ main.chat>*{animation:none}
 .deco.ed .vc{width:150px}
 .deco.ed i{position:absolute;right:-5px;top:-5px;width:24px;height:24px;border-radius:50%;background:#2b2435;color:#fff;display:grid;place-items:center;z-index:1;transform:rotate(45deg)}
 .view1{display:grid;justify-items:center;gap:6px;padding:4px 0 8px}
-.view1 .stk{width:120px;height:120px}
+.view1 img.stk{width:96px;height:96px;margin:0}
 .view1 .vc{max-width:290px}
 #sheet .scroll{max-height:46vh;overflow-y:auto;display:grid;gap:8px;padding:2px}
 #sheet .scroll.shop{gap:8px}
@@ -767,6 +768,9 @@ header{position:relative;z-index:4}
 /* 이름을 누르면 프로필 */
 .to{display:flex;align-items:center;gap:10px;min-width:0;min-height:44px;text-align:left;color:inherit;font:inherit;letter-spacing:inherit}
 .to>div{min-width:0;line-height:1.4}
+/* 프로필 안의 글: 종류와 시간만 작게 적어 글이 먼저 보이게 한다 */
+.who>.kind b{display:inline;font-size:inherit;color:inherit}
+.who>.kind+.ic{margin-top:-10px;margin-bottom:-10px}
 .who>.to{margin:-4px auto -4px 0}
 .member>.to{flex:1}
 .to.nm{display:inline-flex;justify-content:center;min-width:44px;margin:-11px -6px;padding:0 6px;vertical-align:middle}

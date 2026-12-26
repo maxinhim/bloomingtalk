@@ -2,6 +2,7 @@ import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { errorText, when } from '../lib/format.js';
+import { KINDS } from '../lib/kinds.js';
 import { Avatar, Confirm, Icon, Sheet, To, useApp } from '../ui.jsx';
 import { Sticker } from '../Items.jsx';
 import DecoSheet from './DecoSheet.jsx';
@@ -29,12 +30,12 @@ export function PostBody({ post, clamp }) {
   );
 }
 
-// about(글 종류)을 주면 그 사람의 프로필 안이라는 뜻이라, 글마다 이름을 되풀이하지 않고 종류와 시간만 적는다
-export function PostAuthor({ post, about, onDeleted, onDecorated }) {
+// about은 시간 뒤에 덧붙일 말(묵상이 올라온 설교). inProfile이면 글마다 이름을 되풀이하지 않고 글 종류와 시간만 한 줄로 적는다
+export function PostAuthor({ post, about, inProfile, onDeleted, onDecorated }) {
   const { me, say } = useApp();
   const [sheet, setSheet] = useState(null);
   const name = post.author;
-  const seen = `${when(post.created_at)}${{ community: ' · 공동체만', farm: ' · 목장만', me: ' · 나만 보기' }[post.audience] ?? ''}`;
+  const seen = `${when(post.created_at)}${{ community: ' · 공동체만', farm: ' · 목장만', me: ' · 나만 보기' }[post.audience] ?? ''}${about ? ` · ${about}` : ''}`;
 
   async function remove() {
     try {
@@ -49,7 +50,7 @@ export function PostAuthor({ post, about, onDeleted, onDecorated }) {
 
   return (
     <div className="who">
-      {about ? <div><b>{about}</b><span>{seen}</span></div> : (
+      {inProfile ? <div className="kind"><span><b>{KINDS[post.kind].name}</b> · {seen}</span></div> : (
         <To id={post.author_id}>
           <Avatar name={name} photo={post.avatar} />
           <div><b>{name}</b><span>{post.aff && `${post.aff} · `}{seen}</span></div>

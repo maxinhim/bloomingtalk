@@ -1,19 +1,22 @@
 import { useCallback, useRef, useState } from 'react';
 import * as api from '../lib/api.js';
-import { go } from '../lib/router.js';
+import { go, isReturn } from '../lib/router.js';
 import { KINDS } from '../lib/kinds.js';
 import { Avatar, BackHeader, Empty, Icon, Wait } from '../ui.jsx';
 import Pull from '../Pull.jsx';
-import { PAGE, Posts, remember, useRemembered } from './Feed.jsx';
+import { forget, PAGE, Posts, remember, useRemembered } from './Feed.jsx';
 import { GiftSheet } from './Groups.jsx';
 
 const FILTERS = [['all', '전체'], ...Object.entries(KINDS).map(([key, k]) => [key, k.name])];
 
-// 한 사람의 프로필: 선물과 메시지 보내기, 그리고 그 사람이 쓴 글 가운데 내가 볼 수 있는 글
+// 한 사람의 프로필: 선물과 채팅, 그리고 그 사람이 쓴 글 가운데 내가 볼 수 있는 글
 export default function Person({ id, tab }) {
   const key = `person-${id}`;
-  remember(key);
-  const [filter, setFilter] = useState('all');
+  // 글이나 채팅을 보고 돌아오면 보던 종류와 자리 그대로, 이름을 새로 누르면 맨 위부터 보여준다
+  const [filter, setFilter] = useState(() => {
+    if (!isReturn()) forget(key);
+    return remember(key).filter;
+  });
   const [giving, setGiving] = useState(false);
   const count = useRef(PAGE);
 
@@ -54,23 +57,24 @@ export default function Person({ id, tab }) {
               <h2>{person.name}</h2>
               {person.aff && <span className="t">{person.aff}</span>}
               {person.me && <div className="reach"><button className="btn soft" onClick={() => go('me')}>내 정보</button></div>}
-              {!person.me && !person.active && <span className="t">지금은 선물과 메시지를 보낼 수 없어요</span>}
+              {!person.me && !person.active && <span className="t">지금은 선물이나 채팅을 할 수 없어요</span>}
               {!person.me && person.active && (
                 <div className="reach">
                   <button className="btn soft" onClick={() => setGiving(true)}><Icon name="gift" size={20} />선물하기</button>
-                  <button className="btn" onClick={() => go(`dm-${id}`)}><Icon name="talk" size={20} />메시지</button>
+                  <button className="btn" onClick={() => go(`dm-${id}`)}><Icon name="talk" size={20} />채팅하기</button>
                 </div>
               )}
             </div>
             <h2 className="sect">쓴 글</h2>
-            {total('all') === 0 && <Empty>아직 글이 없어요</Empty>}
-            {total('all') > 0 && <div className="cnt pickable">
-              {FILTERS.map(([name, label]) => (
-                <button key={name} aria-pressed={filter === name} onClick={() => name !== filter && choose(name)}><b>{total(name)}</b>{label}</button>
-              ))}
-            </div>}
-            {total('all') > 0 && (total(filter) > 0 && !data.posts.length ? <Wait ready={false} failed={failed} onRetry={load} /> : <Posts data={data} setData={setData} load={more} reload={load} kind={filter === 'all' ? 'morning' : filter}
-              about={(p) => KINDS[p.kind].name} empty="아직 글이 없어요" />)}
+            {total('all') === 0 ? <Empty>아직 글이 없어요</Empty> : (
+              <>
+                <div className="cnt pickable">{FILTERS.map(([name, label]) => (
+                  <button key={name} aria-pressed={filter === name} onClick={() => name !== filter && choose(name)}><b>{total(name)}</b>{label}</button>
+                ))}</div>
+                {total(filter) > 0 && !data.posts.length ? <Wait ready={false} failed={failed} onRetry={load} />
+                  : <Posts data={data} setData={setData} load={more} reload={load} inProfile empty="아직 글이 없어요" />}
+              </>
+            )}
           </>
         )}
       </main>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import * as api from '../lib/api.js';
 import { back, go } from '../lib/router.js';
 import Chips from '../Chips.jsx';
@@ -37,14 +37,16 @@ function Preview({ item }) {
 // to가 있으면 그 사람에게 보낼 선물을 고르러 온 것이다. 사면 묻지 않고 바로 보내는 화면으로 간다
 export default function Shop({ tab: from, to }) {
   const { say } = useApp();
+  const tabs = to ? TYPES : TABS; // 가진 것은 이 화면에 오기 전에 이미 보여주었다
   const [tab, setTab] = useState(to && lastTab === 'box' ? 'sticker' : lastTab);
   const [sheet, setSheet] = useState(null);
   const [busy, setBusy] = useState(false);
   const { data, failed, load } = useLoad(api.getShop);
   const { data: person } = useLoad(async () => to && api.getProfile(to));
   const close = () => setSheet(null);
-  const choose = (key) => { lastTab = key; setTab(key); };
-  const swipe = useSwipe(TABS.map(([key]) => key), tab, choose);
+  const box = useRef(null);
+  const choose = (key) => { lastTab = key; setTab(key); box.current.scrollTop = 0; };
+  const swipe = useSwipe(tabs.map(([key]) => key), tab, choose);
 
   // 이 화면 자리에 보내는 화면을 놓아, 보내고 나면 그 사람의 프로필로 돌아간다
   const give = (item) => { close(); go(to ? `give-${item.id}-${to}` : `give-${item.id}`, { replace: !!to }); };
@@ -82,14 +84,14 @@ export default function Shop({ tab: from, to }) {
   return (
     <>
       <BackHeader title={to ? `${person ? `${person.name}님 ` : ''}선물 고르기` : '달란트 상점'} fallback={to ? `person-${to}` : from} />
-      <main className="swipe" {...swipe}>
+      <main className="swipe" ref={box} {...swipe}>
         <Wait ready={!!data} failed={failed} onRetry={load} />
         {data && (
           <>
             <Wallet label="내 달란트" talent={data.talent}><button onClick={() => go('talent')}>모으는 방법</button></Wallet>
-            <Chips options={TABS} value={tab} onChoose={choose} />
+            <Chips options={tabs} value={tab} onChoose={choose} />
             {tab === 'sticker' && TIERS.map(([level, name, note]) => (
-              <section key={level}><h2 className="sect">{name}<small>{note}</small></h2>
+              <section key={level}><h2 className="sect">{name}{!to && <small>{note}</small>}</h2>
                 <Goods items={ITEMS.filter((x) => x.type === 'sticker' && tier(x) === level)} prices onPick={pick} /></section>
             ))}
             {['verse', 'postcard'].includes(tab) && <Goods items={ITEMS.filter((x) => x.type === tab)} prices onPick={pick} />}
@@ -124,10 +126,10 @@ export default function Shop({ tab: from, to }) {
       )}
       {step === 'own' && (
         <Sheet key="own" label={itemLabel(item)} onClose={close}>
-          {to ? <div className="view1"><ItemArt item={item} /></div> : <Preview item={item} />}
+          <Preview item={item} />
           <p>{bought ? '구매했어요. 어떻게 쓸까요?' : itemLabel(item)}</p>
-          {!to && <button className="btn" onClick={() => setSheet({ item, step: 'posts' })}>{item.type === 'sticker' ? '내 글 제목에 붙이기' : '내 글에 붙이기'}</button>}
-          <button className={to ? 'btn' : 'btn g'} onClick={() => give(item)}>선물하기</button>
+          <button className="btn" onClick={() => setSheet({ item, step: 'posts' })}>{item.type === 'sticker' ? '내 글 제목에 붙이기' : '내 글에 붙이기'}</button>
+          <button className="btn g" onClick={() => give(item)}>선물하기</button>
           <button className="btn g" onClick={close}>{bought ? '보관함에 두기' : '닫기'}</button>
         </Sheet>
       )}

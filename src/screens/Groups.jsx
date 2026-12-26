@@ -113,7 +113,7 @@ export function GiftSheet({ person, onClose }) {
       <p>{data && !items.length ? <>가진 선물이 없어요<span className="t">상점에서 고르면 {person.name}님에게 바로 보낼 수 있어요</span></> : `${person.name}님에게 무엇을 선물할까요?`}</p>
       <Wait ready={!!data} failed={failed} onRetry={load} />
       {items.length > 0 && <Goods className="scroll" items={items} counts={data.inventory} onPick={(x) => leave(`give-${x.id}-${person.id}`)} />}
-      <button className={`btn ${items.length ? 'g' : ''}`} onClick={() => leave(`shop-${person.id}`)}>상점 가기</button>
+      {data && <button className={`btn ${items.length ? 'g' : ''}`} onClick={() => leave(`shop-${person.id}`)}>상점 가기</button>}
       <button className="btn g" onClick={onClose}>닫기</button>
     </Sheet>
   );
