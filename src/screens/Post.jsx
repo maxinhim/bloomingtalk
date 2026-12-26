@@ -97,7 +97,7 @@ export default function Post({ id, tab }) {
           <PostAuthor post={post} about={post.preached_on && sermonName(post.preached_on)} onDeleted={() => back(fallback)} onDecorated={load} />
           {share && (
             <>
-              <div className="name"><Heading sticker={post.sticker} title={post.title} big /></div>
+              <div className="name"><Heading title={post.title} big /></div>
               <div className="meta">{!post.mine && <ShareBadge status={post.share_status} />}{post.place && <span>{post.place}</span>}</div>
             </>
           )}

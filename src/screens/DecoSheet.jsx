@@ -46,7 +46,7 @@ export default function DecoSheet({ post, only, owned = [], used = [], sticker, 
   }
 
   const empty = data && items.length === 0;
-  const title = { sticker: '제목에 붙일 스티커를 골라주세요', card: '글 아래에 붙일 카드를 골라주세요' }[only] ?? '무엇을 붙일까요?';
+  const title = { sticker: '글에 붙일 스티커를 골라주세요', card: '글 아래에 붙일 카드를 골라주세요' }[only] ?? '무엇을 붙일까요?';
   return (
     <Sheet label="꾸미기" onClose={onClose}>
       <p>{empty ? (only === 'sticker' ? '가진 스티커가 없어요' : '붙일 것이 없어요') : title}</p>

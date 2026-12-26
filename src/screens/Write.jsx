@@ -201,7 +201,7 @@ function Editor({ kind, original, sermon, farms, initial }) {
           <Cards ids={d.cards} onRemove={(i) => set({ cards: d.cards.filter((_, j) => j !== i) })} />
           <div className="tools">
             {kind !== 'share' && picker('사진')}
-            <button type="button" aria-label="제목에 스티커 붙이기" onClick={() => setPicking('sticker')}><Icon name="deco" size={21} />스티커</button>
+            <button type="button" aria-label="스티커 붙이기" onClick={() => setPicking('sticker')}><Icon name="deco" size={21} />스티커</button>
             <button type="button" aria-label="글 아래에 말씀카드나 엽서 붙이기" onClick={() => setPicking('card')}><Icon name="read" size={21} />말씀카드</button>
           </div>
           {['morning', 'thanks'].includes(kind) && (

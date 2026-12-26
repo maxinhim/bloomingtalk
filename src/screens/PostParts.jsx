@@ -7,22 +7,18 @@ import { Avatar, Confirm, Icon, Sheet, To, useApp } from '../ui.jsx';
 import { Sticker } from '../Items.jsx';
 import DecoSheet from './DecoSheet.jsx';
 
-export const Heading = ({ sticker, title, big }) => ((sticker || title) ? (
-  <div className="ttl"><Sticker id={sticker} />{title && <h2 className={big ? 'big' : ''} style={big && { margin: 0 }}>{title}</h2>}</div>
-) : null);
+export const Heading = ({ title, big }) => (title ? <div className="ttl"><h2 className={big ? 'big' : ''}>{title}</h2></div> : null);
 
 export function PostBody({ post, clamp }) {
   const share = post.kind === 'share';
-  // 제목이 없는 글에 스티커가 있으면 말씀 구절을 제목으로 쓴다
-  const title = post.title || (post.sticker ? post.ref : '');
   return (
     <>
-      {!share && <Heading sticker={post.sticker} title={title} />}
+      {!share && <Heading title={post.title} />}
       {post.kind === 'thanks'
         ? <ul className="th">{post.items.map((x, i) => <li key={i}>{x}</li>)}</ul>
         : (
           <>
-            {post.ref && (share || title !== post.ref) && <p className="ref">{post.ref}</p>}
+            {post.ref && post.title !== post.ref && <p className="ref">{post.ref}</p>}
             {post.body && <p className={`txt ${clamp ? 'clamp' : ''}`}>{post.body}</p>}
           </>
         )}
@@ -56,6 +52,7 @@ export function PostAuthor({ post, about, inProfile, onDeleted, onDecorated }) {
           <div><b>{name}</b><span>{post.aff && `${post.aff} · `}{seen}</span></div>
         </To>
       )}
+      <Sticker id={post.sticker} />
       {(post.mine || me.is_owner) && <button className="ic" aria-label="글 메뉴" onClick={() => setSheet('menu')}><Icon name="more" /></button>}
       {sheet === 'menu' && (
         <Sheet label="글 메뉴" onClose={() => setSheet(null)}>

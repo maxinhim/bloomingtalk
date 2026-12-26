@@ -436,43 +436,28 @@ main.chat>*{animation:none}
 .got{background:var(--fill);border-radius:var(--r16);padding:12px 16px;margin-bottom:8px;font-size:var(--f16);line-height:1.5}
 .got b{font-weight:600}
 
-/* 제목에 붙는 스티커: 비쌀수록 크고 눈에 띈다 */
-.ttl{display:flex;align-items:center;gap:9px;margin-bottom:4px}
-.ttl h2{flex:1;color:var(--text);font-size:1rem;font-weight:700;line-height:1.45;letter-spacing:-.02em}
+.ttl{margin-bottom:4px}
+.ttl h2{color:var(--text);font-size:1rem;font-weight:700;line-height:1.45;letter-spacing:-.02em}
 .ttl .big{font-size:var(--f24)}
-.item .ttl{margin:0;gap:7px}
+.item .ttl{margin:0;min-width:0}
 .item .ttl h2{font-size:var(--f16);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 끝난 나눔은 물러나 보이고, 아직 받을 수 있는 물건이 먼저 보인다 */
 .item.over .pic{opacity:.5;filter:grayscale(.6)}
 .item.over .ttl h2,.item.over .sum{color:var(--mute)}
 .item.over .ttl h2{font-weight:600}
-.tk{position:relative;flex:none;display:grid;place-items:center;width:var(--k);height:var(--k)}
-.tk img{width:100%;height:100%;object-fit:contain;position:relative}
-.k1{--k:25px}
-.k2{--k:42px}
-.k3{--k:62px}
-.item .k2{--k:36px}
-.item .k3{--k:50px}
-.k2::before,.k3::before{content:"";position:absolute;inset:-14%;border-radius:50%;background:radial-gradient(closest-side,#ffd98a8c,#ffe9b84d 60%,transparent)}
-.k3::before{inset:-22%;background:radial-gradient(closest-side,#ffcf6bb3,#ffe2a066 55%,transparent);animation:glowing 2.6s ease-in-out infinite}
-.k3>img:first-child{animation:floaty 2.6s ease-in-out infinite}
-.tk .sp{position:absolute;right:-9%;top:-9%;width:38%;height:38%;animation:twinkle 1.8s ease-in-out infinite}
-@keyframes glowing{50%{opacity:.55;transform:scale(1.08)}}
-@keyframes floaty{50%{transform:translateY(-5%) rotate(-4deg)}}
-@keyframes twinkle{50%{opacity:.25;transform:scale(.7)}}
-.hi{background:linear-gradient(#fff8e6,#fff 130px)}
-.item.hi{background:linear-gradient(100deg,#fff,#fff6de)}
-.stk.s1{width:42px;height:42px;margin:9px 0}
-.stk.s2{width:60px;height:60px}
-.stk.s3{width:80px;height:80px;filter:drop-shadow(0 4px 12px #ffc85999)}
-.sect small{color:var(--sub);font-weight:400;font-size:var(--f14);letter-spacing:0;margin-left:8px}
 .smp{width:100%;max-width:300px;text-align:left;padding-bottom:14px;margin:0}
-.smp .ttl{margin:12px 0 0;min-height:62px}
+.smp .ttl{margin:10px 0 0}
+/* 글에 붙는 스티커: 글쓴이 줄의 오른쪽 빈자리에 작게. 줄 높이를 늘리지 않는다 */
+.tk{flex:none;width:var(--k);height:var(--k);margin:-10px 0;object-fit:contain}
+.k1{--k:28px}
+.k2{--k:33px}
+.k3{--k:38px}
+.item .tk{--k:28px;margin-left:auto}
+.trow .tk{--k:36px;margin:0}
+.tabs+.seg{margin:14px 0 8px}
 .trow{display:flex;gap:8px}
 .trow .f{flex:1}
 .trow>button{flex:none;display:grid;place-items:center;width:54px}
-.trow .tk{--k:42px}
-.trow .k1{--k:27px}
 
 /* 소속과 모임 */
 .aff{margin-left:6px;color:var(--sub);font-size:var(--f14);font-weight:400}

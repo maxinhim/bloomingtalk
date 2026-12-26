@@ -7,7 +7,7 @@ const art = (name) => files[`./assets/items/${name}.webp`];
 export const COIN = art('coin');
 
 export function ItemArt({ item }) {
-  if (item.type === 'sticker') return <img className={`stk s${tier(item)}`} src={art(item.id)} alt={itemLabel(item)} />;
+  if (item.type === 'sticker') return <img className="stk" src={art(item.id)} alt={itemLabel(item)} loading="lazy" />;
   return (
     <span className={`vc ${item.type === 'postcard' ? 'pc' : ''}`}>
       <img src={art(item.id)} alt="" />
@@ -16,19 +16,11 @@ export function ItemArt({ item }) {
   );
 }
 
-// 제목 앞에 붙는 스티커. 비쌀수록 크고 눈에 띈다
+// 글에 붙는 스티커. 글쓴이 줄 오른쪽의 빈자리에 작게 놓는다
 export function Sticker({ id }) {
   const item = id && getItem(id);
-  if (!item) return null;
-  const level = tier(item);
-  return (
-    <span className={`tk k${level}`}>
-      <img src={art(id)} alt={itemLabel(item)} />
-      {level === 3 && <img className="sp" src={art('spark')} alt="" />}
-    </span>
-  );
+  return item ? <img className={`tk k${tier(item)}`} src={art(id)} alt={itemLabel(item)} /> : null;
 }
-export const isShiny = (id) => !!id && !!getItem(id) && tier(getItem(id)) === 3;
 
 export function Cards({ ids, onRemove }) {
   const cards = ids.map((id, index) => ({ item: getItem(id), index })).filter((c) => c.item);
