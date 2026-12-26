@@ -4,7 +4,7 @@ import { addDays, monthDay, sundayOf, today, weekday } from '../lib/dates.js';
 import { errorText, when } from '../lib/format.js';
 import { clearNote, onPush } from '../lib/push.js';
 import { back, go } from '../lib/router.js';
-import { allStops, findStop, korTime, samePlace, seatText } from '../../shared/ride.js';
+import { allStops, findStop, korTime, planText, samePlace, seatText } from '../../shared/ride.js';
 import AppHeader from '../AppHeader.jsx';
 import Pull from '../Pull.jsx';
 import { Aff, BackHeader, Empty, Fab, Failed, Icon, Sheet, SubmitBar, useApp, useLoad } from '../ui.jsx';
@@ -279,13 +279,14 @@ const AskHead = ({ ask: a }) => <p><b>{a.name} {a.people}명</b><Aff>{a.aff}</Af
 
 // 차량마다 정류장과 그곳에서 타는 사람. 교인 모두에게 보인다
 function Timetable({ ride: r, mine, onDrive, onLeave }) {
-  const { me } = useApp();
+  const { me, say } = useApp();
+  const copy = () => navigator.clipboard.writeText(planText(r)).then(() => say('시간표를 복사했어요. 붙여 넣어 보내세요'), () => say('복사하지 못했어요'));
   const driving = r.cars.some((c) => c.driver_id === me.id);
   const at = (stop) => r.riders.filter((x) => x.stop === stop.id);
   const total = (car) => car.stops.flatMap(at).reduce((n, x) => n + x.people, 0);
   return (
     <>
-      <div className="tthead"><h2>운행 시간표</h2><span className="t">{when(r.planned_at)} 바뀜</span></div>
+      <div className="tthead"><h2>운행 시간표 <span className="t">{when(r.planned_at)} 바뀜</span></h2><button className="chip" onClick={copy}>시간표 복사</button></div>
       {r.cars.map((c) => (
         <section className="vehicle" key={c.id}>
           <div className="top">

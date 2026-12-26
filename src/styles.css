@@ -609,8 +609,9 @@ form .pair .f{padding:14px 12px}
 .seatrow em{display:inline-block;margin-left:6px;padding:0 7px;border-radius:6px;background:var(--tint);color:var(--brand);font-size:.75rem;font-style:normal;font-weight:600}
 .seatrow small{flex:none;color:var(--sub);font-size:.875rem}
 .seatrow[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 1.5px var(--brand)}
-.tthead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:12px 4px 10px}
+.tthead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 4px 10px}
 .tthead h2{font-size:1.1875rem;font-weight:700;letter-spacing:-.03em}
+.tthead .t{font-weight:400;letter-spacing:0}
 .vehicle{margin:0 -16px;padding:16px 16px 10px;background:var(--card)}
 .vehicle .top{display:flex;align-items:center;gap:12px;padding-bottom:10px}
 .vehicle .top>div{flex:1;line-height:1.4}

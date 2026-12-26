@@ -66,3 +66,14 @@ export const putStop = (stops, stop) => {
   if (at < 0) return [...stops, stop];
   return [...stops.slice(0, at), stop, { ...stops[at], gap: undefined }, ...stops.slice(at + 1)];
 };
+
+// 메신저에 붙여 넣을 시간표. 차량마다 운행자와 전화번호, 그 아래에 시간, 장소, 타는 사람을 한 줄씩 적는다
+export function planText({ title, day, cars, riders }) {
+  const time = (hm) => korTime(hm).split(' ')[1];
+  const blocks = cars.map((c) => {
+    const head = c.driver ? [c.driver, c.phone] : [c.name, c.need && '운행자 필요'];
+    const lines = c.stops.map((s) => [time(s.time), s.place, ...riders.filter((x) => x.stop === s.id).map((x) => (x.people > 1 ? `${x.name}(${x.people}명)` : x.name))].join(' '));
+    return [head.filter(Boolean).join(' '), ...lines].join('\n');
+  });
+  return `🚍 ${+day.slice(5, 7)}/${+day.slice(8)} ${title.replace(/\s*운행$/, '')} 운행 🚍\n${blocks.join('\n\n')}`;
+}
