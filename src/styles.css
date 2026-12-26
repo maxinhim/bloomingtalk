@@ -447,13 +447,26 @@ main.chat>*{animation:none}
 .item.over .ttl h2{font-weight:600}
 .smp{width:100%;max-width:300px;text-align:left;padding-bottom:14px;margin:0}
 .smp .ttl{margin:10px 0 0}
-/* 글에 붙는 스티커: 글쓴이 줄의 오른쪽 빈자리에 작게. 줄 높이를 늘리지 않는다 */
-.tk{flex:none;width:var(--k);height:var(--k);margin:-10px 0;object-fit:contain}
-.k1{--k:28px}
-.k2{--k:33px}
-.k3{--k:38px}
-.item .tk{--k:28px;margin-left:auto}
-.trow .tk{--k:36px;margin:0}
+/* 스티커 자리: 하트와 댓글 줄의 빈 오른쪽(나눔 목록은 시간 줄). 언제나 조금씩 겹쳐 한 묶음으로 보이고, 자리가 모자라면 더 겹친다 */
+.tk{flex:none;width:30px;height:30px;object-fit:contain}
+.stuck{display:flex;align-items:center;justify-content:flex-end;min-width:0;margin-left:auto}
+.stuck>span{flex:0 1 22px;min-width:10px}
+.stuck>span:last-child{flex:none}
+.stuck .tk{display:block;max-width:none}
+.act .stuck{gap:0;padding:0 4px;flex:0 1 auto}
+.act .stuck~.share{margin-left:0}
+.act i{display:grid;place-items:center;width:44px;height:44px}
+.item .meta .stuck{flex:0 1 auto;padding-left:8px;gap:0}
+.item .meta .stuck::before{content:none}
+.item .meta .stuck>span{flex:0 1 20px;margin:-6px 0}
+.item .meta .stuck>span:last-child{flex:none}
+.item .meta .stuck>span::before{content:none}
+.item .tk{width:26px;height:26px}
+.onpost{display:flex;align-items:center;gap:12px;padding:6px 0;text-align:left}
+.onpost .stk{width:44px;height:44px}
+.onpost .to{flex:1;font-weight:600;font-size:var(--f16)}
+.onpost .link{width:auto;min-height:44px;margin:0;padding:0 8px}
+.trow .tk{width:36px;height:36px}
 .tabs+.seg{margin:14px 0 8px}
 .trow{display:flex;gap:8px}
 .trow .f{flex:1}
