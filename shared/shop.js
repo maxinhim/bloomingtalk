@@ -57,11 +57,9 @@ const byId = new Map(ITEMS.map((x) => [x.id, x]));
 export const getItem = (id) => byId.get(id);
 export const isSticker = (id) => getItem(id)?.type === 'sticker';
 
-// 스티커 등급: 비쌀수록 글에 조금 더 크게 붙는다
-export const tier = (item) => (item.price >= 20 ? 3 : item.price >= 15 ? 2 : 1);
-
 export function itemLabel(item) {
   if (item.type === 'sticker') return `${item.name} 스티커`;
   return item.type === 'verse' ? `말씀카드 (${item.name})` : item.name;
 }
 export const MAX_CARDS = 6;
+export const MAX_STICKERS = 5; // 한 글에 붙는 스티커. 글쓴이가 붙인 것도 함께 센다

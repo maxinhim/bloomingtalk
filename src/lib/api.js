@@ -114,6 +114,9 @@ export const setShareStatus = (id, status) => call('setShareStatus', { id, statu
 export const setLike = (id, on) => call('setLike', { id, on });
 export const decorate = (id, change) => call('decorate', { id, ...change });
 
+export const stick = (id, item) => call('stick', { id, item });
+export const unstick = (id, sticker) => call('unstick', { id, sticker });
+
 export const listComments = (id) => call('comments', { id });
 export const addComment = (id, body) => call('addComment', { id, body });
 export const deleteComment = (id) => call('deleteComment', { id });

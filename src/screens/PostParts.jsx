@@ -4,7 +4,8 @@ import { go } from '../lib/router.js';
 import { errorText, when } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
 import { Avatar, Confirm, Icon, Sheet, To, useApp } from '../ui.jsx';
-import { Sticker } from '../Items.jsx';
+import { Stickers, stickersOf } from '../Items.jsx';
+import StickerSheet from './StickerSheet.jsx';
 import DecoSheet from './DecoSheet.jsx';
 
 export const Heading = ({ title, big }) => (title ? <div className="ttl"><h2 className={big ? 'big' : ''}>{title}</h2></div> : null);
@@ -52,7 +53,6 @@ export function PostAuthor({ post, about, inProfile, onDeleted, onDecorated }) {
           <div><b>{name}</b><span>{post.aff && `${post.aff} · `}{seen}</span></div>
         </To>
       )}
-      <Sticker id={post.sticker} />
       {(post.mine || me.is_owner) && <button className="ic" aria-label="글 메뉴" onClick={() => setSheet('menu')}><Icon name="more" /></button>}
       {sheet === 'menu' && (
         <Sheet label="글 메뉴" onClose={() => setSheet(null)}>
@@ -73,6 +73,8 @@ export function PostAuthor({ post, about, inProfile, onDeleted, onDecorated }) {
 export function PostActions({ post, onChange, onTalk }) {
   const { say } = useApp();
   const [busy, setBusy] = useState(false);
+  const [sheet, setSheet] = useState(null);
+  const stuck = stickersOf(post);
 
   async function like() {
     if (busy) return;
@@ -106,7 +108,10 @@ export function PostActions({ post, onChange, onTalk }) {
         <Icon name="heart" size={22} />{post.like_count || ''}
       </button>
       <button aria-label={`댓글 ${post.comment_count}개`} onClick={onTalk}><Icon name="talk" size={22} />{post.comment_count || ''}</button>
+      <button aria-label="스티커 붙이기" onClick={() => setSheet('pick')}><Icon name="deco" size={22} /></button>
+      {stuck.length > 0 && <button className="stuck" aria-label={`붙은 스티커 ${stuck.length}개 보기`} onClick={() => setSheet('list')}><Stickers list={stuck} /></button>}
       {post.audience !== 'me' && <button className="share" aria-label="공유하기" onClick={share}><Icon name="share" size={20} /></button>}
+      {sheet && <StickerSheet post={post} start={sheet} onChange={onChange} onClose={() => setSheet(null)} />}
     </div>
   );
 }

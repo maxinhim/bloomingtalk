@@ -40,6 +40,7 @@ const MESSAGES = {
   not_member: '모임에 들어온 사람만 할 수 있어요',
   poor: '달란트가 모자라요',
   no_item: '보관함에 없는 물건이에요',
+  sticker_full: '이 글에는 스티커가 5개 모두 붙어 있어요',
   too_many_cards: '한 글에 6개까지 붙일 수 있어요',
   bad_photo: '이 사진은 올릴 수 없어요',
   photo_gone: '사진을 다시 골라주세요',

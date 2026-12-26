@@ -10,7 +10,7 @@ import Chips from '../Chips.jsx';
 import WriteButton from '../WriteButton.jsx';
 import AppHeader from '../AppHeader.jsx';
 import Pull from '../Pull.jsx';
-import { Cards, Sticker } from '../Items.jsx';
+import { Cards, Stickers, stickersOf } from '../Items.jsx';
 import { Heading, PostActions, PostAuthor, PostBody } from './PostParts.jsx';
 import { goRegister, latestBoard, SermonCard } from './SermonWeek.jsx';
 
@@ -201,7 +201,7 @@ const ShareRow = ({ post }) => (
         {post.body && post.place && <span className="place">{post.place}</span>}
         {post.like_count > 0 && <span><Icon name="heart" size={15} />{post.like_count}</span>}
         {post.comment_count > 0 && <span><Icon name="talk" size={15} />{post.comment_count}</span>}
-        <Sticker id={post.sticker} />
+        {stickersOf(post).length > 0 && <span className="stuck"><Stickers list={stickersOf(post)} /></span>}
       </div>
     </div>
   </button>
