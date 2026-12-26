@@ -10,7 +10,7 @@ import Chips from '../Chips.jsx';
 import WriteButton from '../WriteButton.jsx';
 import AppHeader from '../AppHeader.jsx';
 import Pull from '../Pull.jsx';
-import { Cards, isShiny } from '../Items.jsx';
+import { Cards, Sticker } from '../Items.jsx';
 import { Heading, PostActions, PostAuthor, PostBody } from './PostParts.jsx';
 import { goRegister, latestBoard, SermonCard } from './SermonWeek.jsx';
 
@@ -72,7 +72,7 @@ export function Posts({ data, setData, load, reload, kind, inProfile, empty }) {
       {data.posts.map((p) => (p.kind === 'share'
         ? <ShareRow key={p.id} post={p} />
         : (
-          <article key={p.id} className={isShiny(p.sticker) ? 'hi' : ''}>
+          <article key={p.id}>
             <PostAuthor post={p} inProfile={inProfile} onDeleted={() => { drop(p.id); if (inProfile) reload(); }} onDecorated={reload} />
             <div className="open" role="link" tabIndex={0} style={{ cursor: 'pointer' }}
               onClick={() => go(`post-${p.id}`)} onKeyDown={(e) => e.key === 'Enter' && go(`post-${p.id}`)}>
@@ -191,16 +191,17 @@ function NoSermon({ boards }) {
 }
 
 const ShareRow = ({ post }) => (
-  <button className={`item ${isShiny(post.sticker) ? 'hi' : ''} ${post.share_status === 'done' ? 'over' : ''}`} onClick={() => go(`post-${post.id}`)}>
+  <button className={`item ${post.share_status === 'done' ? 'over' : ''}`} onClick={() => go(`post-${post.id}`)}>
     {post.image ? <Photo src={post.image} alt={post.title} /> : <img className="pic" src={giftImage} alt="" />}
     <div>
-      <div className="top"><Heading sticker={post.sticker} title={post.title} /><ShareBadge status={post.share_status} /></div>
+      <div className="top"><Heading title={post.title} /><ShareBadge status={post.share_status} /></div>
       {(post.body || post.place) && <p className="sum">{post.body || post.place}</p>}
       <div className="meta">
         <span>{when(post.created_at)}</span>
         {post.body && post.place && <span className="place">{post.place}</span>}
         {post.like_count > 0 && <span><Icon name="heart" size={15} />{post.like_count}</span>}
         {post.comment_count > 0 && <span><Icon name="talk" size={15} />{post.comment_count}</span>}
+        <Sticker id={post.sticker} />
       </div>
     </div>
   </button>

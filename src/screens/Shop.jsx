@@ -4,16 +4,16 @@ import { back, go } from '../lib/router.js';
 import Chips from '../Chips.jsx';
 import { useSwipe } from '../lib/swipe.js';
 import { errorText, when } from '../lib/format.js';
-import { getItem, itemLabel, ITEMS, RULES, tier } from '../../shared/shop.js';
-import { Aff, Avatar, BackHeader, Empty, PeopleFind, Sheet, SubmitBar, To, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
-import { COIN, Goods, isShiny, ItemArt, Sticker } from '../Items.jsx';
+import { getItem, GROUPS, itemLabel, ITEMS, RULES } from '../../shared/shop.js';
+import { Aff, Avatar, BackHeader, Empty, PeopleFind, Segments, Sheet, SubmitBar, To, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
+import { COIN, Goods, ItemArt, Sticker } from '../Items.jsx';
 
 const TABS = [['sticker', '스티커'], ['verse', '말씀카드'], ['postcard', '엽서'], ['box', '보관함']];
 const TYPES = TABS.slice(0, 3);
-const TIERS = [[1, '작은 스티커', '제목 옆에 작게 붙어요'], [2, '중간 스티커', '은은한 빛과 함께 붙어요'], [3, '큰 스티커', '크게 반짝이고 글 전체가 돋보여요']];
 const KIND_NAMES = { morning: '아침묵상', thanks: '감사일기', share: '물건나눔' };
 
 let lastTab = 'sticker';
+let lastGroup = GROUPS[0];
 export const openBox = () => { lastTab = 'box'; go('shop'); };
 
 const Wallet = ({ label, talent, children }) => (
@@ -26,9 +26,9 @@ function Preview({ item }) {
   if (item.type !== 'sticker') return <div className="view1"><ItemArt item={item} /></div>;
   return (
     <div className="view1">
-      <article className={`smp ${isShiny(item.id) ? 'hi' : ''}`}>
-        <div className="who"><Avatar name={me.name} photo={me.avatar} /><div><b>{me.name}</b><span>{me.aff && `${me.aff} · `}방금</span></div></div>
-        <div className="ttl"><Sticker id={item.id} /><h2>내 글 제목</h2></div>
+      <article className="smp">
+        <div className="who"><Avatar name={me.name} photo={me.avatar} /><div><b>{me.name}</b><span>{me.aff && `${me.aff} · `}방금</span></div><Sticker id={item.id} /></div>
+        <div className="ttl"><h2>내 글 제목</h2></div>
       </article>
     </div>
   );
@@ -39,6 +39,7 @@ export default function Shop({ tab: from, to }) {
   const { say } = useApp();
   const tabs = to ? TYPES : TABS; // 가진 것은 이 화면에 오기 전에 이미 보여주었다
   const [tab, setTab] = useState(to && lastTab === 'box' ? 'sticker' : lastTab);
+  const [group, setGroup] = useState(lastGroup);
   const [sheet, setSheet] = useState(null);
   const [busy, setBusy] = useState(false);
   const { data, failed, load } = useLoad(api.getShop);
@@ -90,10 +91,12 @@ export default function Shop({ tab: from, to }) {
           <>
             <Wallet label="내 달란트" talent={data.talent}><button onClick={() => go('talent')}>모으는 방법</button></Wallet>
             <Chips options={tabs} value={tab} onChoose={choose} />
-            {tab === 'sticker' && TIERS.map(([level, name, note]) => (
-              <section key={level}><h2 className="sect">{name}{!to && <small>{note}</small>}</h2>
-                <Goods items={ITEMS.filter((x) => x.type === 'sticker' && tier(x) === level)} prices onPick={pick} /></section>
-            ))}
+            {tab === 'sticker' && (
+              <>
+                <Segments options={GROUPS.map((name) => [name, name])} value={group} onChange={(name) => { lastGroup = name; setGroup(name); }} />
+                <Goods items={ITEMS.filter((x) => x.group === group)} prices onPick={pick} />
+              </>
+            )}
             {['verse', 'postcard'].includes(tab) && <Goods items={ITEMS.filter((x) => x.type === tab)} prices onPick={pick} />}
             {tab === 'box' && (
               <>
@@ -128,7 +131,7 @@ export default function Shop({ tab: from, to }) {
         <Sheet key="own" label={itemLabel(item)} onClose={close}>
           <Preview item={item} />
           <p>{bought ? '구매했어요. 어떻게 쓸까요?' : itemLabel(item)}</p>
-          <button className="btn" onClick={() => setSheet({ item, step: 'posts' })}>{item.type === 'sticker' ? '내 글 제목에 붙이기' : '내 글에 붙이기'}</button>
+          <button className="btn" onClick={() => setSheet({ item, step: 'posts' })}>내 글에 붙이기</button>
           <button className="btn g" onClick={() => give(item)}>선물하기</button>
           <button className="btn g" onClick={close}>{bought ? '보관함에 두기' : '닫기'}</button>
         </Sheet>
