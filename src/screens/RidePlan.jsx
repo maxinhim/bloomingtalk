@@ -4,7 +4,7 @@ import { monthDay } from '../lib/dates.js';
 import { errorText } from '../lib/format.js';
 import { back } from '../lib/router.js';
 import { addMin, allStops, findStop, flowTimes, korTime, matchStop, moveStops, putStop, samePlace, stopIdeas } from '../../shared/ride.js';
-import { BackHeader, Empty, Failed, Icon, SubmitBar, useApp, useLoad } from '../ui.jsx';
+import { BackHeader, Empty, Icon, SubmitBar, useApp, useLoad, Wait } from '../ui.jsx';
 import { AskCard, BookSheet, courseSub, Ideas, SeatSheet, TimePick } from './RideParts.jsx';
 
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -172,7 +172,7 @@ export default function RidePlan({ id }) {
     <>
       <BackHeader title={title} fallback={`ride-${id}`} />
       <main>
-        {failed && <Failed onRetry={load} />}
+        <Wait ready={!!data} failed={failed} onRetry={load} />
         {plan && r.past && <Empty>지난 날짜의 운행이에요.</Empty>}
         {plan && !r.past && (
           <form id="plan" onSubmit={submit}>

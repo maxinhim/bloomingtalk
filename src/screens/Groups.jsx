@@ -2,7 +2,7 @@ import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { back, go } from '../lib/router.js';
 import { errorText } from '../lib/format.js';
-import { Aff, Avatar, BackHeader, Empty, Failed, Icon, Sheet, SubmitBar, useApp, useLoad } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Confirm, Empty, Icon, Sheet, SubmitBar, useApp, useLoad, Wait } from '../ui.jsx';
 import { ITEMS } from '../../shared/shop.js';
 import { Goods } from '../Items.jsx';
 
@@ -52,11 +52,7 @@ export function RoomHeader({ group }) {
         </Sheet>
       )}
       {sheet === 'delete' && (
-        <Sheet key="delete" label="삭제 확인" onClose={() => setSheet(null)}>
-          <p>모임을 삭제할까요?<span className="t">모임의 글과 대화도 모두 사라져요</span></p>
-          <button className="btn g" onClick={() => setSheet(null)}>취소</button>
-          <button className="btn" onClick={() => leave(api.deleteClub, '모임을 삭제했어요')}>삭제</button>
-        </Sheet>
+        <Confirm label="삭제 확인" note="모임의 글과 대화도 모두 사라져요" ok="삭제하기" danger onOk={() => leave(api.deleteClub, '모임을 삭제했어요')} onClose={() => setSheet(null)}>모임을 삭제할까요?</Confirm>
       )}
     </BackHeader>
   );
@@ -85,7 +81,7 @@ export function People({ id }) {
     <>
       <BackHeader title={group ? `${group.name} 교인` : ''} fallback={`chat-${id}`} />
       <main>
-        {failed && <Failed onRetry={load} />}
+        <Wait ready={!!data} failed={failed} onRetry={load} />
         {waiting.length > 0 && <h2 className="sect">가입 신청 {waiting.length}</h2>}
         {waiting.length > 0 && <div className="list">{waiting.map((p) => (
           <div className="member" key={p.id}>
@@ -115,7 +111,7 @@ function GiftSheet({ person, onClose }) {
   return (
     <Sheet label="선물하기" onClose={onClose}>
       <p>{data && !items.length ? '선물할 것이 없어요' : `${person.name}님에게 무엇을 선물할까요?`}</p>
-      {failed && <Failed onRetry={load} />}
+      <Wait ready={!!data} failed={failed} onRetry={load} />
       {items.length > 0 && <Goods className="scroll" items={items} counts={data.inventory} onPick={(x) => leave(`give-${x.id}-${person.id}`)} />}
       <button className={`btn ${items.length ? 'g' : ''}`} onClick={() => leave('shop')}>상점 가기</button>
       <button className="btn g" onClick={onClose}>닫기</button>
@@ -128,7 +124,7 @@ function GiftSheet({ person, onClose }) {
 export function ClubForm({ id }) {
   const { data: group, failed, load } = useLoad(() => loadGroup(id), [id]);
   if (!group?.mine) {
-    return <><BackHeader title="모임 수정" fallback={`chat-${id}`} /><main>{failed ? <Failed onRetry={load} /> : group !== undefined && <Empty>수정할 수 없는 모임이에요.</Empty>}</main></>;
+    return <><BackHeader title="모임 수정" fallback={`chat-${id}`} /><main>{group !== undefined ? <Empty>수정할 수 없는 모임이에요.</Empty> : <Wait ready={false} failed={failed} onRetry={load} />}</main></>;
   }
   return <ClubEditor group={group} />;
 }

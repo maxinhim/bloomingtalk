@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { errorText } from '../lib/format.js';
-import { Avatar, BackHeader, communityName, Empty, Failed, FarmPicker, Icon, realFarms, Segments, Sheet, useApp, useLoad } from '../ui.jsx';
+import { Avatar, BackHeader, communityName, Confirm, Empty, FarmPicker, Icon, realFarms, Segments, Sheet, useApp, useLoad, Wait } from '../ui.jsx';
 import { Fold } from './Groups.jsx';
 
 // 관리자용: 공동체와 목장 편성, 교인 소속
@@ -54,7 +54,7 @@ export default function Org() {
       </BackHeader>
       <main>
         <Segments options={[['org', '공동체·목장'], ['people', '교인 소속']]} value={tab} onChange={setTab} />
-        {failed && <Failed onRetry={load} />}
+        <Wait ready={!!data} failed={failed} onRetry={load} />
         {tab === 'org' && org?.length === 0 && (
           <><Empty>아직 편성이 없어요.<br />받은 초기 자료 파일로 한 번에 넣을 수 있어요.</Empty>
             <label className="btn upload">초기 자료 불러오기<input type="file" accept=".json,application/json" onChange={importFile} /></label></>
@@ -93,11 +93,8 @@ export default function Org() {
           <button className="btn g" onClick={close}>닫기</button>
         </Sheet>
       ) : (
-        <Sheet key="remove" label="삭제 확인" onClose={close}>
-          <p>{sheet.name} 삭제할까요?<span className="t">이 모임의 글과 대화도 모두 사라져요</span></p>
-          <button className="btn g" onClick={close}>취소</button>
-          <button className="btn" onClick={() => run(() => api.deleteOrg(sheet.item.id), '삭제했어요')}>삭제</button>
-        </Sheet>
+        <Confirm key="remove" label="삭제 확인" note="이 모임의 글과 대화도 모두 사라져요" ok="삭제하기" danger onClose={close}
+          onOk={() => run(() => api.deleteOrg(sheet.item.id), '삭제했어요')}>{sheet.name}, 삭제할까요?</Confirm>
       ))}
     </>
   );

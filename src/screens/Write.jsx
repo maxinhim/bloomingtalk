@@ -4,7 +4,7 @@ import { back, finish } from '../lib/router.js';
 import { sermonName } from '../lib/dates.js';
 import { errorText } from '../lib/format.js';
 import { AUDIENCE, KINDS } from '../lib/kinds.js';
-import { BackHeader, Empty, Failed, Icon, Photo, Segments, SubmitBar, farmName, realFarms, useApp } from '../ui.jsx';
+import { BackHeader, Empty, Icon, Photo, Segments, SubmitBar, Wait, farmName, realFarms, useApp } from '../ui.jsx';
 import { forget } from './Feed.jsx';
 import { Cards, Sticker } from '../Items.jsx';
 import DecoSheet from './DecoSheet.jsx';
@@ -46,7 +46,7 @@ export default function Write({ kind, id, sermonId }) {
 
   const problem = id && !ready?.original?.mine ? '수정할 수 없는 글이에요.' : kind === 'morning' && !ready?.sermon ? '아직 등록된 설교가 없어요.' : '';
   if (!ready || problem) {
-    return <><BackHeader title={id ? '글 수정' : KINDS[kind].write} fallback={kind ?? 'share'} /><main>{failed ? <Failed onRetry={load} /> : ready && <Empty>{problem}</Empty>}</main></>;
+    return <><BackHeader title={id ? '글 수정' : KINDS[kind].write} fallback={kind ?? 'share'} /><main>{ready ? <Empty>{problem}</Empty> : <Wait ready={false} failed={failed} onRetry={load} />}</main></>;
   }
   const { original, sermon, farms } = ready;
   if (!id) {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
 import { errorText, when } from '../lib/format.js';
-import { Avatar, BackHeader, Empty, Failed, Icon, Sheet, useApp, useLoad } from '../ui.jsx';
+import { Avatar, BackHeader, Confirm, Empty, Icon, Sheet, useApp, useLoad, Wait } from '../ui.jsx';
 
 // 대표 관리자만 쓴다
 export default function Members() {
@@ -102,7 +102,7 @@ export default function Members() {
       <BackHeader title="교인 관리" fallback="me" />
       <main>
         {!me.is_owner && <Empty>대표 관리자만 볼 수 있어요.</Empty>}
-        {failed && !members && <Failed onRetry={load} />}
+        {me.is_owner && <Wait ready={members} failed={failed} onRetry={load} />}
         {members && (
           <>
             <JoinCode />
@@ -127,20 +127,13 @@ export default function Members() {
         <PastorSheet key="pastor" org={org} member={asking.member} onClose={() => setAsking(null)} onSave={(title, dept) => setPastor(asking.member, title, dept)} />
       )}
       {asking?.step === 'admin' && (
-        <Sheet key="admin" label="관리자 지정" onClose={() => setAsking(null)}>
-          {asking.member.is_admin
-            ? <p>{asking.member.name}님의 관리자 권한을 뺄까요?<span className="t">교인으로는 그대로 쓸 수 있어요</span></p>
-            : <p>{asking.member.name}님을 관리자로 지정할까요?<span className="t">광고와 설교 올리기, 차량 운행, 공동체·목장 관리를 할 수 있어요</span></p>}
-          <button className="btn g" onClick={() => setAsking(null)}>취소</button>
-          <button className="btn" onClick={() => appoint(asking.member, !asking.member.is_admin)}>{asking.member.is_admin ? '해제' : '지정'}</button>
-        </Sheet>
+        <Confirm label="관리자 지정" ok={asking.member.is_admin ? '해제하기' : '지정하기'} onOk={() => appoint(asking.member, !asking.member.is_admin)} onClose={() => setAsking(null)}
+          note={asking.member.is_admin ? '교인으로는 그대로 쓸 수 있어요' : '광고와 설교 올리기, 차량 운행, 공동체·목장 관리를 할 수 있어요'}>
+          {asking.member.name}님{asking.member.is_admin ? '의 관리자 권한을 뺄까요?' : '을 관리자로 지정할까요?'}
+        </Confirm>
       )}
       {asking?.step === 'reset' && (
-        <Sheet key="reset" label="비밀번호 새로 만들기" onClose={() => setAsking(null)}>
-          <p>{asking.member.name}님의 비밀번호를 새로 만들까요?<span className="t">지금 비밀번호는 쓸 수 없게 되고, 모든 기기에서 로그아웃돼요</span></p>
-          <button className="btn g" onClick={() => setAsking(null)}>취소</button>
-          <button className="btn" onClick={() => reset(asking.member)}>새로 만들기</button>
-        </Sheet>
+        <Confirm label="비밀번호 새로 만들기" note="지금 비밀번호는 쓸 수 없게 되고, 모든 기기에서 로그아웃돼요" ok="새로 만들기" onOk={() => reset(asking.member)} onClose={() => setAsking(null)}>{asking.member.name}님의 비밀번호를 새로 만들까요?</Confirm>
       )}
       {asking?.step === 'password' && (
         <Sheet key="password" label="새 비밀번호" onClose={() => setAsking(null)}>
@@ -150,18 +143,10 @@ export default function Members() {
         </Sheet>
       )}
       {asking?.step === 'delete' && (
-        <Sheet key="delete" label="아이디 삭제 확인" onClose={() => setAsking(null)}>
-          <p>{asking.member.name}님의 아이디를 삭제할까요?<span className="t">글과 댓글, 채팅도 모두 지워지고 되돌릴 수 없어요</span></p>
-          <button className="btn g" onClick={() => setAsking(null)}>취소</button>
-          <button className="btn" onClick={() => remove(asking.member)}>삭제</button>
-        </Sheet>
+        <Confirm label="아이디 삭제 확인" note="글과 댓글, 채팅도 모두 지워지고 되돌릴 수 없어요" ok="삭제하기" danger onOk={() => remove(asking.member)} onClose={() => setAsking(null)}>{asking.member.name}님의 아이디를 삭제할까요?</Confirm>
       )}
       {asking?.step === 'block' && (
-        <Sheet key="block" label="차단 확인" onClose={() => setAsking(null)}>
-          <p>{asking.member.name}님이 앱을 쓰지 못하게 할까요?</p>
-          <button className="btn g" onClick={() => setAsking(null)}>취소</button>
-          <button className="btn" onClick={() => change(asking.member, 'blocked')}>차단</button>
-        </Sheet>
+        <Confirm label="차단 확인" note="나중에 다시 승인할 수 있어요" ok="차단하기" danger onOk={() => change(asking.member, 'blocked')} onClose={() => setAsking(null)}>{asking.member.name}님이 앱을 쓰지 못하게 할까요?</Confirm>
       )}
     </>
   );

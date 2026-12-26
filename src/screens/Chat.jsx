@@ -3,7 +3,7 @@ import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { clock, dayName, errorText } from '../lib/format.js';
 import { clearNote, onPush } from '../lib/push.js';
-import { Aff, Avatar, BackHeader, Empty, Failed, Icon, ShareBadge, Thumb, useApp, useLoad } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Empty, Icon, ShareBadge, Thumb, useApp, useLoad, Wait } from '../ui.jsx';
 import { loadGroup, RoomHeader } from './Groups.jsx';
 
 // 새 대화를 물어보는 간격(초). 대화가 뜸하면 길게 해서 무료 사용량을 아낀다
@@ -20,7 +20,7 @@ export default function Chat({ id }) {
       <RoomHeader group={group} />
       {group && joined ? <Talk key={id} room={room} /> : (
         <main>
-          {failed && <Failed onRetry={load} />}
+          <Wait ready={group !== undefined} failed={failed} onRetry={load} />
           {group !== undefined && !joined && <Empty>모임에 들어온 사람만 볼 수 있어요.</Empty>}
         </main>
       )}
@@ -36,7 +36,7 @@ export function Direct({ id, tab }) {
     <>
       <BackHeader title={person ? <>{person.name}<Aff>{person.aff}</Aff></> : ''} fallback={tab} />
       {person ? <Talk key={id} room={room} person={person} closed={!person.active} /> : (
-        <main>{failed ? <Failed onRetry={load} /> : person === null && <Empty>찾을 수 없는 사람이에요.</Empty>}</main>
+        <main>{person === null ? <Empty>찾을 수 없는 사람이에요.</Empty> : <Wait ready={false} failed={failed} onRetry={load} />}</main>
       )}
     </>
   );
@@ -58,7 +58,7 @@ export function Deal({ id }) {
           </button>
           <Talk key={id} room={room} person={deal} closed={!deal.active} />
         </>
-      ) : <main>{failed ? <Failed onRetry={load} /> : deal === null && <Empty>찾을 수 없는 대화예요.</Empty>}</main>}
+      ) : <main>{deal === null ? <Empty>찾을 수 없는 대화예요.</Empty> : <Wait ready={false} failed={failed} onRetry={load} />}</main>}
     </>
   );
 }
@@ -185,7 +185,7 @@ function Talk({ room, person, closed }) {
   return (
     <>
       <main className="chat" ref={view} onScroll={({ currentTarget: v }) => { atEnd.current = v.scrollHeight - v.scrollTop - v.clientHeight < 60; }}>
-        {failed && !messages && <Failed onRetry={pull} />}
+        <Wait ready={!!messages} failed={failed} onRetry={pull} />
         {older && <button className="link" onClick={loadOlder}>지난 대화 더 보기</button>}
         {messages?.length === 0 && <p className="day">첫 인사를 건네보세요</p>}
         {messages?.map((m) => {

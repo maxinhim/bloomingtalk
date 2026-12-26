@@ -2,7 +2,7 @@ import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { errorText, when } from '../lib/format.js';
-import { Avatar, Icon, Sheet, useApp } from '../ui.jsx';
+import { Avatar, Confirm, Icon, Sheet, useApp } from '../ui.jsx';
 import { Sticker } from '../Items.jsx';
 import DecoSheet from './DecoSheet.jsx';
 
@@ -60,11 +60,7 @@ export function PostAuthor({ post, about, onDeleted, onDecorated }) {
       )}
       {sheet === 'deco' && <DecoSheet key="deco" post={post} onClose={() => setSheet(null)} onDone={onDecorated} />}
       {sheet === 'delete' && (
-        <Sheet key="delete" label="삭제 확인" onClose={() => setSheet(null)}>
-          <p>이 글을 삭제할까요?</p>
-          <button className="btn g" onClick={() => setSheet(null)}>취소</button>
-          <button className="btn" onClick={remove}>삭제</button>
-        </Sheet>
+        <Confirm label="삭제 확인" note="댓글도 함께 지워지고 되돌릴 수 없어요" ok="삭제하기" danger onOk={remove} onClose={() => setSheet(null)}>이 글을 삭제할까요?</Confirm>
       )}
     </div>
   );

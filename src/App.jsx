@@ -5,7 +5,7 @@ import { KINDS } from './lib/kinds.js';
 import { onPush, syncPush } from './lib/push.js';
 import { useSwipe } from './lib/swipe.js';
 import { errorText } from './lib/format.js';
-import { AppContext, Empty, Failed, Icon, useApp } from './ui.jsx';
+import { AppContext, Empty, Icon, useApp, Wait } from './ui.jsx';
 import Auth, { Waiting } from './screens/Auth.jsx';
 import Feed, { clearFeeds } from './screens/Feed.jsx';
 import Home from './screens/Home.jsx';
@@ -101,7 +101,7 @@ export default function App() {
   const ctx = useMemo(() => ({ me, loadMe, say, font, setFont, badges, refreshBadges }), [me, loadMe, say, font, badges, refreshBadges]);
 
   let screen;
-  if (me === undefined) screen = <main>{failed?.code ? <Empty>{errorText(failed)}<button className="link" onClick={loadMe}>다시 시도</button></Empty> : failed && <Failed onRetry={loadMe} />}</main>;
+  if (me === undefined) screen = <main>{failed?.code ? <Empty>{errorText(failed)}<button className="btn soft" onClick={loadMe}>다시 시도</button></Empty> : <Wait failed={failed} onRetry={loadMe} />}</main>;
   else if (me === null) screen = <Auth />;
   else if (me.status !== 'approved') screen = <Waiting />;
   else screen = <Main key={me.id} />;

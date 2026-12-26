@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { sermonName } from '../lib/dates.js';
-import { BackHeader, Empty, Failed } from '../ui.jsx';
+import { BackHeader, Empty, Wait } from '../ui.jsx';
 import { hasSermonText, SermonTabs } from './SermonParts.jsx';
 
 export function useSermon(id) {
@@ -22,7 +22,7 @@ export default function Sermon({ id }) {
     <>
       <BackHeader title="설교 요약" fallback={`board-${id}`} />
       <main>
-        {failed && <Failed onRetry={load} />}
+        <Wait ready={sermon !== undefined} failed={failed} onRetry={load} />
         {sermon === null && <Empty>삭제된 설교예요.</Empty>}
         {sermon && (
           <>

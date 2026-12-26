@@ -159,9 +159,16 @@ export const Empty = ({ art, children }) => (
   </div>
 );
 
-export const Failed = ({ onRetry }) => (
-  <div className="empty">불러오지 못했어요.<button className="link" onClick={onRetry}>다시 시도</button></div>
+const Failed = ({ onRetry }) => (
+  <div className="empty">불러오지 못했어요.<button className="btn soft" onClick={onRetry}>다시 시도</button></div>
 );
+
+// 자료가 오기 전의 자리. 금방 오면 깜빡이지 않게 잠시 뒤에만 불러오는 중이라고 알린다
+export const Wait = ({ ready, failed, onRetry }) => {
+  if (ready) return null;
+  if (failed) return <Failed onRetry={onRetry} />;
+  return <p className="wait-load" role="status"><Icon name="refresh" size={24} />불러오는 중이에요</p>;
+};
 
 export function Sheet({ label, onClose, children }) {
   const box = useRef(null);
@@ -172,7 +179,7 @@ export function Sheet({ label, onClose, children }) {
     say(''); // 앞서 뜬 안내가 단추를 가리지 않게 한다
     const opener = document.activeElement;
     const buttons = () => [...box.current.querySelectorAll('input, select, textarea, button:not(:disabled)')];
-    buttons()[0]?.focus();
+    (box.current.querySelector('[data-safe]') ?? buttons()[0])?.focus();
     const onKey = (e) => {
       if (e.key === 'Escape') close.current();
       if (e.key !== 'Tab') return;
@@ -193,6 +200,15 @@ export function Sheet({ label, onClose, children }) {
     </div>
   ), document.getElementById('app'));
 }
+
+// 한 번 더 묻는 창. 되돌릴 수 없는 일(danger)은 주된 단추의 진한 보라를 쓰지 않고, 처음 초점도 닫기에 둔다
+export const Confirm = ({ label, note, ok, danger, busy, onOk, onClose, children }) => (
+  <Sheet label={label} onClose={onClose}>
+    <p>{children}{note && <span className="t">{note}</span>}</p>
+    <button className={danger ? 'btn danger' : 'btn'} disabled={busy} onClick={onOk}>{ok}</button>
+    <button className="btn g" data-safe={danger} onClick={onClose}>닫기</button>
+  </Sheet>
+);
 
 export const communityName = (c) => (c.is_dept ? c.name : `${c.name} 공동체`);
 
