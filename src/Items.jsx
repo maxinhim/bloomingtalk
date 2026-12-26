@@ -3,7 +3,7 @@ import { getItem, itemLabel } from '../shared/shop.js';
 import { Icon } from './ui.jsx';
 
 const files = import.meta.glob('./assets/items/*.webp', { eager: true, import: 'default' });
-const art = (name) => files[`./assets/items/${name}.webp`];
+export const art = (name) => files[`./assets/items/${name}.webp`];
 export const COIN = art('coin');
 
 export function ItemArt({ item }) {

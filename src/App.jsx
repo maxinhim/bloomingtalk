@@ -21,6 +21,7 @@ import SermonForm from './screens/SermonForm.jsx';
 import { ClubForm, People } from './screens/Groups.jsx';
 import Chat, { Deal, Direct } from './screens/Chat.jsx';
 import Shop, { Give, Talent } from './screens/Shop.jsx';
+import Streak, { Cheer } from './screens/Streak.jsx';
 import Org from './screens/Org.jsx';
 import { Ride, RideAsk, RideForm, Rides } from './screens/Rides.jsx';
 import RidePlan from './screens/RidePlan.jsx';
@@ -38,6 +39,7 @@ export default function App() {
   const [failed, setFailed] = useState(null);
   const [font, setFont] = useState(loadFont);
   const [toast, setToast] = useState(null);
+  const [cheering, cheer] = useState(null); // 보너스나 메달을 받았을 때 at 화면에서 띄우는 축하
   const timer = useRef();
   const route = useRoute();
 
@@ -103,7 +105,7 @@ export default function App() {
     };
   }, [id, approved, refreshBadges]);
 
-  const ctx = useMemo(() => ({ me, loadMe, say, font, setFont, badges, refreshBadges }), [me, loadMe, say, font, badges, refreshBadges]);
+  const ctx = useMemo(() => ({ me, loadMe, say, cheer, font, setFont, badges, refreshBadges }), [me, loadMe, say, font, badges, refreshBadges]);
 
   let screen;
   if (me === undefined) screen = <main>{failed?.code ? <Empty>{errorText(failed)}<button className="btn soft" onClick={loadMe}>다시 시도</button></Empty> : <Wait failed={failed} onRetry={loadMe} />}</main>;
@@ -115,6 +117,7 @@ export default function App() {
     <AppContext.Provider value={ctx}>
       <div id="app">
         {screen}
+        {id && cheering?.at === route && <Cheer streak={cheering} onClose={() => cheer(null)} />}
         <div className="toasts" role="status">
           {toast && <div id="toast" onClick={() => setToast(null)}><span>{toast.text}</span>{toast.action && <button onClick={toast.action.run}>{toast.action.label}</button>}</div>}
         </div>
@@ -179,8 +182,8 @@ function Main() {
   } else if (page === 'give' && arg) {
     screen = <Give key={route} itemId={arg} to={route.split('-').slice(2).join('-')} />;
     nav = false;
-  } else if (['people', 'shop', 'talent', 'org'].includes(page)) {
-    screen = { people: <People key={route} id={Number(arg)} />, shop: <Shop tab={tab} to={route.slice('shop-'.length)} />, talent: <Talent />, org: <Org /> }[page];
+  } else if (['people', 'shop', 'talent', 'streak', 'org'].includes(page)) {
+    screen = { people: <People key={route} id={Number(arg)} />, shop: <Shop tab={tab} to={route.slice('shop-'.length)} />, talent: <Talent />, streak: <Streak />, org: <Org /> }[page];
   } else if (page === 'me' && arg === 'edit') {
     screen = <MeEdit />;
     nav = false;

@@ -860,6 +860,44 @@ header h1 .to{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsi
 .pickable button{border-radius:var(--r12);font-size:var(--f14)}
 .pickable button[aria-pressed=true]{background:var(--pop);color:var(--text);font-weight:600}
 
+/* 연속 기록과 메달. 등급마다 테두리 색만 다르다 */
+.medal{--m1:#e8b48c;--m2:#b0693a;display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:radial-gradient(closest-side,#fff 84%,#fff0 87%),linear-gradient(135deg,var(--m1),var(--m2) 45%,var(--m1) 60%,var(--m2))}
+.medal.m2{--m1:#eceff4;--m2:#98a2b3}
+.medal.m3{--m1:#ffe28a;--m2:#d9980f}
+.medal.m4{--m1:#d9c3ff;--m2:#7d52c7}
+.medal.m5{--m1:#ffd0dc;--m2:#d64c78}
+.medal img{width:66%;height:66%;object-fit:contain}
+.medal.locked{background:var(--fill)}
+.medal.locked img{filter:grayscale(1);opacity:.4}
+.decorated{position:relative;flex:none}
+.decorated .medal{position:absolute;right:-8px;bottom:-4px;width:36px;height:36px;box-shadow:0 0 0 2px var(--page)}
+.decorated .av.m+.medal{width:30px;height:30px}
+.rows .medal{flex:none;width:28px;height:28px;margin:0 -2px}
+.rows .medal img{width:66%;height:66%}
+.medalname{display:inline-flex;align-items:center;gap:6px;min-height:32px;margin-top:8px;padding:0 14px;border-radius:var(--pill);background:var(--tint);color:var(--sub);font-size:var(--f14)}
+button.medalname{min-height:44px}
+.medalname b{color:var(--brand);font-weight:600}
+.streak{display:grid;gap:14px;justify-items:center;padding:20px 0 8px;text-align:center}
+.streak p{color:var(--text);font-size:var(--f20);font-weight:700}
+.streak p b{margin-right:2px;color:var(--brand);font-size:3rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.days{display:flex;justify-content:center;gap:12px}
+.days li{display:grid;justify-items:center;gap:4px;color:var(--sub);font-size:var(--f14)}
+.days i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--fill);color:var(--onbrand)}
+.days :is(.done,.filled) i{background:var(--brand)}
+.days .today i{background:none;box-shadow:inset 0 0 0 2px var(--brand)}
+.days .today{color:var(--brand);font-weight:700}
+button.rule{width:100%;text-align:left}
+.list>.rule:has(.medal)+.rule::before{left:56px}
+.ways{display:grid;gap:8px;padding:0 0 8px 18px;list-style:disc;color:var(--sub);font-size:var(--f15);line-height:1.6}
+.cheer{display:grid;place-items:center;min-height:96px;padding:8px 0}
+.cheer .medal{width:128px;height:128px;animation:pop .6s var(--ease)}
+.cheer .days i{animation:pop .4s var(--ease) backwards}
+.cheer .days li:nth-child(2) i{animation-delay:.08s}
+.cheer .days li:nth-child(3) i{animation-delay:.16s}
+.cheer .days li:nth-child(4) i{animation-delay:.24s}
+.cheer .days li:nth-child(5) i{animation-delay:.32s}
+@keyframes pop{from{opacity:0;transform:scale(.4) rotate(-14deg)}60%{transform:scale(1.08)}}
+
 /* 다크모드에서 색 이름만으로 바뀌지 않는 것 */
 [data-theme=dark] .tab:not([aria-pressed=true]){color:var(--mute)}
 /* 글자 로고와 심볼은 짙은 색 그림이라 밝기를 뒤집고 색상은 되돌린다 */

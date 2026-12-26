@@ -5,6 +5,7 @@ import Chips from '../Chips.jsx';
 import { useSwipe } from '../lib/swipe.js';
 import { errorText, when } from '../lib/format.js';
 import { getItem, GROUPS, itemLabel, ITEMS, RULES } from '../../shared/shop.js';
+import { BONUS } from '../../shared/streak.js';
 import { Aff, Avatar, BackHeader, Empty, Icon, PeopleFind, Segments, Sheet, SubmitBar, To, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 import { COIN, Goods, ItemArt, Sticker } from '../Items.jsx';
 
@@ -180,7 +181,9 @@ export function Talent() {
             <h2 className="sect">모으는 방법</h2>
             <div className="list">{Object.entries(RULES).map(([key, r]) => (
               <div className="rule" key={key}><span>{r.name}<span className="t">{left(key) > 0 ? `오늘 ${left(key)}번 받을 수 있어요` : '오늘은 다 받았어요'}</span></span><b className={left(key) > 0 ? '' : 'm'}>+{r.amount}</b></div>
-            ))}</div>
+            ))}
+              <button className="rule" onClick={() => go('streak')}><span>평일 {BONUS.every}일 이어 쓰기<span className="t">연속 기록과 메달 보기</span></span><b>+{BONUS.amount}</b></button>
+            </div>
             {data.log.length > 0 && <h2 className="sect">받고 쓴 내역</h2>}
             {data.log.length > 0 && <div className="list">{data.log.map((x) => (
               <div className="rule" key={x.id}><span>{x.note}<span className="t">{when(x.created_at)}</span></span><b className={x.amount < 0 ? 'm' : ''}>{x.amount > 0 && '+'}{x.amount}</b></div>

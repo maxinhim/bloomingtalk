@@ -2,7 +2,8 @@ import { db, tx } from './db.js';
 import { need } from './fail.js';
 import { purgePhotos } from './photo.js';
 import { isSticker, MAX_STICKERS } from '../shared/shop.js';
-import { dress, earn, lock, refund, store, take } from './wallet.js';
+import { STREAK_KINDS } from '../shared/streak.js';
+import { dress, earn, lock, payStreak, refund, store, streakOf, take } from './wallet.js';
 
 const KINDS = ['morning', 'thanks', 'share', 'comm'];
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -103,6 +104,7 @@ export async function savePost(a, me) {
     Object.assign(f, await dress(q, me.id, old, a));
     if (old && f.sticker && !old.sticker) need(await stuck(q, old.id) < MAX_STICKERS, 'sticker_full');
     let earned = 0;
+    let streak = null;
     let postId = old?.id;
     const keys = Object.keys(f);
     if (old) {
@@ -117,14 +119,16 @@ export async function savePost(a, me) {
       }
       const names = Object.keys(f);
       postId = (await q.one(`insert into posts (${names.join(', ')}) values (${names.map((_, i) => `$${i + 1}`).join(', ')}) returning id`, Object.values(f))).id;
+      const before = STREAK_KINDS.includes(kind) && await streakOf(q, me.id);
       earned = await earn(q, me.id, kind);
+      if (before && earned) streak = await payStreak(q, me.id, before);
     }
     let gone = [];
     if (old?.photo_id && old.photo_id !== f.photo_id) {
       await q.run('delete from photos where id = $1', [old.photo_id]);
       gone = [old.photo_id];
     } else if (old?.photo_id && (f.is_private || f.audience_id) && !old.is_private && !old.audience_id) gone = [old.photo_id];
-    return { result: { id: postId, earned }, gone };
+    return { result: { id: postId, earned, streak }, gone };
   });
   await purgePhotos(gone);
   return result;
@@ -228,13 +232,14 @@ export async function deleteComment(a, me) {
   need(await db.run('delete from comments where id = $1 and (author_id = $2 or $3)', [id(a.id), me.id, me.is_owner]), 'gone', 404);
 }
 
-// 프로필: 그 사람과, 그 사람이 쓴 글 가운데 내가 볼 수 있는 글의 수
+// 프로필: 그 사람과, 가장 길었던 연속 기록(메달), 그 사람이 쓴 글 가운데 내가 볼 수 있는 글의 수
 export async function profile(a, me) {
-  const [person, rows] = await Promise.all([
+  const [person, { best }, rows] = await Promise.all([
     db.one(`select u.id, u.name, u.avatar, u.id = $1 as me, u.status = 'approved' as active, ${AFF_NAME} from users u ${AFF} where u.id = $2`, [me.id, a.id]),
+    streakOf(db, a.id),
     db.rows(`select p.kind, count(*) as n from posts p where ${VISIBLE} and p.author_id = $3 group by p.kind`, [me.id, me.groups, a.id]),
   ]);
-  return person && { ...person, counts: Object.fromEntries(rows.map((r) => [r.kind, r.n])) };
+  return person && { ...person, best, counts: Object.fromEntries(rows.map((r) => [r.kind, r.n])) };
 }
 
 export async function countMine(_a, me) {

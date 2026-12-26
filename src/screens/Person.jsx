@@ -2,7 +2,8 @@ import { useCallback, useRef, useState } from 'react';
 import * as api from '../lib/api.js';
 import { go, isReturn } from '../lib/router.js';
 import { KINDS } from '../lib/kinds.js';
-import { Avatar, BackHeader, Empty, Icon, Wait } from '../ui.jsx';
+import { BackHeader, Empty, Icon, Wait } from '../ui.jsx';
+import { MedalAvatar, MedalName } from '../Medal.jsx';
 import Pull from '../Pull.jsx';
 import { forget, PAGE, Posts, remember, useRemembered } from './Feed.jsx';
 import { GiftSheet } from './Groups.jsx';
@@ -53,9 +54,10 @@ export default function Person({ id, tab }) {
         {person && (
           <>
             <div className="person">
-              <Avatar name={person.name} photo={person.avatar} size="l" />
+              <MedalAvatar name={person.name} photo={person.avatar} size="l" best={person.best} />
               <h2>{person.name}</h2>
               {person.aff && <span className="t">{person.aff}</span>}
+              <MedalName best={person.best} mine={person.me} />
               {person.me && <div className="reach"><button className="btn soft" onClick={() => go('me')}>내 정보</button></div>}
               {!person.me && !person.active && <span className="t">지금은 선물이나 채팅을 할 수 없어요</span>}
               {!person.me && person.active && (
