@@ -101,6 +101,7 @@ export function Ride({ id }) {
 
   const seat = r && findStop(r.cars, r.mine?.stop);
   const canAsk = r?.is_open && !r.past;
+  const unseated = r?.asks?.filter((a) => !findStop(r.cars, a.stop)).length;
   return (
     <>
       <BackHeader title="차량 운행" fallback="rides">
@@ -115,7 +116,10 @@ export function Ride({ id }) {
               <h2>{r.title}</h2>
               <p>{dayLine(r)}</p>
               {r.note && <p className="txt">{r.note}</p>}
+              {/* 시간표가 길어도 관리자가 배정할 신청으로 바로 가게 한다 */}
+              {me.is_admin && r.version > 0 && !r.past && unseated > 0 && <button className="jump" onClick={() => document.querySelector('.asks').scrollIntoView({ behavior: 'smooth' })}>배정할 신청 {unseated}건 보기<Icon name="down" size={16} /></button>}
             </div>
+            {r.version > 0 && <Timetable ride={r} mine={r.mine?.stop} onDrive={(car) => setSheet({ drive: car })} onLeave={(car) => setSheet({ leave: car })} />}
             {r.mine && (
               <section className="mine">
                 <h2>내 신청</h2>
@@ -142,7 +146,7 @@ export function Ride({ id }) {
             )}
             {(r.mine || me.is_admin) && !r.past && <PushCard>{me.is_admin ? '운행 신청 알림 켜기' : '운행 시간 알림 켜기'}</PushCard>}
             {me.is_admin && <Asks ride={r} load={load} />}
-            {r.version > 0 ? <Timetable ride={r} mine={r.mine?.stop} onDrive={(car) => setSheet({ drive: car })} onLeave={(car) => setSheet({ leave: car })} /> : !me.is_admin && <p className="note">신청을 모아 시간표를 만들고 있어요.<br />확정되면 여기에서 볼 수 있어요.</p>}
+            {!r.version && !me.is_admin && <p className="note">신청을 모아 시간표를 만들고 있어요.<br />확정되면 여기에서 볼 수 있어요.</p>}
           </>
         )}
       </main>
