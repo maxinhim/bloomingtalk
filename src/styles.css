@@ -576,20 +576,21 @@ form .pair{margin-top:0}
 form .pair .f{padding:14px 12px}
 .news h2 small{margin-left:4px;color:var(--brand);font-size:.9375rem;font-weight:600}
 .asks .group{margin:14px 0 8px;padding:0;font-size:.9375rem;font-weight:600;color:var(--sub)}
-.asks .group b{color:#a8480c}
-/* 신청 한 줄. 배정이 필요하면 떠 있는 호박색 카드, 배정했으면 납작한 줄 */
+.asks .group b{color:var(--brand)}
+/* 신청 한 줄. 배정이 필요하면 떠 있는 회색 카드, 배정했으면 납작한 줄 */
 .ask{display:flex;align-items:center;gap:7px;width:100%;min-height:46px;padding:0 4px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 .ask>b{flex:none;font-weight:600}
 .ask .n{flex:none;color:var(--sub);font-size:.875rem}
 .ask .where{flex:1;overflow:hidden;text-overflow:ellipsis;color:var(--sub);font-size:.9rem}
 .ask .at{flex:none;color:var(--brand);font-size:.875rem;font-weight:600;font-variant-numeric:tabular-nums}
 .ask .memo{flex:none;padding:0 6px;border-radius:6px;background:#fbe6ea;color:#a3283f;font-size:.75rem;font-weight:600}
-.ask.need{min-height:52px;margin-bottom:9px;padding:0 7px 0 14px;border:1px solid #f0b95c;border-radius:15px;background:linear-gradient(180deg,#fff8e8,#ffdf9f);box-shadow:inset 0 1px 0 #fff,0 3px 0 #dc9a35,0 8px 14px -4px rgba(150,90,10,.35);transition:transform .1s,box-shadow .1s}
-.ask.need:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #fff,0 0 0 #dc9a35,0 2px 4px rgba(150,90,10,.3)}
-.ask.need .n,.ask.need .where{color:#6b4710}
+.ask.need{min-height:52px;margin-bottom:9px;padding:0 7px 0 14px;border:1px solid #cdd0d8;border-radius:15px;background:linear-gradient(180deg,#fafbfc,#dfe2e8);box-shadow:inset 0 1px 0 #fff,0 3px 0 #b3b8c4,0 8px 14px -4px rgba(40,44,60,.32);transition:transform .1s,box-shadow .1s}
+.ask.need:active{transform:translateY(3px);box-shadow:inset 0 1px 0 #fff,0 0 0 #b3b8c4,0 2px 4px rgba(40,44,60,.28)}
+.ask.need .n,.ask.need .where{color:#444857}
 .ask .do{flex:none;padding:6px 13px;border-radius:11px;background:var(--brand);color:var(--onbrand);font-size:.875rem;font-weight:600;line-height:1.5}
 /* 호차와 시간을 고르는 창 */
 #sheet .seathead{display:grid;gap:6px;justify-items:center}
+#sheet .seathead .st{background:var(--fill);color:var(--sub)}
 #sheet .seathead p{padding:0;line-height:1.45}
 #sheet .seathead p b{margin-right:6px;font-size:1.125rem;font-weight:700}
 .step{margin:4px 0 -2px;font-size:.9375rem;font-weight:600}
@@ -605,7 +606,7 @@ form .pair .f{padding:14px 12px}
 .seatrow{display:flex;align-items:center;gap:10px;min-height:50px;padding:7px 14px;border-radius:14px;background:var(--fill);text-align:left}
 .seatrow time{flex:none;min-width:5.4em;color:var(--brand);font-weight:700;font-variant-numeric:tabular-nums}
 .seatrow span{flex:1;line-height:1.35}
-.seatrow em{display:inline-block;margin-left:6px;padding:0 7px;border-radius:6px;background:#fdf0d5;color:#8d5a12;font-size:.75rem;font-style:normal;font-weight:600}
+.seatrow em{display:inline-block;margin-left:6px;padding:0 7px;border-radius:6px;background:var(--tint);color:var(--brand);font-size:.75rem;font-style:normal;font-weight:600}
 .seatrow small{flex:none;color:var(--sub);font-size:.875rem}
 .seatrow[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 1.5px var(--brand)}
 .tthead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:12px 4px 10px}
@@ -632,8 +633,7 @@ form .pair .f{padding:14px 12px}
 .count button{width:48px;height:44px;border-radius:12px;background:var(--tint);color:var(--brand);font-size:1.375rem;line-height:1}
 .count button:disabled{background:var(--fill);color:#b9afc6}
 .count b{font-weight:600}
-.waiting{margin-top:14px;background:#fdf6ea}
-.waiting h2 small{color:#8d5a12}
+.waiting{margin-top:14px}
 .car{margin:14px 0 0;padding:8px 14px 8px;border:1px solid var(--edge);border-radius:16px;background:var(--card)}
 .car input{width:100%;min-height:44px;padding:0 4px;border:0;border-radius:10px;background:none}
 .car input:focus{outline:2px solid var(--brand);outline-offset:0}
