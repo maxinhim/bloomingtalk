@@ -31,6 +31,7 @@ const PATHS = {
   shop: <path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0M10 20v-5h4v5" />,
   next: <path d="m9 5 7 7-7 7" />,
   car: <path d="M3 6h15l3 6v5h-2.2M3 6v11h2.2M8.8 17h6.4M3 12h18M10.5 6v6M5.2 17a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 0 0-3.6 0M15.2 17a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 0 0-3.6 0" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   back: <path d="m15 4-8 8 8 8" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
   plus: <path d="M12 5v14M5 12h14" />,
@@ -128,9 +129,9 @@ export const BackHeader = ({ title, fallback, children }) => (
   </header>
 );
 
-// 화면 맨 아래의 큰 단추. 글을 올리거나 저장한다. note는 올리지 못했을 때 단추 위에 남겨 두는 까닭
-export const SubmitBar = ({ form, disabled, note, children }) => (
-  <div className="bar submit">{note}<button className="btn done" form={form} disabled={disabled}>{children}</button></div>
+// 화면 맨 아래의 큰 단추. 글을 올리거나 저장한다. note는 올리지 못했을 때 단추 위에 남겨 두는 까닭, tools는 단추 왼쪽에 두는 작은 도구
+export const SubmitBar = ({ form, disabled, note, tools, children }) => (
+  <div className="bar submit">{note}{tools}<button className="btn done" form={form} disabled={disabled}>{children}</button></div>
 );
 
 // 빠뜨리거나 잘못 적은 칸을 알린다. 까닭은 고칠 때까지 그 칸 바로 아래에 남고, 초점도 그 칸으로 간다.

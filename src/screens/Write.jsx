@@ -3,7 +3,7 @@ import * as api from '../lib/api.js';
 import { back, finish } from '../lib/router.js';
 import { sermonName } from '../lib/dates.js';
 import { AUDIENCE, KINDS } from '../lib/kinds.js';
-import { BackHeader, Confirm, Empty, enterMoves, Icon, Photo, Resume, Segments, SubmitBar, Wait, farmName, realFarms, useApp, useWrong } from '../ui.jsx';
+import { BackHeader, Confirm, Empty, enterMoves, Icon, Photo, Resume, Segments, Sheet, SubmitBar, Wait, farmName, realFarms, useApp, useWrong } from '../ui.jsx';
 import { forget } from './Feed.jsx';
 import { Cards, Sticker } from '../Items.jsx';
 import DecoSheet from './DecoSheet.jsx';
@@ -14,7 +14,6 @@ const draftKey = (me, kind) => `draft-${me}-${kind}`;
 
 // 감사일기의 작성 양식
 const FORMS = [['lines', '한줄감사'], ['free', '자유양식']];
-const AUDIENCES = Object.entries(AUDIENCE).map(([key, { name }]) => [key, name]);
 
 function loadDraft(key) {
   try {
@@ -68,6 +67,7 @@ function Editor({ kind, original, sermon, farms, initial }) {
   const [keepPhoto, setKeepPhoto] = useState(!!original?.photo_id);
   const [picking, setPicking] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [asking, setAsking] = useState(false);
   const [resumed, setResumed] = useState(() => !original && hasText(initial));
   const wrong = useWrong(d);
@@ -78,6 +78,7 @@ function Editor({ kind, original, sermon, farms, initial }) {
   // 공동체나 목장에 공개하려는데 소속이 없는지, 담당 교역자라 목장을 골라야 하는지
   const homeless = ['community', 'farm'].includes(d.audience) && !me.community_id && d.audience !== original?.audience;
   const choosing = d.audience === 'farm' && !!farms;
+  const audiences = Object.entries(AUDIENCE).filter(([key]) => key !== 'farm' || !me.is_dept || d.audience === 'farm');
   const openTo = choosing ? '고른 목장 사람들만 볼 수 있어요' : AUDIENCE[d.audience].note;
 
   useEffect(() => {
@@ -85,12 +86,20 @@ function Editor({ kind, original, sermon, farms, initial }) {
   }, [d]);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
 
+  // 붙이는 단추가 화면 아래에 있으니, 방금 붙인 것이 화면 밖이면 보이는 곳까지 옮긴다
+  const added = useRef(null);
+  useEffect(() => {
+    if (added.current) document.querySelector(added.current)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    added.current = null;
+  }, [d, photo]);
+
   async function pick(e) {
     const file = e.target.files[0];
     e.target.value = '';
     if (!file) return;
     try {
       const blob = await api.shrink(file);
+      added.current = '#write .pv';
       setPhoto({ blob, url: URL.createObjectURL(blob) });
     } catch {
       say('이 사진은 열 수 없어요');
@@ -177,18 +186,25 @@ function Editor({ kind, original, sermon, farms, initial }) {
         <input className="f" {...wrong.on('title')} aria-label={label} maxLength={60} placeholder={placeholder} value={d.title} onChange={(e) => set({ title: e.target.value })} />
       </div>{wrong.why('title')}</>
   );
-  const pickItem = (item) => (picking === 'sticker' ? set({ sticker: item?.id ?? null }) : set({ cards: [...d.cards, item.id] }));
+  const pickItem = (item) => {
+    added.current = picking === 'sticker' ? '#write .trow' : '#write .deco';
+    set(picking === 'sticker' ? { sticker: item?.id ?? null } : { cards: [...d.cards, item.id] });
+  };
   const preview = photo?.url ?? (keepPhoto ? original?.image : null);
   const shown = preview && <div className="pv"><Photo src={preview} /><button type="button" onClick={() => { setPhoto(null); setKeepPhoto(false); }}>사진 빼기</button></div>;
   const picker = (label) => (
-    <label className="photo"><Icon name="camera" size={21} />{label}<input type="file" accept="image/*" aria-label={preview ? '사진 바꾸기' : '사진 넣기'} onChange={pick} /></label>
+    <label className="photo"><Icon name="camera" size={22} />{label}<input type="file" accept="image/*" aria-label={preview ? '사진 바꾸기' : '사진 넣기'} onChange={pick} /></label>
   );
 
   return (
     <>
-      <BackHeader title={original ? '글 수정' : KINDS[kind].write} fallback={original ? `post-${original.id}` : kind} />
+      <BackHeader title={original ? '글 수정' : KINDS[kind].write} fallback={original ? `post-${original.id}` : kind}>
+        {['morning', 'thanks'].includes(kind) && (
+          <button type="button" className="opento" aria-label={`공개 범위: ${AUDIENCE[d.audience].name}. 바꾸기`} onClick={() => setOpening(true)}>{AUDIENCE[d.audience].label}<Icon name="down" size={18} /></button>
+        )}
+      </BackHeader>
       {sermon && hasSermonText(sermon) && <SermonPeek sermon={sermon} />}
-      <main>
+      <main className="compose">
         <form id="write" onSubmit={submit} onKeyDown={enterMoves}>
           {resumed && <Resume onReset={startOver}>전에 쓰던 글이에요</Resume>}
           {sermon && !hasSermonText(sermon) && <p className="t">{sermonName(sermon.preached_on)}</p>}
@@ -198,8 +214,7 @@ function Editor({ kind, original, sermon, farms, initial }) {
           {kind === 'morning' && <div className="gs">{heading('제목', '제목 (선택)', true)}{area('묵상', '말씀을 읽고 든 생각을 적어보세요', true)}</div>}
           {kind === 'thanks' && (
             <>
-              <p className="lab">작성 양식</p>
-              <Segments options={FORMS} value={d.form} onChange={(form) => set({ form })} />
+              <div className="forms" role="group" aria-label="작성 양식"><Segments options={FORMS} value={d.form} onChange={(form) => set({ form })} /></div>
               <div className="gs">
                 {heading('제목', '제목 (선택)', true)}
                 {!lines && area('감사일기', '오늘 감사한 일을 자유롭게 적어보세요', true)}
@@ -219,32 +234,41 @@ function Editor({ kind, original, sermon, farms, initial }) {
               </div>
             </>
           )}
-          {kind === 'share' && <>{shown}<div className="tools first">{picker(preview ? '사진 바꾸기' : '사진 넣기')}</div>{heading('물건 이름', '예: 원목 의자')}{area('설명 (선택)', '물건 상태와 전달 가능한 때를 적어주세요', false, 4)}{field('place', '전달 장소 (선택)', '예: 교회 1층 로비')}{field('contact', '연락처 (선택)', '예: 010-1234-5678')}</>}
+          {kind === 'share' && <>{shown}<div className="shot">{picker(preview ? '사진 바꾸기' : '사진 넣기')}</div>{heading('물건 이름', '예: 원목 의자')}{area('설명 (선택)', '물건 상태와 전달 가능한 때를 적어주세요', false, 4)}{field('place', '전달 장소 (선택)', '예: 교회 1층 로비')}{field('contact', '연락처 (선택)', '예: 010-1234-5678')}</>}
           {kind !== 'share' && shown}
           <Cards ids={d.cards} onRemove={(i) => set({ cards: d.cards.filter((_, j) => j !== i) })} />
-          <div className="tools">
-            {kind !== 'share' && picker('사진')}
-            <button type="button" aria-label="스티커 붙이기" onClick={() => setPicking('sticker')}><Icon name="deco" size={21} />스티커</button>
-            <button type="button" aria-label="글 아래에 말씀카드나 엽서 붙이기" onClick={() => setPicking('card')}><Icon name="read" size={21} />말씀카드</button>
-          </div>
-          {['morning', 'thanks'].includes(kind) && (
-            <><p className="lab">공개 범위</p>
-              <Segments options={me.is_dept && d.audience !== 'farm' ? AUDIENCES.filter(([key]) => key !== 'farm') : AUDIENCES} value={d.audience} onChange={(v) => set({ audience: v })} />
-              {choosing && (
-                <select className="f" {...wrong.on('openfarm')} aria-label="공개할 목장" value={d.farm ?? ''} onChange={(e) => set({ farm: Number(e.target.value) || null })}>
-                  <option value="">공개할 목장을 골라주세요</option>
-                  {d.farm && !farms.some((f) => f.id === d.farm) && <option value={d.farm}>처음 고른 목장</option>}
-                  {farms.map((f) => <option key={f.id} value={f.id}>{farmName(f)}</option>)}
-                </select>
-              )}
-              {wrong.why('openfarm')}
-              <p className="t hint" aria-live="polite">
-                {homeless ? '내 정보에서 공동체와 목장을 먼저 정해주세요' : openTo}
-              </p></>
+          {choosing && (
+            <select className="f" {...wrong.on('openfarm')} aria-label="공개할 목장" value={d.farm ?? ''} onChange={(e) => set({ farm: Number(e.target.value) || null })}>
+              <option value="">공개할 목장을 골라주세요</option>
+              {d.farm && !farms.some((f) => f.id === d.farm) && <option value={d.farm}>처음 고른 목장</option>}
+              {farms.map((f) => <option key={f.id} value={f.id}>{farmName(f)}</option>)}
+            </select>
           )}
+          {wrong.why('openfarm')}
+          {homeless && <p className="t hint">내 정보에서 공동체와 목장을 먼저 정해주세요</p>}
         </form>
       </main>
-      <SubmitBar form="write" disabled={busy} note={wrong.why()}>{busy ? (original ? '저장하는 중' : '올리는 중') : original ? '저장' : '올리기'}</SubmitBar>
+      <SubmitBar form="write" disabled={busy} note={wrong.why()} tools={(
+        <div className="tools">
+          {kind !== 'share' && picker('사진')}
+          <button type="button" aria-label="스티커 붙이기" onClick={() => setPicking('sticker')}><Icon name="deco" size={22} />스티커</button>
+          <button type="button" aria-label="글 아래에 말씀카드나 엽서 붙이기" onClick={() => setPicking('card')}><Icon name="read" size={22} />말씀카드</button>
+        </div>
+      )}>{busy ? (original ? '저장하는 중' : '올리는 중') : original ? '저장' : '올리기'}</SubmitBar>
+      {opening && (
+        <Sheet label="공개 범위" onClose={() => setOpening(false)}>
+          <p>누구에게 보여줄까요?</p>
+          <div className="audience">
+            {audiences.map(([key, { name, note }]) => (
+              <button key={key} type="button" aria-pressed={key === d.audience} data-safe={key === d.audience || undefined}
+                onClick={() => { if (key === 'farm' && farms) added.current = '#openfarm'; set({ audience: key }); setOpening(false); }}>
+                <span><b>{name}</b><small>{key === 'farm' && farms ? '고른 목장 사람들만 볼 수 있어요' : note}</small></span>{key === d.audience && <Icon name="check" size={22} />}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="btn g" onClick={() => setOpening(false)}>닫기</button>
+        </Sheet>
+      )}
       {asking && <Confirm label={`${kind === 'morning' ? '묵상을' : '감사일기를'} 올릴까요? ${openTo}`} note={openTo} ok="올리기" no="계속 쓰기" careful onOk={save} onClose={() => setAsking(false)}>{kind === 'morning' ? '묵상을' : '감사일기를'} 올릴까요?</Confirm>}
       {picking && (
         <DecoSheet only={picking} sticker={d.sticker} used={[...d.cards, ...(d.sticker ? [d.sticker] : [])]}
