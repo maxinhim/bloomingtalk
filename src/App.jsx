@@ -36,14 +36,18 @@ export default function App() {
   const [badges, setBadges] = useState({ unread: 0, messages: 0, pending: 0, waiting: 0, talent: 0 });
   const [failed, setFailed] = useState(null);
   const [font, setFont] = useState(loadFont);
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState(null);
   const timer = useRef();
+  const route = useRoute();
 
-  const say = useCallback((text) => {
-    setToast(text);
+  // 잠깐 알린다. 글이 길면 읽을 시간을 더 준다. action은 { label, run }이며 '되돌리기' 같은 단추를 함께 보여준다
+  const say = useCallback((text, action) => {
+    setToast(text ? { text, action } : null);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setToast(''), 2200);
+    timer.current = setTimeout(() => setToast(null), action ? 8000 : Math.min(8000, 2000 + text.length * 80));
   }, []);
+  // 되돌리기는 그 화면에 있을 때만 쓸 수 있다
+  useEffect(() => setToast((t) => (t?.action ? null : t)), [route]);
 
   useEffect(() => {
     document.documentElement.style.fontSize = FONT_SIZES[font];
@@ -110,7 +114,9 @@ export default function App() {
     <AppContext.Provider value={ctx}>
       <div id="app">
         {screen}
-        {toast && <div id="toast" role="status">{toast}</div>}
+        <div className="toasts" role="status">
+          {toast && <div id="toast" onClick={() => setToast(null)}><span>{toast.text}</span>{toast.action && <button onClick={toast.action.run}>{toast.action.label}</button>}</div>}
+        </div>
       </div>
     </AppContext.Provider>
   );

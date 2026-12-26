@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
 import { errorText, when } from '../lib/format.js';
-import { Avatar, BackHeader, Confirm, Empty, Icon, Sheet, useApp, useLoad, Wait } from '../ui.jsx';
+import { Avatar, BackHeader, Confirm, Empty, Icon, Sheet, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 
 // 대표 관리자만 쓴다
 export default function Members() {
@@ -12,11 +12,11 @@ export default function Members() {
   const [asking, setAsking] = useState(null);
 
   const load = async () => {
-    setFailed(false);
     try {
       const [people, groups] = await Promise.all([api.listMembers(), api.listOrg()]);
       setMembers(people);
       setOrg(groups);
+      setFailed(false);
     } catch {
       setFailed(true);
     }
@@ -198,14 +198,14 @@ const isPastor = (org, member) => !!member.pastor_title || !!homeOf(org, member)
 
 // 교역자의 명칭과 맡은 교육부서를 정한다. 부서를 맡지 않아도 된다
 function PastorSheet({ org, member, onSave, onClose }) {
-  const { say } = useApp();
   const home = homeOf(org, member);
   const [title, setTitle] = useState(member.pastor_title);
   // 교육부서 번호, 'keep'(지금 소속 그대로), 'none'(소속 없음)
   const [place, setPlace] = useState(home?.is_dept ? String(home.id) : home ? 'keep' : 'none');
+  const wrong = useWrong(title);
   const save = (e) => {
     e.preventDefault();
-    if (!title.trim()) return say('명칭을 적어주세요');
+    if (!title.trim()) return wrong.fail('명칭을 적어주세요.', 'pastor-title');
     onSave(title.trim(), place === 'keep' ? undefined : place === 'none' ? null : Number(place));
   };
   return (
@@ -213,7 +213,8 @@ function PastorSheet({ org, member, onSave, onClose }) {
       <form onSubmit={save}>
         <p style={{ padding: 0 }}>{member.name}님 교역자 지정</p>
         <label htmlFor="pastor-title">명칭</label>
-        <input className="f" id="pastor-title" maxLength={20} placeholder="예: 전도사, 행정목사" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input className="f" {...wrong.on('pastor-title')} maxLength={20} placeholder="예: 전도사, 행정목사" value={title} onChange={(e) => setTitle(e.target.value)} />
+        {wrong.why('pastor-title')}
         <label htmlFor="pastor-place">맡은 교육부서</label>
         <select className="f" id="pastor-place" value={place} onChange={(e) => setPlace(e.target.value)}>
           {org.filter((c) => c.is_dept).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

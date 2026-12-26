@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import logo from './assets/logo.png';
 import * as api from './lib/api.js';
+import { errorText } from './lib/format.js';
 import { back } from './lib/router.js';
 import { SHARE_STATUS } from './lib/kinds.js';
 import emptyMorning from './assets/empty-morning.webp';
@@ -120,9 +121,56 @@ export const BackHeader = ({ title, fallback, children }) => (
   </header>
 );
 
-// 화면 맨 아래의 큰 단추. 글을 올리거나 저장한다
-export const SubmitBar = ({ form, disabled, children }) => (
-  <div className="bar"><button className="btn done" form={form} disabled={disabled}>{children}</button></div>
+// 화면 맨 아래의 큰 단추. 글을 올리거나 저장한다. note는 올리지 못했을 때 단추 위에 남겨 두는 까닭
+export const SubmitBar = ({ form, disabled, note, children }) => (
+  <div className="bar submit">{note}<button className="btn done" form={form} disabled={disabled}>{children}</button></div>
+);
+
+// 빠뜨리거나 잘못 적은 칸을 알린다. 까닭은 고칠 때까지 그 칸 바로 아래에 남고, 초점도 그 칸으로 간다.
+// at에 칸을 적지 않으면 어느 칸의 탓도 아닌 실패(연결 끊김 등)이다. watch가 바뀌면 지운다
+export function useWrong(watch) {
+  const [wrong, setWrong] = useState(null);
+  const clear = () => setWrong(null);
+  useEffect(clear, [watch]);
+  const fail = (text, at) => {
+    setWrong({ text, at });
+    const field = at && document.getElementById(at);
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ block: 'center' });
+  };
+  return {
+    clear,
+    fail,
+    failed: (error, at) => fail(errorText(error) + (error?.code ? '' : ' 적은 내용은 그대로 있어요.'), at),
+    on: (id) => ({ id, ...(wrong?.at === id && { 'aria-invalid': true, 'aria-describedby': `${id}-wrong` }) }),
+    why: (id) => !!wrong && wrong.at === id && <p className="err" id={id && `${id}-wrong`} role="alert">{wrong.text}</p>,
+  };
+}
+
+// 여러 칸을 적는 화면에서 키보드의 엔터를 누르면 올리지 않고 다음 칸으로 간다. 고르는 단추가 이어지면(stay) 키보드만 닫는다
+export function enterMoves(e, stay) {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT' || e.defaultPrevented || e.nativeEvent.isComposing) return;
+  e.preventDefault();
+  const fields = [...e.currentTarget.querySelectorAll('input:not([type=file]), textarea, select')];
+  const next = !stay && fields[fields.indexOf(e.target) + 1];
+  if (next) next.focus();
+  else e.target.blur();
+}
+
+// 비밀번호 칸. 적은 것을 눈으로 확인할 수 있다
+export function Password({ id, ...props }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="pw">
+      <input className="f" id={id} type={shown ? 'text' : 'password'} autoCapitalize="none" autoCorrect="off" spellCheck="false" {...props} />
+      <button type="button" aria-label={shown ? '비밀번호 숨기기' : '비밀번호 보기'} onClick={() => setShown(!shown)}>{shown ? '숨기기' : '보기'}</button>
+    </div>
+  );
+}
+
+// 전에 쓰다 만 것을 이어서 쓰고 있다고 알린다
+export const Resume = ({ children, onReset }) => (
+  <p className="resume"><span>{children}</span><button type="button" onClick={onReset}>새로 쓰기</button></p>
 );
 
 // 오른쪽 아래에 떠 있는 단추
@@ -163,12 +211,35 @@ const Failed = ({ onRetry }) => (
   <div className="empty">불러오지 못했어요.<button className="btn soft" onClick={onRetry}>다시 시도</button></div>
 );
 
-// 자료가 오기 전의 자리. 금방 오면 깜빡이지 않게 잠시 뒤에만 불러오는 중이라고 알린다
-export const Wait = ({ ready, failed, onRetry }) => {
-  if (ready) return null;
+// 자료가 오기 전의 자리. 금방 오면 깜빡이지 않게 잠시 뒤에만 불러오는 중이라고 알리고, 오래 걸리면 다시 시도할 수 있게 한다.
+// 자료가 있는데 새로 받지 못했으면 그대로 보여주되 전에 받은 것이라고 위에 알린다. 인터넷이 돌아오면 알아서 다시 받는다
+export function Wait({ ready, failed, onRetry }) {
+  const [slow, setSlow] = useState(false);
+  const retry = useRef(onRetry);
+  retry.current = onRetry;
+  useEffect(() => {
+    if (!failed) return undefined;
+    const again = () => retry.current?.();
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [!failed]);
+  const waiting = !ready && !failed;
+  useEffect(() => {
+    if (!waiting || slow) return undefined;
+    const timer = setTimeout(() => setSlow(true), 8000);
+    return () => { clearTimeout(timer); };
+  }, [waiting, slow]);
+  if (ready) {
+    return failed ? <div className="stale" role="status"><span>연결이 원활하지 않아 전에 받은 내용을 보여드려요.</span><button type="button" onClick={onRetry}>다시 시도</button></div> : null;
+  }
   if (failed) return <Failed onRetry={onRetry} />;
-  return <p className="wait-load" role="status"><Icon name="refresh" size={24} />불러오는 중이에요</p>;
-};
+  return (
+    <div className="wait-load" role="status">
+      <Icon name="refresh" size={24} />{slow ? '인터넷이 느린 것 같아요. 조금만 더 기다려주세요.' : '불러오는 중이에요'}
+      {slow && onRetry && <button type="button" className="btn soft" onClick={() => { setSlow(false); onRetry(); }}>다시 시도</button>}
+    </div>
+  );
+}
 
 export function Sheet({ label, onClose, children }) {
   const box = useRef(null);
@@ -213,7 +284,7 @@ export const Confirm = ({ label, note, ok, danger, busy, onOk, onClose, children
 export const communityName = (c) => (c.is_dept ? c.name : `${c.name} 공동체`);
 
 // 공동체를 고르면 그 공동체의 목장만 나온다. 교육부서는 목장 없이 부서만 고른다
-export function FarmPicker({ org, value, onChange }) {
+export function FarmPicker({ org, value, onChange, wrong }) {
   const { community, farm } = value;
   const first = useRef(value).current;
   const chosen = org.find((c) => c.id === community);
@@ -230,15 +301,16 @@ export function FarmPicker({ org, value, onChange }) {
   return (
     <>
       <label htmlFor="community">공동체</label>
-      <select className="f" id="community" value={community ?? ''} onChange={(e) => choose(number(e))}>
+      <select className="f" {...wrong.on('community')} value={community ?? ''} onChange={(e) => choose(number(e))}>
         <option value="">공동체를 골라주세요</option>
         {depts.length ? <><optgroup label="공동체">{options(org.filter((c) => !c.is_dept))}</optgroup><optgroup label="교육부서">{options(depts)}</optgroup></> : options(org)}
       </select>
+      {wrong.why('community')}
       {!chosen?.is_dept && <><label htmlFor="farm">목장</label>
-      <select className="f" id="farm" value={farm ?? ''} disabled={!community} onChange={(e) => onChange({ community, farm: number(e) })}>
+      <select className="f" {...wrong.on('farm')} value={farm ?? ''} disabled={!community} onChange={(e) => onChange({ community, farm: number(e) })}>
         <option value="">{community ? '목장을 골라주세요' : '공동체를 먼저 골라주세요'}</option>
         {farms.map((f) => <option key={f.id} value={f.id}>{farmName(f)}</option>)}
-      </select></>}
+      </select>{wrong.why('farm')}</>}
     </>
   );
 }
@@ -246,17 +318,22 @@ export const realFarms = (community) => community.farms.filter((f) => !f.is_past
 export const farmName = (f) => f.name + (f.leader ? ` (${f.leader})` : '');
 
 // 불러오기, 실패, 다시 시도를 한곳에서 다룬다
-// load는 새로 받았으면 true를 돌려준다
+// load는 새로 받았으면 true를 돌려준다. 받아 둔 것이 있으면 failed는 그것이 새것이 아니라는 뜻이다
 export function useLoad(fetch, deps = []) {
   const [data, setData] = useState(undefined);
   const [failed, setFailed] = useState(false);
   const latest = useRef(0);
+  const got = useRef(false);
   const load = async () => {
     const turn = ++latest.current;
-    setFailed(false);
+    if (!got.current) setFailed(false);
     try {
       const next = await fetch();
-      if (turn === latest.current) setData(next);
+      if (turn === latest.current) {
+        got.current = true;
+        setData(next);
+        setFailed(false);
+      }
       return true;
     } catch {
       if (turn === latest.current) setFailed(true);
@@ -264,5 +341,5 @@ export function useLoad(fetch, deps = []) {
     }
   };
   useEffect(() => { load(); return () => { latest.current += 1; }; }, deps);
-  return { data, setData, load, failed: failed && data === undefined };
+  return { data, setData, load, failed };
 }

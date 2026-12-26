@@ -30,10 +30,10 @@ export function useRemembered(key, filter, fetch) {
 
   const load = useCallback(async () => {
     const call = ++latest.current;
-    setFailed(false);
+    if (!memory[key].data) setFailed(false);
     try {
       const next = await fetch(memory[key].data);
-      if (call === latest.current) setData(next);
+      if (call === latest.current) { setData(next); setFailed(false); }
       return true;
     } catch {
       if (call === latest.current) setFailed(true);

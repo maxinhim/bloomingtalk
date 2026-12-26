@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
 import { back, go } from '../lib/router.js';
-import { errorText } from '../lib/format.js';
+import { errorText, passwordProblem } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
 import { disablePush, enablePush, PUSH_TEXT, pushState } from '../lib/push.js';
 import { COIN } from '../Items.jsx';
-import { Avatar, AvatarPicker, BackHeader, ChurchLogo, FarmPicker, Icon, Segments, Sheet, SubmitBar, useApp, useLoad } from '../ui.jsx';
+import { Avatar, AvatarPicker, BackHeader, ChurchLogo, Confirm, FarmPicker, Icon, Password, Segments, Sheet, SubmitBar, useApp, useLoad, useWrong } from '../ui.jsx';
 import { peekOn, setPeek } from '../Peek.jsx';
 import { clearFeeds, showMine } from './Feed.jsx';
 
@@ -15,7 +15,7 @@ const Row = ({ to, icon, children, end }) => (
 
 export default function Me({ tab }) {
   const { me, loadMe, say, font, setFont, badges, refreshBadges } = useApp();
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState(null);
   const { data: counts = {} } = useLoad(api.countMine);
   useEffect(() => { refreshBadges(); }, []);
 
@@ -50,12 +50,16 @@ export default function Me({ tab }) {
         <div className="rows">
           <PushSwitch />
           <PeekSwitch />
-          <button onClick={() => setAsking(true)}><span>비밀번호 바꾸기</span><Icon name="next" size={18} /></button>
-          <button onClick={() => api.logout().then(loadMe, (e) => say(errorText(e)))}><span>로그아웃</span></button>
+          <button onClick={() => setAsking('password')}><span>비밀번호 바꾸기</span><Icon name="next" size={18} /></button>
+          <button onClick={() => setAsking('logout')}><span>로그아웃</span></button>
         </div>
         <ChurchLogo className="church" />
       </main>
-      {asking && <PasswordSheet onClose={() => setAsking(false)} />}
+      {asking === 'password' && <PasswordSheet onClose={() => setAsking(null)} />}
+      {asking === 'logout' && (
+        <Confirm label="로그아웃" note="다시 들어올 때 이메일과 비밀번호를 적어야 해요" ok="로그아웃하기"
+          onOk={() => api.logout().then(loadMe, (e) => say(errorText(e)))} onClose={() => setAsking(null)}>로그아웃할까요?</Confirm>
+      )}
     </>
   );
 }
@@ -91,24 +95,32 @@ function PasswordSheet({ onClose }) {
   const { say } = useApp();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
+  const [busy, setBusy] = useState(false);
+  const wrong = useWrong(current + next);
   async function save(e) {
     e.preventDefault();
+    if (!current) return wrong.fail('지금 비밀번호를 적어주세요.', 'current');
+    if (passwordProblem(next)) return wrong.fail(passwordProblem(next), 'next');
+    setBusy(true);
     try {
       await api.changePassword(current, next);
       onClose();
       say('비밀번호를 바꿨어요');
     } catch (err) {
-      say(errorText(err));
+      wrong.failed(err, err.code === 'bad_password' ? 'current' : undefined);
+      setBusy(false);
     }
   }
   return (
     <Sheet label="비밀번호 바꾸기" onClose={onClose}>
-      <form onSubmit={save}>
+      <form noValidate onSubmit={save}>
         <label htmlFor="current" style={{ marginTop: 0 }}>지금 비밀번호</label>
-        <input className="f" id="current" type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
+        <Password {...wrong.on('current')} autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
+        {wrong.why('current')}
         <label htmlFor="next">새 비밀번호</label>
-        <input className="f" id="next" type="password" autoComplete="new-password" minLength={8} required placeholder="8자 이상" value={next} onChange={(e) => setNext(e.target.value)} />
-        <button className="btn" style={{ marginTop: 20 }}>바꾸기</button>
+        <Password {...wrong.on('next')} autoComplete="new-password" required placeholder="8자 이상" value={next} onChange={(e) => setNext(e.target.value)} />
+        {wrong.why('next')}{wrong.why()}
+        <button className="btn" style={{ marginTop: 20 }} disabled={busy}>{busy ? '바꾸는 중' : '바꾸기'}</button>
       </form>
       <button className="btn g" onClick={onClose}>닫기</button>
     </Sheet>
@@ -121,6 +133,8 @@ export function MeEdit() {
   const [name, setName] = useState(me.name);
   const [place, setPlace] = useState({ community: me.community_id, farm: me.farm_id });
   const { data: org } = useLoad(api.listOrg);
+  const [busy, setBusy] = useState(false);
+  const wrong = useWrong(`${name}/${place.community}/${place.farm}`);
 
   async function changePhoto(image) {
     try {
@@ -135,8 +149,9 @@ export function MeEdit() {
 
   async function save(e) {
     e.preventDefault();
-    if (!name.trim()) return say('이름을 입력해주세요');
-    if (org?.length > 0 && !place.farm && (place.community || !me.pastor_title)) return say('공동체와 목장을 골라주세요');
+    if (!name.trim()) return wrong.fail('이름을 적어주세요.', 'name');
+    if (org?.length > 0 && !place.farm && (place.community || !me.pastor_title)) return place.community ? wrong.fail('목장을 골라주세요.', 'farm') : wrong.fail('공동체를 골라주세요.', 'community');
+    setBusy(true);
     try {
       await api.saveMe(name.trim(), place.farm);
       clearFeeds();
@@ -144,7 +159,8 @@ export function MeEdit() {
       say('저장했어요');
       back('me');
     } catch (err) {
-      say(errorText(err));
+      wrong.failed(err);
+      setBusy(false);
     }
   }
 
@@ -155,11 +171,11 @@ export function MeEdit() {
         <form className="me" id="me" onSubmit={save}>
           <AvatarPicker name={me.name} photo={me.avatar} onPick={changePhoto} />
           {me.avatar && <button type="button" className="off" onClick={() => changePhoto(null)}>사진 지우기</button>}
-          <div><label htmlFor="name">이름</label><input className="f" id="name" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} />
-            {org?.length > 0 && <FarmPicker org={org} value={place} onChange={setPlace} />}</div>
+          <div><label htmlFor="name">이름</label><input className="f" {...wrong.on('name')} maxLength={20} value={name} onChange={(e) => setName(e.target.value)} />{wrong.why('name')}
+            {org?.length > 0 && <FarmPicker org={org} value={place} onChange={setPlace} wrong={wrong} />}</div>
         </form>
       </main>
-      <SubmitBar form="me">저장</SubmitBar>
+      <SubmitBar form="me" disabled={busy} note={wrong.why()}>{busy ? '저장하는 중' : '저장'}</SubmitBar>
     </>
   );
 }

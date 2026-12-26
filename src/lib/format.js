@@ -12,6 +12,12 @@ export function when(iso) {
 export const clock = (iso) => new Date(iso).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
 export const dayName = (iso) => new Date(iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' });
 
+// 받침이 있으면 '을', 없으면 '를'을 붙인다
+export const objectOf = (word) => {
+  const last = word.match(/[가-힣](?=[^가-힣]*$)/)?.[0];
+  return word + (last && (last.charCodeAt(0) - 0xac00) % 28 ? '을' : '를');
+};
+
 const MESSAGES = {
   bad_login: '이메일 또는 비밀번호가 맞지 않아요.',
   bad_password: '지금 비밀번호가 맞지 않아요.',
@@ -49,4 +55,14 @@ const MESSAGES = {
   db_limit: '이번 달 무료 사용량을 모두 썼어요. 관리자에게 알려주세요.',
 };
 
-export const errorText = (e) => MESSAGES[e?.code] ?? '연결이 원활하지 않아요. 잠시 후 다시 시도해주세요.';
+export const errorText = (e) => MESSAGES[e?.code] ?? (navigator.onLine ? '연결이 원활하지 않아요. 잠시 후 다시 시도해주세요.' : '인터넷이 끊겨 있어요. 연결을 확인하고 다시 해주세요.');
+
+// 이메일에서 무엇이 빠졌는지. 문제가 없으면 빈 글
+export function emailProblem(email) {
+  if (!email) return '이메일을 적어주세요.';
+  if (/\s/.test(email)) return '이메일에 빈칸이 있어요. 빈칸을 지워주세요.';
+  if (!email.includes('@')) return '이메일에 @가 빠졌어요. 예: example@email.com';
+  if (!/^[^@]+@[^@]+\.[^@]+$/.test(email)) return '이메일 주소를 끝까지 적어주세요. 예: example@email.com';
+  return '';
+}
+export const passwordProblem = (password) => (!password ? '비밀번호를 적어주세요.' : password.length < 8 ? `비밀번호를 8자 이상으로 적어주세요. 지금 ${password.length}자예요.` : '');

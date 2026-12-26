@@ -61,6 +61,7 @@ function Inbox({ reload }) {
   ].sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''));
   return (
     <>
+      <Wait ready failed={failed} onRetry={load} />
       <div className="pick shelves">{SHELVES.map(([key, label]) => (
         <button key={key} className="chip" aria-pressed={key === shelf} onClick={() => choose(key)}>{label}</button>
       ))}</div>

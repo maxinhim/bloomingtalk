@@ -26,11 +26,11 @@ export default function Post({ id, tab }) {
   const end = useRef(null);
 
   const load = useCallback(async () => {
-    setFailed(null);
     try {
       const [p, c] = await Promise.all([api.getPost(id), api.listComments(id)]);
       setPost(p);
       setComments(c);
+      setFailed(null);
     } catch (e) {
       setFailed(e);
     }
@@ -91,6 +91,7 @@ export default function Post({ id, tab }) {
     <>
       {header}
       <main>
+        <Wait ready failed={failed} onRetry={load} />
         <article>
           {share && <Photo src={post.image} alt={post.title} />}
           <PostAuthor post={post} about={post.preached_on && sermonName(post.preached_on)} onDeleted={() => back(fallback)} onDecorated={load} />

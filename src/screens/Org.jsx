@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { errorText } from '../lib/format.js';
-import { Avatar, BackHeader, communityName, Confirm, Empty, FarmPicker, Icon, realFarms, Segments, Sheet, useApp, useLoad, Wait } from '../ui.jsx';
+import { Avatar, BackHeader, communityName, Confirm, Empty, FarmPicker, Icon, realFarms, Segments, Sheet, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 import { Fold } from './Groups.jsx';
 
 // 관리자용: 공동체와 목장 편성, 교인 소속
@@ -101,12 +101,12 @@ export default function Org() {
 }
 
 function EditSheet({ item, community, onSave, onRemove, onClose }) {
-  const { say } = useApp();
   const [name, setName] = useState(item?.name ?? '');
   const [leader, setLeader] = useState(item?.leader ?? '');
+  const wrong = useWrong(name);
   const save = (e) => {
     e.preventDefault();
-    if (!name.trim()) return say('이름을 적어주세요');
+    if (!name.trim()) return wrong.fail('이름을 적어주세요.', 'org-name');
     onSave({ name, leader });
   };
   const kind = community ? '목장' : item?.is_dept ? '교육부서' : '공동체';
@@ -115,8 +115,9 @@ function EditSheet({ item, community, onSave, onRemove, onClose }) {
       <form onSubmit={save}>
         <p style={{ padding: 0 }}>{community && `${community.name} 공동체 · `}{kind} {item ? '수정' : '추가'}</p>
         <label htmlFor="org-name">이름</label>
-        <input className="f" id="org-name" maxLength={20} placeholder={community ? '예: 1목장' : '예: 남성A'} value={name} onChange={(e) => setName(e.target.value)} />
-        {community && <><label htmlFor="org-leader">목자</label>
+        <input className="f" {...wrong.on('org-name')} maxLength={20} placeholder={community ? '예: 1목장' : '예: 남성A'} value={name} onChange={(e) => setName(e.target.value)} />
+        {wrong.why('org-name')}
+        {community && <><label htmlFor="org-leader">목자 (선택)</label>
           <input className="f" id="org-leader" maxLength={20} placeholder="목자 이름" value={leader} onChange={(e) => setLeader(e.target.value)} /></>}
         <button className="btn" style={{ marginTop: 20 }}>저장</button>
       </form>
@@ -127,18 +128,18 @@ function EditSheet({ item, community, onSave, onRemove, onClose }) {
 }
 
 function MoveSheet({ org, member, onSave, onClose }) {
-  const { say } = useApp();
   const [place, setPlace] = useState({ community: org.find((c) => c.farms.some((f) => f.id === member.farm_id))?.id ?? null, farm: member.farm_id });
+  const wrong = useWrong(place);
   const save = (e) => {
     e.preventDefault();
-    if (!place.farm) return say('공동체와 목장을 골라주세요');
+    if (!place.farm) return place.community ? wrong.fail('목장을 골라주세요.', 'farm') : wrong.fail('공동체를 골라주세요.', 'community');
     onSave(place.farm);
   };
   return (
     <Sheet label="소속 수정" onClose={onClose}>
       <form onSubmit={save}>
         <p style={{ padding: 0 }}>{member.name}님의 소속</p>
-        <FarmPicker org={org} value={place} onChange={setPlace} />
+        <FarmPicker org={org} value={place} onChange={setPlace} wrong={wrong} />
         <button className="btn" style={{ marginTop: 20 }}>저장</button>
       </form>
       <button className="btn g" onClick={onClose}>닫기</button>

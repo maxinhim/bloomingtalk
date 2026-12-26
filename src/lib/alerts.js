@@ -1,14 +1,11 @@
 import { getItem, itemLabel } from '../../shared/shop.js';
 import { openBox } from '../screens/Shop.jsx';
+import { objectOf } from './format.js';
 import { KINDS } from './kinds.js';
 import { go } from './router.js';
 
 // 활동 알림의 문장과, 눌렀을 때 갈 곳
 const place = (a) => (a.post_kind === 'comm' ? '모임' : KINDS[a.post_kind].name);
-const objectOf = (word) => { // 받침이 있으면 '을', 없으면 '를'
-  const last = word.match(/[가-힣](?=[^가-힣]*$)/)?.[0];
-  return word + (last && (last.charCodeAt(0) - 0xac00) % 28 ? '을' : '를');
-};
 const TEXT = {
   like: (a) => `님이 내 ${place(a)} 글을 좋아해요`,
   comment: (a) => `님이 내 ${place(a)} 글에 댓글을 남겼어요`,

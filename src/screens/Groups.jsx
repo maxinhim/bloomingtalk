@@ -2,7 +2,7 @@ import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { back, go } from '../lib/router.js';
 import { errorText } from '../lib/format.js';
-import { Aff, Avatar, BackHeader, Confirm, Empty, Icon, Sheet, SubmitBar, useApp, useLoad, Wait } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Confirm, Empty, Icon, Sheet, SubmitBar, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 import { ITEMS } from '../../shared/shop.js';
 import { Goods } from '../Items.jsx';
 
@@ -134,10 +134,11 @@ function ClubEditor({ group }) {
   const [name, setName] = useState(group.name);
   const [description, setDescription] = useState(group.description);
   const [busy, setBusy] = useState(false);
+  const wrong = useWrong(name + description);
 
   async function submit(e) {
     e.preventDefault();
-    if (!name.trim()) return say('모임 이름을 적어주세요');
+    if (!name.trim()) return wrong.fail('모임 이름을 적어주세요.', 'name');
     setBusy(true);
     try {
       await api.saveClub({ id: group.id, name, description });
@@ -145,7 +146,7 @@ function ClubEditor({ group }) {
       say('저장했어요');
       back(`chat-${group.id}`);
     } catch (err) {
-      say(errorText(err));
+      wrong.failed(err);
       setBusy(false);
     }
   }
@@ -156,12 +157,13 @@ function ClubEditor({ group }) {
       <main>
         <form id="club" onSubmit={submit}>
           <label htmlFor="name">모임 이름</label>
-          <input className="f" id="name" maxLength={20} placeholder="예: 토요 등산모임" value={name} onChange={(e) => setName(e.target.value)} />
+          <input className="f" {...wrong.on('name')} maxLength={20} placeholder="예: 토요 등산모임" value={name} onChange={(e) => setName(e.target.value)} />
+          {wrong.why('name')}
           <label htmlFor="description">소개</label>
           <textarea className="f" id="description" rows={3} maxLength={100} placeholder="언제, 어떻게 모이는지 적어주세요" value={description} onChange={(e) => setDescription(e.target.value)} />
         </form>
       </main>
-      <SubmitBar form="club" disabled={busy}>저장</SubmitBar>
+      <SubmitBar form="club" disabled={busy} note={wrong.why()}>{busy ? '저장하는 중' : '저장'}</SubmitBar>
     </>
   );
 }

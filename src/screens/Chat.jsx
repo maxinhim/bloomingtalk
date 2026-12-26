@@ -144,7 +144,7 @@ function Talk({ room, person, closed }) {
       view.current.scrollTop += view.current.scrollHeight - keep.current;
       keep.current = null;
     } else if (atEnd.current) view.current.scrollTop = view.current.scrollHeight;
-  }, [messages]);
+  }, [messages, failed]);
 
   async function loadOlder() {
     try {
@@ -187,7 +187,7 @@ function Talk({ room, person, closed }) {
       <main className="chat" ref={view} onScroll={({ currentTarget: v }) => { atEnd.current = v.scrollHeight - v.scrollTop - v.clientHeight < 60; }}>
         <Wait ready={!!messages} failed={failed} onRetry={pull} />
         {older && <button className="link" onClick={loadOlder}>지난 대화 더 보기</button>}
-        {messages?.length === 0 && <p className="day">첫 인사를 건네보세요</p>}
+        {messages?.length === 0 && <p className="day">{text ? '아래에 적어 둔 인사를 확인하고 화살표를 눌러 보내세요' : '첫 인사를 건네보세요'}</p>}
         {messages?.map((m) => {
           const newDay = dayName(m.created_at) !== day;
           const next = m.author_id === author && !newDay;

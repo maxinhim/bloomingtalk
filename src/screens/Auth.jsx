@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import * as api from '../lib/api.js';
-import { errorText } from '../lib/format.js';
+import { emailProblem, passwordProblem } from '../lib/format.js';
 import mark from '../assets/mark.webp';
-import { AvatarPicker, ChurchLogo, FarmPicker, useApp, useLoad } from '../ui.jsx';
+import { AvatarPicker, ChurchLogo, FarmPicker, Password, useApp, useLoad, useWrong } from '../ui.jsx';
 
 const Brand = () => <img className="mark" src={mark} alt="사톡" />;
 
@@ -10,10 +10,11 @@ const Brand = () => <img className="mark" src={mark} alt="사톡" />;
 const Tip = ({ id, className = '', children }) => <p id={id} className={`tip ${className}`}>{children}</p>;
 
 export default function Auth() {
-  const { loadMe } = useApp();
+  const { loadMe, say } = useApp();
   const [joining, setJoining] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const wrong = useWrong(joining);
+  const view = useRef(null);
   const [avatar, setAvatar] = useState(null);
   const [place, setPlace] = useState({ community: null, farm: null });
   const { data: org, load: loadOrg } = useLoad(api.listOrg);
@@ -26,17 +27,21 @@ export default function Auth() {
     const password = form.get('password');
     const name = form.get('name')?.trim();
     const code = form.get('code')?.trim();
-    if (joining && !name) return setError('이름을 입력해주세요.');
-    if (joining && !(org && info)) { loadOrg(); loadInfo(); return setError('잠시 후 다시 눌러주세요.'); }
-    if (joining && org.length > 0 && !place.farm) return setError(org.some((c) => c.id === place.community) ? '목장을 골라주세요.' : '공동체를 골라주세요.');
-    if (joining && info.code && !code) return setError('가입 코드를 입력해주세요.');
+    if (joining && !name) return wrong.fail('이름을 적어주세요.', 'name');
+    if (joining && !(org && info)) { loadOrg(); loadInfo(); return wrong.fail('공동체 목록을 아직 불러오지 못했어요. 잠시 후 다시 눌러주세요.'); }
+    if (joining && org.length > 0 && !place.farm) return org.some((c) => c.id === place.community) ? wrong.fail('목장을 골라주세요.', 'farm') : wrong.fail('공동체를 골라주세요.', 'community');
+    if (joining && info.code && !code) return wrong.fail('가입 코드를 적어주세요.', 'code');
+    if (emailProblem(email)) return wrong.fail(emailProblem(email), 'email');
+    if (joining ? passwordProblem(password) : !password) return wrong.fail(passwordProblem(password), 'password');
     setBusy(true);
-    setError('');
+    wrong.clear();
     try {
       await (joining ? api.signup({ email, password, name, farm: place.farm, avatar, code }) : api.login({ email, password }));
-      if (await loadMe() === undefined) setError('연결이 원활하지 않아요. 다시 눌러주세요.');
+      const entered = await loadMe();
+      if (entered === undefined) wrong.failed();
+      else if (joining && entered) say(`${name}님, 반가워요. 가입했어요`);
     } catch (failed) {
-      setError(errorText(failed));
+      wrong.failed(failed, { bad_code: 'code', bad_email: 'email', email_exists: 'email', weak_password: 'password', farm_required: 'community' }[failed.code]);
       // 화면을 열어 둔 사이 코드를 켰으면 입력 칸이 나오게 한다
       if (failed.code === 'bad_code') loadInfo();
     }
@@ -44,8 +49,8 @@ export default function Auth() {
   }
 
   return (
-    <main className="login">
-      <form className="auth" noValidate onSubmit={submit}>
+    <main className="login" ref={view}>
+      <form className="auth" noValidate onSubmit={submit} onChange={wrong.clear}>
         <Brand />
         <h1>묵상과 감사, 나눔을 함께해요</h1>
         {joining && (
@@ -54,11 +59,12 @@ export default function Auth() {
             <AvatarPicker photo={avatar} onPick={setAvatar} />
             <label htmlFor="name">이름</label>
             <Tip id="tip-name">반드시 <b>실명</b>으로 입력해주세요</Tip>
-            <input className="f" id="name" name="name" autoComplete="name" maxLength={20} required aria-describedby="tip-name" placeholder="실명" />
+            <input className="f" aria-describedby="tip-name" {...wrong.on('name')} name="name" autoComplete="name" maxLength={20} required placeholder="실명" />
+            {wrong.why('name')}
             {org?.length > 0 && (
               <>
                 <Tip className="gap">반드시 <b>실제 소속</b>을 골라주세요</Tip>
-                <FarmPicker org={org} value={place} onChange={setPlace} />
+                <FarmPicker org={org} value={place} onChange={setPlace} wrong={wrong} />
               </>
             )}
             <p className="warn">실명과 실제 소속대로 설정하지 않으면 아이디가 임의로 삭제될 수 있어요.</p>
@@ -67,17 +73,20 @@ export default function Auth() {
         {joining && info?.code && (
           <>
             <label htmlFor="code">가입 코드</label>
-            <input className="f" id="code" name="code" autoComplete="off" autoCapitalize="none" maxLength={20} required placeholder="교회에서 알려준 코드" />
+            <input className="f" {...wrong.on('code')} name="code" autoComplete="off" autoCapitalize="none" maxLength={20} required placeholder="교회에서 알려준 코드" />
+            {wrong.why('code')}
           </>
         )}
         <label htmlFor="email">이메일</label>
-        <input className="f" id="email" name="email" type="email" autoComplete="email" required placeholder="example@email.com" />
+        <input className="f" {...wrong.on('email')} name="email" type="email" autoComplete="email" required placeholder="example@email.com" />
+        {wrong.why('email')}
         <label htmlFor="password">비밀번호</label>
-        <input className="f" id="password" name="password" type="password" minLength={joining ? 8 : undefined} required
+        <Password {...wrong.on('password')} name="password" required
           autoComplete={joining ? 'new-password' : 'current-password'} placeholder={joining ? '8자 이상' : ''} />
-        {error && <p className="err" role="alert">{error}</p>}
+        {wrong.why('password')}
+        {wrong.why()}
         <button className="btn" disabled={busy}>{busy ? '잠시만요' : joining ? '가입하기' : '로그인'}</button>
-        <button type="button" className="btn g" onClick={() => { setJoining(!joining); setError(''); }}>
+        <button type="button" className="btn g" onClick={() => { setJoining(!joining); view.current.scrollTop = 0; }}>
           {joining ? '이미 가입했어요. 로그인하기' : '처음이신가요? 가입하기'}
         </button>
         {!joining && <p className="note" style={{ paddingTop: 16 }}>비밀번호를 잊었다면 교회 관리자에게 알려주세요</p>}
