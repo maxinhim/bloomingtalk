@@ -3,7 +3,7 @@ import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { clock, dayName, errorText } from '../lib/format.js';
 import { clearNote, onPush } from '../lib/push.js';
-import { Aff, Avatar, BackHeader, Empty, Failed, Icon, useApp, useLoad } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Empty, Failed, Icon, ShareBadge, Thumb, useApp, useLoad } from '../ui.jsx';
 import { loadGroup, RoomHeader } from './Groups.jsx';
 
 // 새 대화를 물어보는 간격(초). 대화가 뜸하면 길게 해서 무료 사용량을 아낀다
@@ -42,12 +42,34 @@ export function Direct({ id, tab }) {
   );
 }
 
-// 새 대화를 시작할 때 입력창에 미리 적어 둔다. 쓰던 글이 있으면 그대로 둔다
-export const openDirect = (id, hello) => {
-  const draft = `draft-dm-${id}`;
-  if (hello && !localStorage.getItem(draft)) localStorage.setItem(draft, hello);
-  go(`dm-${id}`);
-};
+// 나눔 채팅. 어떤 물건에 대한 대화인지 위쪽에 늘 보인다
+export function Deal({ id }) {
+  const { data: deal, failed, load } = useLoad(() => api.getDeal(id), [id]);
+  const room = useMemo(() => ({ tag: `deal-${id}`, get: (range) => api.getDealChat(id, range), say: (body) => api.sayDeal(id, body) }), [id]);
+  return (
+    <>
+      <BackHeader title={deal ? <>{deal.name}<Aff>{deal.aff}</Aff></> : ''} fallback="alerts-message" />
+      {deal ? (
+        <>
+          <button className="goods" disabled={!deal.post_id} onClick={() => go(`post-${deal.post_id}`)}>
+            <Thumb src={deal.photo} />
+            <span><b>{deal.title}</b><span className="t">{deal.post_id ? deal.place || '나눔 글 보기' : '삭제된 나눔 글이에요'}</span></span>
+            {deal.post_id && <><ShareBadge status={deal.share_status} /><Icon name="next" size={18} /></>}
+          </button>
+          <Talk key={id} room={room} person={deal} closed={!deal.active} />
+        </>
+      ) : <main>{failed ? <Failed onRetry={load} /> : deal === null && <Empty>찾을 수 없는 대화예요.</Empty>}</main>}
+    </>
+  );
+}
+
+// 나눔 글에서 채팅을 연다. 첫 대화면 입력창에 인사를 미리 적어 두고, 쓰던 글이 있으면 그대로 둔다
+export async function openDeal(post) {
+  const { id, fresh } = await api.openDeal(post.id);
+  const draft = `draft-deal-${id}`;
+  if (fresh && !localStorage.getItem(draft)) localStorage.setItem(draft, `'${post.title}' 나눔 글을 보고 연락드려요.`);
+  go(`deal-${id}`);
+}
 
 function Talk({ room, person, closed }) {
   const { say } = useApp();

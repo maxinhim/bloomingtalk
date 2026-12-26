@@ -101,6 +101,17 @@ export const ShareBadge = ({ status }) => (
 
 export const Photo = ({ src, alt = '첨부 사진' }) => (src ? <img className="pic" src={src} alt={alt} loading="lazy" /> : null);
 
+// 나눔 물건의 작은 사진. 사진이 없거나 지워진 글이면 선물 그림을 보여준다
+export const Thumb = ({ src, children }) => {
+  const [broken, setBroken] = useState(null);
+  return (
+    <span className="thumb" aria-hidden="true">
+      {src && src !== broken ? <img src={src} alt="" loading="lazy" onError={() => setBroken(src)} /> : <Icon name="gift" size={22} />}
+      {children}
+    </span>
+  );
+};
+
 export const BackHeader = ({ title, fallback, children }) => (
   <header>
     <button className="ic back" onClick={() => back(fallback)} aria-label="뒤로"><Icon name="back" /></button>

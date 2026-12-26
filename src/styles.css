@@ -468,6 +468,26 @@ p.bar{justify-content:center}
 .push{margin:12px 0 0}
 .seg .un{margin-left:6px}
 .talk>span:nth-child(2) .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 나눔 채팅: 물건 사진과, 채팅방 위쪽의 물건 */
+.thumb{position:relative;flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:12px;background:var(--tint);color:var(--brand)}
+.thumb>img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.thumb .av{position:absolute;right:-6px;bottom:-5px;width:26px;height:26px;font-size:.75rem;box-shadow:0 0 0 2px var(--card)}
+.bubble .thumb{width:36px;height:36px;border-radius:9px}
+.goods{flex:none;display:flex;align-items:center;gap:12px;width:100%;padding:8px 16px 12px;border-bottom:1px solid var(--rule);background:var(--page);text-align:left;line-height:1.45}
+.goods:disabled{cursor:default}
+.goods>span:nth-child(2){flex:1}
+.goods b,.goods .t{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.goods b{font-weight:600}
+.goods>.st{flex:none}
+.goods>svg{margin-left:-6px;color:var(--sub)}
+.shelves{padding-bottom:12px}
+.push+.shelves{padding-top:12px}
+.talk>.av{width:52px;height:52px}
+.list>.talk+.talk::before{left:64px}
+.shelves .chip{min-height:40px}
+.about{display:flex;align-items:center;gap:6px;font-size:.9rem}
+.about>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.about .st{flex:none;padding:0 7px;border-radius:6px;font-size:.75rem}
 .talk>.t{display:grid;justify-items:end;gap:4px;flex:none}
 header h1 .aff{margin-left:6px;font-weight:400}
 .bar .send.idle{background:var(--tint);color:var(--brand)}

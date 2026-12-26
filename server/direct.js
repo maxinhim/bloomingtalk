@@ -1,4 +1,5 @@
 import { db } from './db.js';
+import { DEAL_NEWEST, DEAL_UNREAD, dealRows } from './deals.js';
 import { need } from './fail.js';
 import { AFF, AFF_NAME } from './posts.js';
 import { notify } from './push.js';
@@ -10,7 +11,8 @@ const id = (v) => { const n = Number(v); need(Number.isSafeInteger(n) && n > 0);
 export const UNREAD = `(select count(*) from messages m left join reads r on r.group_id = m.group_id and r.user_id = $1
     where m.group_id = any($2::bigint[]) and m.author_id <> $1 and m.id > coalesce(r.last_id, 0))
   + (select count(*) from directs d left join direct_reads r on r.user_id = $1 and r.other_id = d.from_id
-    where d.to_id = $1 and d.id > coalesce(r.last_id, 0))`;
+    where d.to_id = $1 and d.id > coalesce(r.last_id, 0))
+  + ${DEAL_UNREAD}`;
 
 const NAME = "case when g.type = 'farm' then pc.name || ' ' || g.name when g.type = 'community' and not g.is_dept then g.name || ' 공동체' else g.name end";
 
@@ -21,11 +23,12 @@ export const NEWEST = `(select row_to_json(x) from (select m.id, m.group_id, ${N
       where m.group_id = any($2::bigint[]) and m.author_id <> $1 and m.id > coalesce(r.last_id, 0) order by m.id desc limit 1) x) as room,
     (select row_to_json(x) from (select d.id, d.from_id, u.name, u.avatar, left(d.body, 80) as body, d.created_at
       from directs d join users u on u.id = d.from_id left join direct_reads r on r.user_id = $1 and r.other_id = d.from_id
-      where d.to_id = $1 and d.id > coalesce(r.last_id, 0) order by d.id desc limit 1) x) as direct`;
+      where d.to_id = $1 and d.id > coalesce(r.last_id, 0) order by d.id desc limit 1) x) as direct,
+    ${DEAL_NEWEST}`;
 
-// 메시지함: 내 모임의 단체 채팅과 1:1 채팅
+// 메시지함: 내 모임의 단체 채팅, 1:1 채팅, 나눔 채팅
 export async function inbox(_a, me) {
-  const [rooms, people] = await Promise.all([
+  const [rooms, people, deals] = await Promise.all([
     db.rows(`select g.id, ${NAME} as name,
         l.body, l.author, l.author_id = $1 as mine, l.created_at,
         (select count(*) from messages m where m.group_id = g.id and m.author_id <> $1
@@ -41,8 +44,9 @@ export async function inbox(_a, me) {
         select d.*, case when d.from_id = $1 then d.to_id else d.from_id end as other from directs d where $1 in (d.from_id, d.to_id)) x
         order by other, id desc) l
       join users u on u.id = l.other`, [me.id]),
+    dealRows(me),
   ]);
-  return { rooms, people };
+  return { rooms, people, deals };
 }
 
 export async function person(a) {

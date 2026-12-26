@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { alertSubject, alertText, openAlert } from './lib/alerts.js';
 import { go } from './lib/router.js';
-import { Avatar, Icon, useApp } from './ui.jsx';
+import { Avatar, Icon, Thumb, useApp } from './ui.jsx';
 
 // 새 알림 미리보기. 종 아래에 말풍선이 잠깐 떴다가 사라진다. 이 기기에서 이미 띄운 것은 다시 띄우지 않는다
 const SHOW = 6000;
 const load = () => JSON.parse(localStorage.getItem('peeked'));
-export const peeked = () => load() ?? { activity: 0, room: 0, direct: 0 };
+export const peeked = () => ({ activity: 0, room: 0, direct: 0, deal: 0, ...load() });
 
 export const peekOn = () => localStorage.getItem('peek') !== 'off';
 export const setPeek = (on) => localStorage.setItem('peek', on ? 'on' : 'off');
@@ -22,6 +22,7 @@ function pick(news) {
   const [type, n] = fresh.sort(([, a], [, b]) => b.created_at.localeCompare(a.created_at))[0];
   if (type === 'activity') return { icon: <Avatar name={n.actor} photo={n.avatar} size="s" />, title: alertSubject(n), body: alertText(n).trim().replace(/^님이 /, ''), open: () => openAlert(n) };
   if (type === 'room') return { icon: <span className="av s" aria-hidden="true"><Icon name="people" size={17} /></span>, title: n.name, body: `${n.author}: ${n.body}`, open: () => go(`chat-${n.group_id}`) };
+  if (type === 'deal') return { icon: <Thumb src={n.photo_id && `/api/photo?id=${n.photo_id}`} />, title: `${n.name} · ${n.title}`, body: n.body, open: () => go(`deal-${n.deal_id}`) };
   return { icon: <Avatar name={n.name} photo={n.avatar} size="s" />, title: n.name, body: n.body, open: () => go(`dm-${n.from_id}`) };
 }
 
