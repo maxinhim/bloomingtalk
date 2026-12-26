@@ -10,7 +10,7 @@ import DecoSheet from './DecoSheet.jsx';
 
 export const Heading = ({ title, big }) => (title ? <div className="ttl"><h2 className={big ? 'big' : ''}>{title}</h2></div> : null);
 
-export function PostBody({ post, clamp }) {
+export function PostBody({ post }) {
   const share = post.kind === 'share';
   return (
     <>
@@ -20,7 +20,7 @@ export function PostBody({ post, clamp }) {
         : (
           <>
             {post.ref && post.title !== post.ref && <p className="ref">{post.ref}</p>}
-            {post.body && <p className={`txt ${clamp ? 'clamp' : ''}`}>{post.body}</p>}
+            {post.body && <p className="txt">{post.body}</p>}
           </>
         )}
     </>
