@@ -3,7 +3,7 @@ import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { splitContact, splitLead } from '../lib/notices.js';
 import { monthDay, sundayOf, today, weekday } from '../lib/dates.js';
-import { Empty, Fab, Icon, useApp, Wait } from '../ui.jsx';
+import { Empty, Fab, Icon, Sheet, useApp, Wait } from '../ui.jsx';
 import AppHeader from '../AppHeader.jsx';
 import Pull from '../Pull.jsx';
 import { remember, useRemembered } from './Feed.jsx';
@@ -105,6 +105,7 @@ function Events({ events }) {
 
 export default function Home() {
   const { me, refreshBadges } = useApp();
+  const [menu, setMenu] = useState(false);
   remember('home');
   const fetch = useCallback(async () => {
     refreshBadges();
@@ -128,7 +129,7 @@ export default function Home() {
             {notice && <span className="t">{monthDay(notice.week)} 주보</span>}
           </div>
         )}
-        {data && !notice && <Empty art="thanks">아직 올라온 광고가 없어요.<br />{me.is_admin ? '아래 광고 등록에서 주보 파일로 올릴 수 있어요.' : '주보의 교회 광고가 올라오면 여기에서 볼 수 있어요.'}</Empty>}
+        {data && !notice && <Empty art="thanks">아직 올라온 광고가 없어요.<br />{me.is_admin ? '아래 광고 관리에서 주보 파일로 올릴 수 있어요.' : '주보의 교회 광고가 올라오면 여기에서 볼 수 있어요.'}</Empty>}
         {events.length > 0 && <Events events={events} />}
         {news.length > 0 && (
           <section className="news notes"><h2>알려드려요</h2>
@@ -136,7 +137,14 @@ export default function Home() {
           </section>
         )}
       </main>
-      {me.is_admin && <Fab onClick={() => go('notice')}>광고 등록</Fab>}
+      {me.is_admin && <Fab onClick={() => setMenu(true)}>광고 관리</Fab>}
+      {menu && (
+        <Sheet label="광고 관리" onClose={() => setMenu(false)}>
+          <button className="btn g" onClick={() => go('notice-new')}>주보 추가하기</button>
+          {notice && <button className="btn g" onClick={() => go('notice')}>직접 수정하기</button>}
+          <button className="btn g" onClick={() => setMenu(false)}>닫기</button>
+        </Sheet>
+      )}
     </>
   );
 }

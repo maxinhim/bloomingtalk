@@ -176,6 +176,27 @@ export function Password({ id, label = '비밀번호', ...props }) {
 }
 
 // 전에 쓰다 만 것을 이어서 쓰고 있다고 알린다
+// 한글 파일이나 PDF를 고르는 칸. onPick이 파일을 다 읽을 때까지 기다렸다가 다시 고를 수 있게 한다
+export function FilePick({ label, hint, busy, onBusy, onPick }) {
+  const { say } = useApp();
+  async function pick(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    onBusy(true);
+    try {
+      await onPick(file);
+    } catch (err) {
+      say(err.code === 'locked' ? '암호가 걸린 파일이에요. 암호를 풀고 다시 골라주세요.' : '이 파일은 열 수 없어요. HWP나 PDF로 저장해주세요.');
+    }
+    onBusy(false);
+  }
+  return (
+    <label className="photo pdf"><Icon name="file" /><span><b>{busy ? '파일을 읽는 중이에요' : label}</b><small>{hint}</small></span>
+      <input type="file" accept=".hwp,.pdf,application/pdf,application/x-hwp,application/haansofthwp,application/vnd.hancom.hwp" disabled={busy} onChange={pick} /></label>
+  );
+}
+
 export const Resume = ({ children, reset = '새로 쓰기', onReset }) => (
   <p className="resume"><span>{children}</span><button type="button" onClick={onReset}>{reset}</button></p>
 );

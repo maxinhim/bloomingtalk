@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
+import { readManuscript } from '../lib/manuscript.js';
 import { back, go } from '../lib/router.js';
 import { errorText } from '../lib/format.js';
-import { BackHeader, Confirm, Empty, enterMoves, Resume, SubmitBar, useApp, useWrong, Wait } from '../ui.jsx';
+import { BackHeader, Confirm, Empty, enterMoves, FilePick, Resume, SubmitBar, useApp, useWrong, Wait } from '../ui.jsx';
 import { clearFeeds } from './Feed.jsx';
 import { useSermon } from './Sermon.jsx';
 
@@ -26,7 +27,7 @@ function lastSunday() {
 export default function SermonForm({ id, date }) {
   const { me } = useApp();
   const { sermon, failed, load } = useSermon(id);
-  const title = id ? '설교 수정' : '설교 등록';
+  const title = id ? '설교 직접 수정' : '설교문 추가';
   if (!me.is_admin) return <><BackHeader title={title} fallback="morning" /><main><Empty>관리자만 쓸 수 있어요</Empty></main></>;
   if (id && !sermon) return <><BackHeader title={title} fallback="morning" /><main><Wait ready={false} failed={failed} onRetry={load} /></main></>;
   return <Editor title={title} sermon={sermon} date={date} />;
@@ -40,6 +41,7 @@ function Editor({ title, sermon, date }) {
     ...(sermon && Object.fromEntries(['preached_on', 'title', 'subtitle', 'passage', 'scripture', 'summary'].map((k) => [k, sermon[k]]))),
   });
   const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
   const [asking, setAsking] = useState(false);
   const [resumed, setResumed] = useState(false);
   const wrong = useWrong(d);
@@ -59,6 +61,19 @@ function Editor({ title, sermon, date }) {
     if (!sermon) localStorage.setItem('draft-sermon', JSON.stringify(next));
     return next;
   });
+
+  // 고친 것이 많을 수 있으니 쓰던 내용을 바꾸기 전으로 되돌릴 수 있게 한다
+  function fill(next) {
+    setD(next);
+    if (!sermon) localStorage.setItem('draft-sermon', JSON.stringify(next));
+  }
+  async function pick(file) {
+    const found = await readManuscript(file);
+    if (!found.title && !found.passage && !found.summary) return say('이 파일에서 설교 제목과 성경 구절을 찾지 못했어요. 아래에 직접 적어주세요.');
+    const was = d;
+    fill({ ...d, ...found });
+    say(found.summary ? '설교문에서 가져왔어요. 요약에는 대지 제목만 넣었으니 내용을 더 적어주세요.' : '설교문에서 가져왔어요. 확인하고 빈 칸을 채워주세요.', { label: '되돌리기', run: () => fill(was) });
+  }
 
   function startOver() {
     const was = d;
@@ -115,6 +130,7 @@ function Editor({ title, sermon, date }) {
       <main>
         <form id="sermon" onSubmit={submit} onKeyDown={enterMoves}>
           {resumed && <Resume onReset={startOver}>전에 쓰던 설교예요</Resume>}
+          <FilePick label="설교문 파일 고르기" hint="제목, 성경 본문, 대지를 가져와요. PDF보다 한글(HWP)이 더 정확해요" busy={reading} onBusy={setReading} onPick={pick} />
           {field('preached_on', '주일 날짜', { type: 'date', required: true })}
           {field('title', '설교 제목', { maxLength: 100, placeholder: '예: 함께 걷는 길' })}
           {field('subtitle', '부제 (선택)', { maxLength: 100 })}
@@ -124,7 +140,7 @@ function Editor({ title, sermon, date }) {
         </form>
         {sermon && <button className="link" onClick={() => setAsking(true)}>설교 삭제</button>}
       </main>
-      <SubmitBar form="sermon" disabled={busy} note={wrong.why()}>{busy ? (sermon ? '저장하는 중' : '올리는 중') : sermon ? '저장' : '올리기'}</SubmitBar>
+      <SubmitBar form="sermon" disabled={busy || reading} note={wrong.why()}>{busy ? (sermon ? '저장하는 중' : '올리는 중') : sermon ? '저장' : '올리기'}</SubmitBar>
       {asking && (
         <Confirm label="삭제 확인" ok="삭제하기" danger onOk={remove} onClose={() => setAsking(false)}>이 설교를 삭제할까요?</Confirm>
       )}

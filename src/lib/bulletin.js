@@ -67,9 +67,14 @@ async function readPdf(data) {
   }
 }
 
-export async function readBulletin(file) {
+// 한글 파일이나 PDF의 글을 줄 단위로 읽는다
+export async function readLines(file) {
   const data = await file.arrayBuffer();
   const isHwp = new Uint8Array(data, 0, 4).join() === '208,207,17,224';
-  const lines = isHwp ? (await import('./hwp.js')).readHwp(data) : await readPdf(data);
+  return isHwp ? (await import('./hwp.js')).readHwp(data) : readPdf(data);
+}
+
+export async function readBulletin(file) {
+  const lines = await readLines(file);
   return { items: findNotices(lines), week: findWeek(file.name, lines) };
 }
