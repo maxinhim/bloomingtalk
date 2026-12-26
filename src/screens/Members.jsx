@@ -84,7 +84,7 @@ export default function Members() {
         <h2 className="sect">{title} {list.length}명</h2>
         <div className="list">{list.map((m) => (
           <div className="member" key={m.id}>
-            <Avatar name={m.name} photo={m.avatar} size="s" />
+            <Avatar name={m.name} photo={m.avatar} size="s" of={m.status === 'approved' && m.id} />
             <div>{m.status === 'approved' ? <To id={m.id} className="nm"><b>{m.name}</b></To> : <b>{m.name}</b>}{m.is_admin && <span className="st role">{m.is_owner ? '대표 관리자' : '관리자'}</span>}<span className="t">{[m.aff, !m.is_admin && `${when(m.created_at)} 가입`].filter(Boolean).join(' · ')}</span></div>
             {action(m)}
           </div>

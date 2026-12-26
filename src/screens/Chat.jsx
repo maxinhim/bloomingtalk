@@ -197,7 +197,7 @@ function Talk({ room, person, closed }) {
             <div key={m.id}>
               {newDay && <p className="day">{day}</p>}
               <div className={`msg ${m.mine ? 'my' : ''} ${next ? 'next' : ''}`}>
-                {!m.mine && <Avatar name={person?.name ?? m.author} photo={person ? person.avatar : m.avatar} size="s" />}
+                {!m.mine && <Avatar name={person?.name ?? m.author} photo={person ? person.avatar : m.avatar} size="s" of={m.author_id} />}
                 <div>
                   {!m.mine && !next && !person && <To id={m.author_id} className="nm"><b>{m.author}</b></To>}
                   <div className="line"><span className="bub">{m.body}</span><time>{clock(m.created_at)}</time></div>

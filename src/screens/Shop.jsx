@@ -34,20 +34,26 @@ function Preview({ item }) {
   );
 }
 
+// to가 있으면 그 사람에게 보낼 선물을 고르러 온 것이다. 사면 묻지 않고 바로 보내는 화면으로 간다
 export default function Shop({ tab: from, to }) {
   const { say } = useApp();
-  const [tab, setTab] = useState(lastTab);
+  const [tab, setTab] = useState(to && lastTab === 'box' ? 'sticker' : lastTab);
   const [sheet, setSheet] = useState(null);
   const [busy, setBusy] = useState(false);
   const { data, failed, load } = useLoad(api.getShop);
+  const { data: person } = useLoad(async () => to && api.getProfile(to));
   const close = () => setSheet(null);
   const choose = (key) => { lastTab = key; setTab(key); };
   const swipe = useSwipe(TABS.map(([key]) => key), tab, choose);
+
+  // 이 화면 자리에 보내는 화면을 놓아, 보내고 나면 그 사람의 프로필로 돌아간다
+  const give = (item) => { close(); go(to ? `give-${item.id}-${to}` : `give-${item.id}`, { replace: !!to }); };
 
   async function purchase(item) {
     setBusy(true);
     try {
       await api.buy(item.id);
+      if (to) return give(item);
       await load();
       setSheet({ item, step: 'own', bought: true });
     } catch (e) {
@@ -75,7 +81,7 @@ export default function Shop({ tab: from, to }) {
 
   return (
     <>
-      <BackHeader title="달란트 상점" fallback={from} />
+      <BackHeader title={to ? `${person ? `${person.name}님 ` : ''}선물 고르기` : '달란트 상점'} fallback={to ? `person-${to}` : from} />
       <main className="swipe" {...swipe}>
         <Wait ready={!!data} failed={failed} onRetry={load} />
         {data && (
@@ -108,7 +114,7 @@ export default function Shop({ tab: from, to }) {
       </main>
       {step === 'buy' && (
         <Sheet key="buy" label={itemLabel(item)} onClose={close}>
-          <Preview item={item} />
+          {to ? <div className="view1"><ItemArt item={item} /></div> : <Preview item={item} />}
           <p style={{ padding: 0 }}>{itemLabel(item)}</p>
           <span className="t">{short ? `달란트가 ${item.price - data.talent}개 모자라요` : `${item.price} 달란트 · 사고 나면 ${data.talent - item.price}개 남아요`}</span>
           {short ? <button className="btn" onClick={() => { close(); go('talent'); }}>모으는 방법 보기</button>
@@ -118,10 +124,10 @@ export default function Shop({ tab: from, to }) {
       )}
       {step === 'own' && (
         <Sheet key="own" label={itemLabel(item)} onClose={close}>
-          <Preview item={item} />
+          {to ? <div className="view1"><ItemArt item={item} /></div> : <Preview item={item} />}
           <p>{bought ? '구매했어요. 어떻게 쓸까요?' : itemLabel(item)}</p>
-          <button className="btn" onClick={() => setSheet({ item, step: 'posts' })}>{item.type === 'sticker' ? '내 글 제목에 붙이기' : '내 글에 붙이기'}</button>
-          <button className="btn g" onClick={() => { close(); go(to ? `give-${item.id}-${to}` : `give-${item.id}`); }}>선물하기</button>
+          {!to && <button className="btn" onClick={() => setSheet({ item, step: 'posts' })}>{item.type === 'sticker' ? '내 글 제목에 붙이기' : '내 글에 붙이기'}</button>}
+          <button className={to ? 'btn' : 'btn g'} onClick={() => give(item)}>선물하기</button>
           <button className="btn g" onClick={close}>{bought ? '보관함에 두기' : '닫기'}</button>
         </Sheet>
       )}
@@ -190,15 +196,16 @@ export function Give({ itemId, to }) {
   const [busy, setBusy] = useState(false);
   const wrong = useWrong(person + body);
   const target = people?.find((p) => p.id === person);
+  const home = to ? `person-${to}` : 'shop';
 
   async function send(e) {
     e.preventDefault();
-    if (!target) return wrong.fail('받는 사람을 골라주세요', 'who');
+    if (!target) return;
     setBusy(true);
     try {
       await api.gift(target.id, item.id, body);
       say(`${target.name}님에게 선물했어요`);
-      back('shop');
+      back(home);
     } catch (err) {
       wrong.failed(err);
       setBusy(false);
@@ -208,18 +215,17 @@ export function Give({ itemId, to }) {
   if (!item) return <><BackHeader title="선물하기" fallback="shop" /><main><Empty>없는 물건이에요</Empty></main></>;
   return (
     <>
-      <BackHeader title="선물하기" fallback="shop" />
+      <BackHeader title="선물하기" fallback={home} />
       <main>
         <form id="give" onSubmit={send}>
           <div className="view1" style={{ paddingTop: 14 }}><ItemArt item={item} /><span className="t">{itemLabel(item)}</span></div>
-          <p className="lab" id="who">받는 사람</p>
-          {wrong.why('who')}
+          <p className="lab">받는 사람</p>
           <Wait ready={!!people} failed={failed} onRetry={load} />
           {people?.length === 0 && <p className="t">아직 선물할 교인이 없어요.</p>}
           {target && (
             <div className="al chosen">
               <Avatar name={target.name} photo={target.avatar} /><span><b>{target.name}</b><Aff>{target.aff}</Aff></span>
-              <button type="button" className="link" onClick={() => setPerson(null)}>바꾸기</button>
+              <button type="button" className="link" autoFocus={person !== to} onClick={() => setPerson(null)}>바꾸기</button>
             </div>
           )}
           {people?.length > 0 && !target && <PeopleFind people={people} onPick={(p) => setPerson(p.id)} />}
@@ -231,7 +237,7 @@ export function Give({ itemId, to }) {
           )}
         </form>
       </main>
-      <SubmitBar form="give" disabled={busy} note={wrong.why()}>{busy ? '보내는 중' : target ? `${target.name}님에게 보내기` : '보내기'}</SubmitBar>
+      {target && <SubmitBar form="give" disabled={busy} note={wrong.why()}>{busy ? '보내는 중' : `${target.name}님에게 보내기`}</SubmitBar>}
     </>
   );
 }

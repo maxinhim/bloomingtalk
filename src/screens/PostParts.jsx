@@ -29,10 +29,12 @@ export function PostBody({ post, clamp }) {
   );
 }
 
+// about(글 종류)을 주면 그 사람의 프로필 안이라는 뜻이라, 글마다 이름을 되풀이하지 않고 종류와 시간만 적는다
 export function PostAuthor({ post, about, onDeleted, onDecorated }) {
   const { me, say } = useApp();
   const [sheet, setSheet] = useState(null);
   const name = post.author;
+  const seen = `${when(post.created_at)}${{ community: ' · 공동체만', farm: ' · 목장만', me: ' · 나만 보기' }[post.audience] ?? ''}`;
 
   async function remove() {
     try {
@@ -47,10 +49,12 @@ export function PostAuthor({ post, about, onDeleted, onDecorated }) {
 
   return (
     <div className="who">
-      <To id={post.author_id}>
-        <Avatar name={name} photo={post.avatar} />
-        <div><b>{name}</b><span>{post.aff && `${post.aff} · `}{when(post.created_at)}{{ community: ' · 공동체만', farm: ' · 목장만', me: ' · 나만 보기' }[post.audience]}{about && ` · ${about}`}</span></div>
-      </To>
+      {about ? <div><b>{about}</b><span>{seen}</span></div> : (
+        <To id={post.author_id}>
+          <Avatar name={name} photo={post.avatar} />
+          <div><b>{name}</b><span>{post.aff && `${post.aff} · `}{seen}</span></div>
+        </To>
+      )}
       {(post.mine || me.is_owner) && <button className="ic" aria-label="글 메뉴" onClick={() => setSheet('menu')}><Icon name="more" /></button>}
       {sheet === 'menu' && (
         <Sheet label="글 메뉴" onClose={() => setSheet(null)}>

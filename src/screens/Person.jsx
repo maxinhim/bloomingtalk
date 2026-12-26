@@ -29,6 +29,12 @@ export default function Person({ id, tab }) {
   const person = data?.person;
   const total = (name) => (name === 'all' ? Object.keys(KINDS).reduce((n, k) => n + total(k), 0) : person.counts[name] ?? 0);
 
+  // 받아 둔 글에서 먼저 골라 보여주고 나머지는 이어서 받는다
+  const choose = (name) => {
+    count.current = PAGE;
+    setData((d) => ({ ...d, posts: d.posts.filter((p) => name === 'all' || p.kind === name) }));
+    setFilter(name);
+  };
   const more = () => {
     count.current = data.posts.length + PAGE;
     return load();
@@ -48,6 +54,7 @@ export default function Person({ id, tab }) {
               <h2>{person.name}</h2>
               {person.aff && <span className="t">{person.aff}</span>}
               {person.me && <div className="reach"><button className="btn soft" onClick={() => go('me')}>내 정보</button></div>}
+              {!person.me && !person.active && <span className="t">지금은 선물과 메시지를 보낼 수 없어요</span>}
               {!person.me && person.active && (
                 <div className="reach">
                   <button className="btn soft" onClick={() => setGiving(true)}><Icon name="gift" size={20} />선물하기</button>
@@ -56,13 +63,14 @@ export default function Person({ id, tab }) {
               )}
             </div>
             <h2 className="sect">쓴 글</h2>
-            <div className="cnt pickable">
+            {total('all') === 0 && <Empty>아직 글이 없어요</Empty>}
+            {total('all') > 0 && <div className="cnt pickable">
               {FILTERS.map(([name, label]) => (
-                <button key={name} aria-pressed={filter === name} onClick={() => { count.current = PAGE; setFilter(name); }}><b>{total(name)}</b>{label}</button>
+                <button key={name} aria-pressed={filter === name} onClick={() => name !== filter && choose(name)}><b>{total(name)}</b>{label}</button>
               ))}
-            </div>
-            <Posts data={data} setData={setData} load={more} reload={load} kind={filter === 'all' ? 'morning' : filter}
-              about={(p) => KINDS[p.kind].name} empty="아직 볼 수 있는 글이 없어요" />
+            </div>}
+            {total('all') > 0 && (total(filter) > 0 && !data.posts.length ? <Wait ready={false} failed={failed} onRetry={load} /> : <Posts data={data} setData={setData} load={more} reload={load} kind={filter === 'all' ? 'morning' : filter}
+              about={(p) => KINDS[p.kind].name} empty="아직 글이 없어요" />)}
           </>
         )}
       </main>

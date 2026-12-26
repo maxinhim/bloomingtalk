@@ -72,7 +72,7 @@ function Inbox({ reload }) {
           <span className="t">{r.created_at && when(r.created_at)}<Unread count={r.unread} /></span>
         </button>
       ))}</div>}
-      {rows.length === 0 && <Empty>{shelf === 'deal' ? <>아직 나눔 채팅이 없어요.<br />나눔 글에서 ‘나눔 채팅하기’를 누르면 여기에 모여요.</> : <>아직 메시지가 없어요.<br />‘새 채팅’에서 같은 모임 사람과 이야기할 수 있어요.</>}</Empty>}
+      {rows.length === 0 && <Empty>{shelf === 'deal' ? <>아직 나눔 채팅이 없어요.<br />나눔 글에서 ‘나눔 채팅하기’를 누르면 여기에 모여요.</> : <>아직 메시지가 없어요.<br />‘새 채팅’에서 이름을 찾아 이야기를 시작할 수 있어요.</>}</Empty>}
     </>
   );
 }

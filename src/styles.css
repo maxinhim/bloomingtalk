@@ -24,7 +24,7 @@ ul{list-style:none}
 #app{transform:translateZ(0);width:412px;height:min(870px,100% - 32px);border-radius:36px;box-shadow:0 0 0 1px var(--line),0 30px 80px #3d2a5a1f}
 }
 header{flex:none;display:flex;align-items:center;gap:2px;min-height:60px;padding:env(safe-area-inset-top) 12px 0 20px;background:var(--page)}
-header h1{flex:1;font-size:var(--f20);font-weight:700;letter-spacing:-.025em;white-space:nowrap}
+header h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:var(--f20);font-weight:700;letter-spacing:-.025em;white-space:nowrap}
 .home button{display:flex;align-items:center;gap:9px;min-width:44px;min-height:48px}
 .home img{display:block;width:34px;height:34px}
 .home .title{width:auto}
@@ -243,7 +243,10 @@ form>.f+.f,.trow+.f{margin-top:10px}
 /* 알림, 내 정보, 교인 관리 */
 .al{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:14px 0;line-height:1.5;font-size:var(--f16)}
 .al b{font-weight:600}
-.al.chosen .link{flex:none;width:auto;min-height:44px;margin:0;padding:0 8px}
+.al.chosen .link{flex:none;width:auto;min-height:44px;margin:0;padding:0 8px;color:var(--brand);font-weight:600}
+.al.chosen .av{background:var(--card)}
+.findbar{position:sticky;top:-4px;z-index:2;margin:-10px -6px -6px;padding:10px 6px 6px;background:var(--page)}
+#give .find{min-height:calc(100dvh - 88px)}
 .found{margin:12px -16px 0}
 .found:empty{display:none}
 .al.chosen{padding:10px 8px 10px 14px;border-radius:var(--r16);background:var(--tint)}
@@ -509,7 +512,7 @@ select.f:disabled{background-color:var(--fill);color:var(--sub);opacity:1}
 .upload{display:grid;place-items:center;position:relative;cursor:pointer}
 .upload input{position:absolute;opacity:0;width:1px;height:1px}
 .upload:focus-within{outline:2px solid var(--brand);outline-offset:2px}
-.bar .btn{flex:1}
+.bar .btn{flex:1;padding:6px 12px}
 .bar.in{border:0;padding:12px 0;background:none}
 .bar.in input{background:var(--card);border-color:var(--edge)}
 form>label:first-child,main>.lab:first-child{margin-top:4px}
@@ -770,7 +773,7 @@ header{position:relative;z-index:4}
 .cm .to.nm{align-self:auto;color:var(--text);margin:-11px 0 -11px -6px;padding:0 0 0 6px;justify-content:flex-start}
 .msg .to.nm{margin:-14px 0 -8px -6px}
 .msg .to.nm b{margin:0}
-header h1 .to{gap:0;max-width:100%}
+header h1 .to{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .person{display:flex;flex-direction:column;align-items:center;padding:20px 0 4px;text-align:center}
 .person h2{margin-top:10px;font-size:var(--f22);font-weight:700;letter-spacing:-.03em;color:var(--text)}
 .reach{display:flex;gap:8px;width:100%;margin-top:18px}

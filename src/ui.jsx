@@ -4,6 +4,7 @@ import logo from './assets/logo.png';
 import * as api from './lib/api.js';
 import { errorText } from './lib/format.js';
 import { back, go } from './lib/router.js';
+import { findByName } from './lib/find.js';
 import { SHARE_STATUS } from './lib/kinds.js';
 import emptyMorning from './assets/empty-morning.webp';
 import emptyShare from './assets/empty-share.webp';
@@ -47,11 +48,12 @@ export const Icon = ({ name, size = 24 }) => (
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PATHS[name]}</svg>
 );
 
-// 프로필 사진이 없거나 불러오지 못하면 이름의 첫 글자를 보여준다. photo는 사진 번호나 방금 고른 사진의 주소
-export const Avatar = ({ name = '', photo, size = '' }) => {
+// 프로필 사진이 없거나 불러오지 못하면 이름의 첫 글자를 보여준다. photo는 사진 번호나 방금 고른 사진의 주소.
+// 곁의 이름이 프로필로 가는 단추일 때 of에 그 사람을 적으면 사진을 눌러도 간다
+export const Avatar = ({ name = '', photo, size = '', of }) => {
   const [broken, setBroken] = useState(null);
   return (
-    <span className={`av ${size}`} aria-hidden="true">
+    <span className={`av ${size}`} aria-hidden="true" onClick={of && (() => go(`person-${of}`))}>
       {photo && photo !== broken
         ? <img src={photo.startsWith('data:') ? photo : `/api/photo?avatar=${photo}`} alt="" loading="lazy" onError={() => setBroken(photo)} />
         : [...name][0] ?? <Icon name="person" size={34} />}
@@ -163,12 +165,12 @@ export function enterMoves(e, stay) {
 }
 
 // 비밀번호 칸. 적은 것을 눈으로 확인할 수 있다
-export function Password({ id, ...props }) {
+export function Password({ id, label = '비밀번호', ...props }) {
   const [shown, setShown] = useState(false);
   return (
     <div className="pw">
       <input className="f" id={id} type={shown ? 'text' : 'password'} autoCapitalize="none" autoCorrect="off" spellCheck="false" {...props} />
-      <button type="button" aria-label={shown ? '비밀번호 숨기기' : '비밀번호 보기'} onClick={() => setShown(!shown)}>{shown ? '숨기기' : '보기'}</button>
+      <button type="button" aria-label={`${label} ${shown ? '숨기기' : '보기'}`} onClick={() => setShown(!shown)}>{shown ? '숨기기' : '보기'}</button>
     </div>
   );
 }
@@ -277,32 +279,37 @@ export function Sheet({ label, onClose, children }) {
   ), document.getElementById('app'));
 }
 
-// 이름으로 사람 찾기. 사람이 많아도 화면이 길어지지 않게 앞의 몇 명만 보여주고 나머지는 이름으로 찾게 한다
+// 이름으로 사람 찾기. 사람이 많아도 화면이 길어지지 않게 앞의 몇 명만 보여주고 나머지는 이름으로 찾게 한다.
+// 가장 자주 찾을 나와 같은 목장 사람을 먼저 보여주고, 목록을 내려도 찾는 칸은 위에 남는다
 const SHOWN = 30;
 export function PeopleFind({ people, onPick }) {
+  const { me } = useApp();
   const [find, setFind] = useState('');
-  const word = find.replace(/\s/g, '');
-  const found = people.filter((p) => p.name.replace(/\s/g, '').includes(word));
+  const box = useRef(null);
+  const near = (p) => !!me.aff && p.aff === me.aff;
+  const found = findByName(people, find).sort((a, b) => near(b) - near(a));
+  const toTop = () => box.current.scrollIntoView({ block: 'start' });
   return (
-    <>
-      <input className="f" type="search" enterKeyHint="search" autoComplete="off" aria-label="이름 찾기" placeholder="이름 찾기" value={find}
-        onChange={(e) => setFind(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} />
+    <div className="find" ref={box}>
+      <div className="findbar"><input className="f" type="search" enterKeyHint="search" autoComplete="off" aria-label="이름 찾기" placeholder="이름 찾기" value={find}
+        onFocus={toTop} onChange={(e) => { setFind(e.target.value); toTop(); }} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }} /></div>
       <div className="list found">{found.slice(0, SHOWN).map((p) => (
         <button key={p.id} type="button" className="al" onClick={() => onPick(p)}>
           <Avatar name={p.name} photo={p.avatar} /><span><b>{p.name}</b><Aff>{p.aff}</Aff></span>
         </button>
       ))}</div>
-      <p className="t" role="status">{!found.length ? '찾는 이름이 없어요' : found.length > SHOWN && `${found.length}명 가운데 ${SHOWN}명만 보여요. 이름을 적어 찾아보세요.`}</p>
-    </>
+      <p className="t" role="status">{!found.length ? '찾는 이름이 없어요' : found.length > SHOWN && `${found.length}명 가운데 ${SHOWN}명만 보여요. 이름을 ${find.trim() ? '더 ' : ''}적어 찾아보세요.`}</p>
+    </div>
   );
 }
 
-// 한 번 더 묻는 창. 되돌릴 수 없는 일(danger)은 주된 단추의 진한 보라를 쓰지 않고, 처음 초점도 닫기에 둔다
-export const Confirm = ({ label, note, ok, no = '닫기', danger, busy, onOk, onClose, children }) => (
+// 한 번 더 묻는 창. 되돌릴 수 없는 일(danger)은 주된 단추의 진한 보라를 쓰지 않고, 처음 초점도 닫기에 둔다.
+// 실수로 누른 것을 막으려고 묻는 창(careful)도 엔터를 잇달아 쳐서 지나치지 않게 초점을 닫기에 둔다
+export const Confirm = ({ label, note, ok, no = '닫기', danger, careful, busy, onOk, onClose, children }) => (
   <Sheet label={label} onClose={onClose}>
     <p>{children}{note && <span className="t">{note}</span>}</p>
     <button className={danger ? 'btn danger' : 'btn'} disabled={busy} onClick={onOk}>{ok}</button>
-    <button className="btn g" data-safe={danger} onClick={onClose}>{no}</button>
+    <button className="btn g" data-safe={danger || careful} onClick={onClose}>{no}</button>
   </Sheet>
 );
 

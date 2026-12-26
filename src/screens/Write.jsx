@@ -222,7 +222,7 @@ function Editor({ kind, original, sermon, farms, initial }) {
         </form>
       </main>
       <SubmitBar form="write" disabled={busy} note={wrong.why()}>{busy ? (original ? '저장하는 중' : '올리는 중') : original ? '저장' : '올리기'}</SubmitBar>
-      {asking && <Confirm label="올리기 확인" note={openTo} ok="올리기" no="계속 쓰기" onOk={save} onClose={() => setAsking(false)}>{kind === 'morning' ? '묵상을' : '감사일기를'} 올릴까요?</Confirm>}
+      {asking && <Confirm label={`${kind === 'morning' ? '묵상을' : '감사일기를'} 올릴까요? ${openTo}`} note={openTo} ok="올리기" no="계속 쓰기" careful onOk={save} onClose={() => setAsking(false)}>{kind === 'morning' ? '묵상을' : '감사일기를'} 올릴까요?</Confirm>}
       {picking && (
         <DecoSheet only={picking} sticker={d.sticker} used={[...d.cards, ...(d.sticker ? [d.sticker] : [])]}
           owned={original ? [...original.cards, ...(original.sticker ? [original.sticker] : [])] : []} onPick={pickItem} onClose={() => setPicking(null)} />

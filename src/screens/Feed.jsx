@@ -73,7 +73,7 @@ export function Posts({ data, setData, load, reload, kind, about, empty }) {
         ? <ShareRow key={p.id} post={p} />
         : (
           <article key={p.id} className={isShiny(p.sticker) ? 'hi' : ''}>
-            <PostAuthor post={p} about={about?.(p)} onDeleted={() => drop(p.id)} onDecorated={reload} />
+            <PostAuthor post={p} about={about?.(p)} onDeleted={() => { drop(p.id); if (about) reload(); }} onDecorated={reload} />
             <div className="open" role="link" tabIndex={0} style={{ cursor: 'pointer' }}
               onClick={() => go(`post-${p.id}`)} onKeyDown={(e) => e.key === 'Enter' && go(`post-${p.id}`)}>
               <PostBody post={p} clamp /><Photo src={p.image} /><Cards ids={p.cards} />

@@ -114,7 +114,7 @@ export default function Post({ id, tab }) {
         {comments.length > 0 && <h2 className="ch">댓글 {comments.length}</h2>}
         {comments.map((c) => (
           <div className="cm" key={c.id}>
-            <Avatar name={c.author} photo={c.avatar} size="s" />
+            <Avatar name={c.author} photo={c.avatar} size="s" of={c.author_id} />
             <div><To id={c.author_id} className="nm"><b>{c.author}</b></To><Aff>{c.aff}</Aff> <span className="t">{when(c.created_at)}</span><p className="txt">{c.body}</p></div>
             {(c.mine || me.is_owner) && <button onClick={() => setErasing(c.id)}>삭제</button>}
           </div>
