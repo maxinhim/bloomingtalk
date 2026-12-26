@@ -4,10 +4,10 @@ import { addDays, monthDay, sundayOf, today, weekday } from '../lib/dates.js';
 import { errorText, when } from '../lib/format.js';
 import { clearNote, onPush } from '../lib/push.js';
 import { back, go } from '../lib/router.js';
-import { allStops, findStop, korTime, planText, samePlace, seatText } from '../../shared/ride.js';
+import { allStops, findStop, korTime, planText, samePlace } from '../../shared/ride.js';
 import AppHeader from '../AppHeader.jsx';
 import Pull from '../Pull.jsx';
-import { Aff, BackHeader, Empty, Fab, Failed, Icon, Sheet, SubmitBar, useApp, useLoad } from '../ui.jsx';
+import { Aff, BackHeader, Confirm, Empty, Fab, Icon, Sheet, SubmitBar, useApp, useLoad, Wait } from '../ui.jsx';
 import { PushCard } from './Alerts.jsx';
 import { AskCard, SeatSheet } from './RideParts.jsx';
 import { remember, useRemembered } from './Feed.jsx';
@@ -22,12 +22,8 @@ function RideState({ ride: r }) {
   return <span className="st">{r.version ? '시간표 확정' : '신청받는 중'}</span>;
 }
 
-// 목록에서 가장 크게 보이는 줄. 배정된 사람에게는 타는 시각과 곳, 차량을 보여준다
-function rideLine({ seat, place, starts }) {
-  if (seat) return `${korTime(seat.stop.time)} · ${seat.stop.place} ${seat.car.name}`;
-  if (place) return `${place} · 시간 정하는 중`;
-  return starts ? `${korTime(starts)} 시작` : '시작 시간 미정';
-}
+// 신청한 사람에게만 보이는 줄. 배정되었으면 타는 시각과 곳, 차량을 크게 보여준다
+const seatLine = ({ seat, place }) => (seat ? `${korTime(seat.stop.time)} · ${seat.stop.place} ${seat.car.name}` : `${place} · 시간 정하는 중`);
 
 function RideButton({ ride: r }) {
   if (r.place) return <button className="go done" onClick={() => go(`ride-${r.id}`)}>신청완료</button>;
@@ -55,15 +51,16 @@ export function Rides() {
       <AppHeader tab="rides" title="운행신청" />
       <Pull onRefresh={load} />
       <main {...main}>
-        {failed && !rides && <Failed onRetry={load} />}
+        <Wait ready={rides} failed={failed} onRetry={load} />
         {rides?.length === 0 && <div className="empty"><Icon name="car" size={40} />지금 신청받는 차량 운행이 없어요.</div>}
         {rides?.map((r) => (
           <div key={r.id} className={r.waiting > 0 ? 'ridecard wait' : 'ridecard'}>
             <button className="what" onClick={() => go(`ride-${r.id}`)}>
-              <span className="day1">{r.day === today() && <em>오늘</em>}{dateText(r)} · {r.title}</span>
-              <b>{rideLine(r)}</b>
+              <span className="day1">{r.day === today() && <em>오늘</em>}{dayLine(r)}</span>
+              <b>{r.title}</b>
+              {r.place && <strong>{seatLine(r)}</strong>}
               {me.is_admin && <span>신청 {r.people}명</span>}
-              <span className="states"><RideState ride={r} />{r.place && <span className="st b">내가 신청함</span>}{r.drives && <span className="st b">내가 {r.drives} 운행</span>}{r.needs > 0 && <span className="st need">운행자 필요</span>}</span>
+              <span className="states">{(r.version > 0 || !r.is_open || r.past) && <RideState ride={r} />}{r.drives && <span className="st b">내가 {r.drives} 운행</span>}{r.needs > 0 && <span className="st need">운행자 필요</span>}</span>
             </button>
             <RideButton ride={r} />
             {r.waiting > 0 && <NeedBar people={r.waiting} title="배정을 기다려요" act="보기" onClick={() => go(`ride-${r.id}`)} />}
@@ -120,7 +117,7 @@ export function Ride({ id }) {
         {me.is_admin && r && <button className="ic" aria-label="운행 메뉴" onClick={() => setSheet('menu')}><Icon name="more" /></button>}
       </BackHeader>
       <main>
-        {failed && <Failed onRetry={load} />}
+        <Wait ready={!!r} failed={failed} onRetry={load} />
         {r && (
           <>
             <div className="ridetop">
@@ -140,16 +137,16 @@ export function Ride({ id }) {
                 {seat ? (
                   <>
                     <strong>{korTime(seat.stop.time)}</strong>
-                    <p className="at">{seat.stop.place}</p>
+                    <p className="at">{seat.stop.place} · {r.mine.people}명</p>
                     <p>{[seat.car.name, seat.car.driver || (seat.car.need && '운행자를 찾고 있어요')].filter(Boolean).join(' · ')} <Call phone={seat.car.phone} /></p>
                   </>
                 ) : (
                   <>
-                    <p className="at">{r.mine.place}</p>
+                    <p className="at">{r.mine.place} · {r.mine.people}명</p>
                     <p>{r.past ? '배정된 차량이 없어요.' : '탑승 시간을 정하고 있어요. 정해지면 알림으로 알려드려요.'}</p>
                   </>
                 )}
-                <p>{r.mine.people}명{r.mine.note && ` · ${r.mine.note}`}</p>
+                {r.mine.note && <p>{r.mine.note}</p>}
                 {!r.past && (
                   <div className="pair">
                     {canAsk && <button className="btn g" onClick={() => go(`askride-${id}`)}>신청 바꾸기</button>}
@@ -160,27 +157,22 @@ export function Ride({ id }) {
             )}
             {(r.mine || me.is_admin) && !r.past && <PushCard>{me.is_admin ? '운행 신청 알림 켜기' : '운행 시간 알림 켜기'}</PushCard>}
             {me.is_admin && <Asks ride={r} load={load} open={ask} setOpen={setAsk} />}
-            {!r.version && !me.is_admin && <p className="note">신청을 모아 시간표를 만들고 있어요.<br />확정되면 여기에서 볼 수 있어요.</p>}
+            {!r.version && !r.mine && !me.is_admin && <p className="note">신청을 모아 시간표를 만들고 있어요.<br />확정되면 여기에서 볼 수 있어요.</p>}
           </>
         )}
       </main>
       {canAsk && !r.mine && <div className="bar"><button className={me.is_admin ? 'btn g' : 'btn done'} onClick={() => go(`askride-${id}`)}>{me.is_admin ? '나도 탑승 신청하기' : '운행 신청하기'}</button></div>}
       {sheet === 'drop' && (
-        <Sheet label="신청 취소" onClose={() => setSheet(null)}>
-          <p>이 운행 신청을 취소할까요?</p>
-          <button className="btn" disabled={busy} onClick={() => change(() => api.dropRideAsk(id), '신청을 취소했어요')}>신청 취소하기</button>
-          <button className="btn g" onClick={() => setSheet(null)}>닫기</button>
-        </Sheet>
+        <Confirm label="신청 취소" ok="신청 취소하기" danger busy={busy} onOk={() => change(() => api.dropRideAsk(id), '신청을 취소했어요')} onClose={() => setSheet(null)}>이 운행 신청을 취소할까요?</Confirm>
       )}
       {sheet?.drive && (
         <DriveSheet car={sheet.drive} busy={busy} onClose={() => setSheet(null)} onDrive={(phone) => change(() => api.drive(id, sheet.drive.id, phone), `${sheet.drive.name} 운행을 맡았어요. 고맙습니다`)} />
       )}
       {sheet?.leave && (
-        <Sheet label="운행 취소" onClose={() => setSheet(null)}>
-          <p>{sheet.leave.driver_id === me.id ? `${sheet.leave.name} 운행을 취소할까요?` : `${sheet.leave.driver}님을 ${sheet.leave.name} 운행자에서 뺄까요?`}<span className="t">이 차는 다시 '운행자 필요'가 되고, 타는 사람에게 알림이 가요.</span></p>
-          <button className="btn" disabled={busy} onClick={() => change(() => api.dropDrive(id, sheet.leave.id), sheet.leave.driver_id === me.id ? '운행을 취소했어요' : '운행자를 뺐어요')}>{sheet.leave.driver_id === me.id ? '운행 취소하기' : '운행자 빼기'}</button>
-          <button className="btn g" onClick={() => setSheet(null)}>닫기</button>
-        </Sheet>
+        <Confirm label="운행 취소" note="이 차는 다시 '운행자 필요'가 되고, 타는 사람에게 알림이 가요." ok={sheet.leave.driver_id === me.id ? '운행 취소하기' : '운행자 빼기'} danger busy={busy}
+          onOk={() => change(() => api.dropDrive(id, sheet.leave.id), sheet.leave.driver_id === me.id ? '운행을 취소했어요' : '운행자를 뺐어요')} onClose={() => setSheet(null)}>
+          {sheet.leave.driver_id === me.id ? `${sheet.leave.name} 운행을 취소할까요?` : `${sheet.leave.driver}님을 ${sheet.leave.name} 운행자에서 뺄까요?`}
+        </Confirm>
       )}
       {sheet === 'menu' && (
         <Sheet label="운행 메뉴" onClose={() => setSheet(null)}>
@@ -191,11 +183,8 @@ export function Ride({ id }) {
         </Sheet>
       )}
       {sheet === 'delete' && (
-        <Sheet label="운행 삭제" onClose={() => setSheet(null)}>
-          <p>이 운행을 삭제할까요?<span className="t">신청과 시간표도 함께 지워지고 되돌릴 수 없어요.{!r.past && r.asks.length > 0 && ' 신청한 사람에게는 운행이 취소되었다고 알려요.'}</span></p>
-          <button className="btn" disabled={busy} onClick={async () => { if (await run(() => api.deleteRide(id), '운행을 삭제했어요')) back('rides'); }}>삭제하기</button>
-          <button className="btn g" onClick={() => setSheet(null)}>닫기</button>
-        </Sheet>
+        <Confirm label="운행 삭제" note={`신청과 시간표도 함께 지워지고 되돌릴 수 없어요.${!r.past && r.asks.length > 0 ? ' 신청한 사람에게는 운행이 취소되었다고 알려요.' : ''}`} ok="삭제하기" danger busy={busy}
+          onOk={async () => { if (await run(() => api.deleteRide(id), '운행을 삭제했어요')) back('rides'); }} onClose={() => setSheet(null)}>이 운행을 삭제할까요?</Confirm>
       )}
     </>
   );
@@ -312,10 +301,10 @@ function Timetable({ ride: r, mine, onDrive, onLeave }) {
             <div><h3>{[c.name, c.area].filter(Boolean).join(' · ')}</h3>{c.need && !c.driver_id ? <span className="st need">운행자 필요</span> : <p>{c.driver} <Call phone={c.phone} /></p>}</div>
             {total(c) > 0 && <span className="st">{total(c)}명</span>}
           </div>
-          {c.need && !c.driver_id && !driving && !r.past && <button className="btn drive" onClick={() => onDrive(c)}>운행할게요</button>}
+          {c.need && !c.driver_id && !driving && !r.past && <button className="btn soft drive" onClick={() => onDrive(c)}>운행할게요</button>}
           {c.driver_id && !r.past && (c.driver_id === me.id || me.is_admin) && <button className="btn soft drive" onClick={() => onLeave(c)}>{c.driver_id === me.id ? '내가 운행해요 · 취소하기' : '자원한 운행자 빼기'}</button>}
           <ul>{c.stops.map((s) => (
-            <li key={s.id} className={s.id === mine ? 'here' : ''}><time>{korTime(s.time)}</time><span>{s.place}{at(s).length > 0 && <small>{at(s).map((x) => `${x.name} ${x.people}명`).join(', ')}</small>}</span>{s.id === mine && <b>내 자리</b>}</li>
+            <li key={s.id} className={s.id === mine ? 'here' : ''}><time>{korTime(s.time)}</time><span>{s.place}{at(s).length > 0 && <small>{at(s).map((x) => `${x.name}\u00a0${x.people}명`).join(', ')}</small>}</span>{s.id === mine && <b>내 자리</b>}</li>
           ))}</ul>
         </section>
       ))}
@@ -350,14 +339,15 @@ export function RideAsk({ id }) {
   const stops = r ? allStops(r.cars) : [];
   const typed = d?.place.trim() ?? '';
   // 적는 대로 보기를 좁혀 준다. 이미 고른 곳이면 모두 보여준다
-  const near = (place) => !typed || d.stop || place.replace(/\s/g, '').includes(typed.replace(/\s/g, ''));
+  const picked = d?.stop || [...stops.map((x) => x.stop.place), ...(r?.places ?? [])].some((place) => typed && samePlace(place, typed));
+  const near = (place) => !typed || picked || place.replace(/\s/g, '').includes(typed.replace(/\s/g, ''));
   const title = r?.mine ? '운행 신청 바꾸기' : '운행 신청하기';
   const closed = r && (r.past || !r.is_open);
   return (
     <>
       <BackHeader title={title} fallback={`ride-${id}`} />
       <main>
-        {failed && <Failed onRetry={load} />}
+        <Wait ready={!!r} failed={failed} onRetry={load} />
         {closed && <Empty>신청이 마감되었어요.</Empty>}
         {d && !closed && (
           <form id="ask" onSubmit={submit}>
@@ -422,7 +412,7 @@ export function RideForm({ id }) {
     <>
       <BackHeader title={title} fallback="rides" />
       <main>
-        {failed && <Failed onRetry={load} />}
+        <Wait ready={d} failed={failed} onRetry={load} />
         {d && (
           <form id="ride" onSubmit={submit}>
             <label htmlFor="title">예배나 행사 이름</label>

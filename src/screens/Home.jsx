@@ -3,7 +3,7 @@ import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { splitContact, splitLead } from '../lib/notices.js';
 import { monthDay, sundayOf, today, weekday } from '../lib/dates.js';
-import { Empty, Fab, Failed, Icon, useApp } from '../ui.jsx';
+import { Empty, Fab, Icon, useApp, Wait } from '../ui.jsx';
 import AppHeader from '../AppHeader.jsx';
 import Pull from '../Pull.jsx';
 import { remember, useRemembered } from './Feed.jsx';
@@ -55,8 +55,8 @@ function Brief({ children, contact }) {
   return (
     <>
       {children && <p ref={box} className={open ? '' : 'brief'}>{withCalls(children)}</p>}
-      {contact && <span className="ask"><Icon name="phone" size={14} /><span>{contact.label}: {withCalls(contact.who)}</span></span>}
       {long && <button className="unfold" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '접기' : '더 보기'}<Icon name="down" size={14} /></button>}
+      {contact && <span className="inquiry"><Icon name="phone" size={14} /><span>{contact.label}: {withCalls(contact.who)}</span></span>}
     </>
   );
 }
@@ -121,7 +121,7 @@ export default function Home() {
       <AppHeader tab="home" title="사톡" />
       <Pull onRefresh={load} />
       <main {...main}>
-        {failed && !data && <Failed onRetry={load} />}
+        <Wait ready={data} failed={failed} onRetry={load} />
         {data && (
           <div className="hometop">
             <h2>{!notice || notice.week >= sundayOf(today()) ? '이번 주 교회 광고' : '교회 광고'}</h2>
