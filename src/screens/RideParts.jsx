@@ -2,13 +2,13 @@
 import { useEffect, useRef, useState } from 'react';
 import * as api from '../lib/api.js';
 import { errorText } from '../lib/format.js';
-import { addMin, korTime } from '../../shared/ride.js';
+import { addMin, allStops, korTime, samePlace } from '../../shared/ride.js';
 import { Icon, Sheet, useApp } from '../ui.jsx';
 
 const pad = (n) => String(n).padStart(2, '0');
 
-// 오전·오후, 시, 10분 단위 분을 눌러 고른다. 10분 단위가 아닌 시간은 1분씩 맞춘다. near는 비어 있을 때 오전·오후를 짐작할 시간
-export function TimePick({ value, near, label, onChange, onNext, onClose }) {
+// 오전·오후, 시, 10분 단위 분을 눌러 고른다. 10분 단위가 아닌 시간은 1분씩 맞춘다. near는 비어 있을 때 오전·오후를 짐작할 시간, ok는 완료 대신 쓸 말
+export function TimePick({ value, near, label, ok = '완료', onChange, onNext, onClose }) {
   const [half, setHalf] = useState(() => (value || near || '10:00') >= '12:00');
   const [h, m] = value ? value.split(':').map(Number) : [null, 0];
   const pm = value ? h >= 12 : half;
@@ -29,7 +29,7 @@ export function TimePick({ value, near, label, onChange, onNext, onClose }) {
       <div className="fine">
         <button type="button" disabled={!value} onClick={() => nudge(-1)}>−1분</button>
         <button type="button" disabled={!value} onClick={() => nudge(1)}>+1분</button>
-        {onNext ? <button type="button" className="ok" onClick={onNext}>다음 시간</button> : <button type="button" className="ok" onClick={onClose}>완료</button>}
+        {onNext ? <button type="button" className="ok" onClick={onNext}>다음 시간</button> : <button type="button" className="ok" onClick={onClose}>{ok}</button>}
       </div>
     </div>
   );
@@ -77,3 +77,62 @@ export function BookSheet({ book, onDrop, onClose }) {
 }
 
 export const courseSub = (x) => [x.title, x.car.driver, x.car.stops[0] && `${korTime(x.car.stops[0].time)}부터 ${x.car.stops.length}곳`].filter(Boolean).join(' · ');
+
+// 신청 한 줄. 배정이 필요한 것은 도드라진 카드로 보인다
+export function AskCard({ name, people, place, note, seat, need, onClick }) {
+  return (
+    <button type="button" className={`ask${need ? ' need' : ''}`} onClick={onClick}>
+      <b>{name}</b><span className="n">{people}명</span>
+      <span className="where">{place}</span>
+      {note && <span className="memo">메모</span>}
+      {need ? <span className="do">배정</span> : <span className="at">{seat ? <>{seat.car.name} <time>{seat.stop.time ? korTime(seat.stop.time) : '시간 없음'}</time></> : '배정 전'}</span>}
+    </button>
+  );
+}
+
+// 몇 호차에 몇 시로 태울지 고른다. 이미 서는 정류장을 누르거나 새 시간을 정한다. from은 지금 배정된 정류장, first는 먼저 열어 둘 차량
+export function SeatSheet({ head, place, cars, people, from, first, near, left, busy, canAddCar, onStop, onNew, onSkip, onClose, children }) {
+  const same = allStops(cars).find((x) => samePlace(x.stop.place, place));
+  const now = allStops(cars).find((x) => x.stop.id === from);
+  const [carId, setCarId] = useState((now ?? same)?.car.id ?? (cars.some((c) => c.id === first) ? first : cars[0]?.id ?? 'new'));
+  const [timing, setTiming] = useState(false);
+  const [time, setTime] = useState('');
+  const car = cars.find((c) => c.id === carId);
+  const stops = car?.stops.filter((s) => s.place.trim()) ?? [];
+  const picking = timing || !stops.length;
+  const count = (c) => c.stops.reduce((n, s) => n + people(s.id), 0);
+  const pick = (id) => { setCarId(id); setTiming(false); setTime(''); };
+  return (
+    <Sheet label="운행 배정" onClose={onClose}>
+      <div className="seathead">{left > 0 && <span className="st b">배정할 신청 {left}건</span>}{head}</div>
+      <h3 className="step">몇 호차에 태울까요?</h3>
+      <div className="carpick">
+        {cars.map((c) => <button key={c.id} type="button" aria-pressed={c.id === carId} onClick={() => pick(c.id)}><b>{c.name}</b><small>{[c.area, `${count(c)}명`].filter(Boolean).join(' · ')}</small></button>)}
+        {canAddCar && <button type="button" aria-pressed={!car} onClick={() => pick('new')}><b>+ 새 차량</b><small>차량 추가</small></button>}
+      </div>
+      <h3 className="step">{car ? `${car.name}, ` : ''}몇 시에 태울까요?</h3>
+      <div className="scroll" key={carId}>
+        {picking ? (
+          <TimePick label="태울 시간 고르기" value={time} near={stops.at(-1)?.time || near} onChange={setTime} ok={time ? `${korTime(time)}에 배정` : '시간 선택'}
+            onClose={() => time && !busy && onNew(car?.id ?? null, time)} />
+        ) : (
+          <>
+            {stops.map((s) => (
+              <button key={s.id} type="button" className="seatrow" disabled={busy} aria-pressed={s.id === from} onClick={() => (s.id === from ? onClose() : onStop(s.id))}>
+                <time>{s.time ? korTime(s.time) : '시간 없음'}</time><span>{s.place}{samePlace(s.place, place) && <em>신청한 곳</em>}</span>{people(s.id) > 0 && <small>{people(s.id)}명</small>}
+              </button>
+            ))}
+          </>
+        )}
+      </div>
+      {!picking && <button type="button" className="btn soft" onClick={() => setTiming(true)}>다른 시간에 태우기</button>}
+      {picking && stops.length > 0 && <button type="button" className="btn soft" onClick={() => setTiming(false)}>서는 곳에서 고르기</button>}
+      <div className="pair">
+        {children}
+        {from && <button type="button" className="btn g" disabled={busy} onClick={() => onStop(null)}>배정 풀기</button>}
+        {onSkip && <button type="button" className="btn g" disabled={busy} onClick={onSkip}>다음 사람</button>}
+        <button type="button" className="btn g" onClick={onClose}>닫기</button>
+      </div>
+    </Sheet>
+  );
+}

@@ -162,6 +162,7 @@ export const saveRide = (fields) => call('saveRide', fields);
 export const setRideOpen = (id, on) => call('setRideOpen', { id, on });
 export const deleteRide = (id) => call('deleteRide', { id });
 export const savePlan = (fields) => call('savePlan', fields);
+export const seatAsk = (fields) => call('seatAsk', fields);
 export const oldPlans = (id) => call('oldPlans', { id });
 export const rideBook = () => call('rideBook');
 export const dropRideBook = (kind, id) => call('dropRideBook', { kind, id });

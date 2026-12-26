@@ -4,11 +4,12 @@ import { addDays, monthDay, sundayOf, today, weekday } from '../lib/dates.js';
 import { errorText, when } from '../lib/format.js';
 import { clearNote, onPush } from '../lib/push.js';
 import { back, go } from '../lib/router.js';
-import { allStops, findStop, korTime, samePlace, seatText } from '../../shared/ride.js';
+import { allStops, findStop, korTime, planText, samePlace, seatText } from '../../shared/ride.js';
 import AppHeader from '../AppHeader.jsx';
 import Pull from '../Pull.jsx';
-import { Aff, Avatar, BackHeader, Empty, Fab, Failed, Icon, Sheet, SubmitBar, useApp, useLoad } from '../ui.jsx';
+import { Aff, BackHeader, Empty, Fab, Failed, Icon, Sheet, SubmitBar, useApp, useLoad } from '../ui.jsx';
 import { PushCard } from './Alerts.jsx';
+import { AskCard, SeatSheet } from './RideParts.jsx';
 import { remember, useRemembered } from './Feed.jsx';
 
 const dateText = (r) => `${monthDay(r.day)}(${'일월화수목금토'[weekday(r.day)]})`;
@@ -140,7 +141,7 @@ export function Ride({ id }) {
               </section>
             )}
             {(r.mine || me.is_admin) && !r.past && <PushCard>{me.is_admin ? '운행 신청 알림 켜기' : '운행 시간 알림 켜기'}</PushCard>}
-            {me.is_admin && <Asks ride={r} />}
+            {me.is_admin && <Asks ride={r} load={load} />}
             {r.version > 0 ? <Timetable ride={r} mine={r.mine?.stop} onDrive={(car) => setSheet({ drive: car })} onLeave={(car) => setSheet({ leave: car })} /> : !me.is_admin && <p className="note">신청을 모아 시간표를 만들고 있어요.<br />확정되면 여기에서 볼 수 있어요.</p>}
           </>
         )}
@@ -210,45 +211,82 @@ function riderList(r) {
   return [`${r.title} 차량 운행 (${dayLine(r)})`, ...cars].join('\n\n');
 }
 
-function Asks({ ride: r }) {
+// 관리자용 신청 현황. 신청마다 한 줄이고, 누르면 호차와 시간을 골라 바로 배정한다
+function Asks({ ride: r, load }) {
   const { me, say } = useApp();
-  const people = r.asks.reduce((n, a) => n + a.people, 0);
-  // 아직 배정하지 않은 신청을 먼저 보여준다
-  const rows = r.asks.map((a) => ({ ...a, seat: findStop(r.cars, a.stop) })).sort((a, b) => !!a.seat - !!b.seat || a.id - b.id);
+  const [open, setOpen] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [all, setAll] = useState(false);
+  const [car, setCar] = useState(null); // 마지막에 배정한 차량을 다음 사람에게도 먼저 보여준다
+  const total = r.asks.reduce((n, a) => n + a.people, 0);
+  const rows = r.asks.map((a) => ({ ...a, seat: findStop(r.cars, a.stop) }));
+  const waiting = rows.filter((a) => !a.seat);
+  const seated = rows.filter((a) => a.seat).sort((a, b) => r.cars.indexOf(a.seat.car) - r.cars.indexOf(b.seat.car) || a.seat.stop.time.localeCompare(b.seat.stop.time));
+  const few = seated.length <= 6 || all;
+  const ask = rows.find((a) => a.id === open);
+  const canSeat = !r.past && r.version > 0 && r.cars.length > 0;
+  const nextOf = (a) => { const i = waiting.indexOf(a); return waiting[i + 1] ?? waiting.find((x) => x !== a); };
   const copy = () => navigator.clipboard.writeText(riderList(r)).then(() => say('명단을 복사했어요'), () => say('복사하지 못했어요'));
+
+  // 배정하면 아직 배정하지 않은 다음 사람으로 넘어간다
+  async function seat(fields, words) {
+    const next = !ask.seat && nextOf(ask);
+    setBusy(true);
+    try {
+      await api.seatAsk({ id: r.id, ask: ask.id, rev: ask.rev, ...fields });
+      say(words);
+      setOpen(next ? next.id : null);
+    } catch (e) {
+      say(errorText(e));
+      setOpen(null);
+    }
+    await load();
+    setBusy(false);
+  }
+  const done = (name, time) => `${ask.name}님을 ${name} ${korTime(time)}에 배정했어요`;
+  const card = (a, need) => <AskCard key={a.id} {...a} need={need} onClick={() => (need && !canSeat ? go(`planride-${r.id}`) : setOpen(a.id))} />;
   return (
     <section className="news asks">
-      <h2>신청 현황 <small>{people}명</small></h2>
+      <h2>신청 현황 <small>{total}명</small></h2>
       {rows.length === 0 && <p className="none">아직 신청한 사람이 없어요.</p>}
-      <ul>{rows.map((a) => (
-        <li key={a.id}>
-          <Avatar name={a.name} photo={a.avatar} />
-          <div>
-            <h3>{a.name}<Aff>{a.aff}</Aff></h3>
-            <p>{a.place} · {a.people}명</p>
-            {a.note && <p>{a.note}</p>}
-            {a.seat ? <p className="lead">{seatText(a.seat)}</p> : <span className="st b">배정 전</span>}
-          </div>
-          {a.user_id !== me.id && <button className="ic" aria-label={`${a.name}님과 채팅하기`} onClick={() => go(`dm-${a.user_id}`)}><Icon name="talk" size={22} /></button>}
-        </li>
-      ))}</ul>
+      {waiting.length > 0 && <><h3 className="group">{r.past ? '배정하지 않은 신청' : '배정이 필요해요'} <b>{waiting.length}건</b></h3>{waiting.map((a) => card(a, !r.past))}</>}
+      {seated.length > 0 && <><h3 className="group">배정 완료 <span>{seated.length}건</span></h3>{(few ? seated : seated.slice(0, 4)).map((a) => card(a, false))}</>}
+      {seated.length > 6 && <button className="link" onClick={() => setAll(!all)}>{all ? '접기' : `배정 완료 ${seated.length}건 모두 보기`}</button>}
       <div className="pair">
-        {!r.past && <button className="btn" onClick={() => go(`planride-${r.id}`)}>{r.version ? '시간표 고치기' : '시간표 만들기'}</button>}
+        {!r.past && <button className={waiting.length && canSeat ? 'btn g' : 'btn'} onClick={() => go(`planride-${r.id}`)}>{r.version ? '시간표 고치기' : '시간표 만들기'}</button>}
         {r.version > 0 && <button className="btn g" onClick={copy}>탑승 명단 복사</button>}
       </div>
+      {ask && (canSeat ? (
+        <SeatSheet key={ask.id} place={ask.place} cars={r.cars} from={ask.seat?.stop.id} first={car} near={r.starts} left={ask.seat ? 0 : waiting.length} busy={busy}
+          head={<AskHead ask={ask} />} people={(stopId) => rows.reduce((n, a) => n + (a.stop === stopId ? a.people : 0), 0)}
+          onStop={(stop) => { const x = findStop(r.cars, stop); if (x) setCar(x.car.id); seat({ stop }, x ? done(x.car.name, x.stop.time) : '배정을 풀었어요'); }}
+          onNew={(carId, time) => { setCar(carId); seat({ car: carId, time }, done(r.cars.find((c) => c.id === carId).name, time)); }}
+          onSkip={!ask.seat && waiting.length > 1 ? () => setOpen(nextOf(ask).id) : null} onClose={() => setOpen(null)}>
+          {ask.user_id !== me.id && <button type="button" className="btn g" onClick={() => go(`dm-${ask.user_id}`)}>채팅</button>}
+        </SeatSheet>
+      ) : (
+        <Sheet label="신청 내용" onClose={() => setOpen(null)}>
+          <AskHead ask={ask} />
+          {ask.user_id !== me.id && <button className="btn g" onClick={() => go(`dm-${ask.user_id}`)}>채팅</button>}
+          <button className="btn g" onClick={() => setOpen(null)}>닫기</button>
+        </Sheet>
+      ))}
     </section>
   );
 }
 
+const AskHead = ({ ask: a }) => <p><b>{a.name} {a.people}명</b><Aff>{a.aff}</Aff><span className="t">{a.place}</span>{a.note && <span className="t">“{a.note}”</span>}</p>;
+
 // 차량마다 정류장과 그곳에서 타는 사람. 교인 모두에게 보인다
 function Timetable({ ride: r, mine, onDrive, onLeave }) {
-  const { me } = useApp();
+  const { me, say } = useApp();
+  const copy = () => navigator.clipboard.writeText(planText(r)).then(() => say('시간표를 복사했어요. 붙여 넣어 보내세요'), () => say('복사하지 못했어요'));
   const driving = r.cars.some((c) => c.driver_id === me.id);
   const at = (stop) => r.riders.filter((x) => x.stop === stop.id);
   const total = (car) => car.stops.flatMap(at).reduce((n, x) => n + x.people, 0);
   return (
     <>
-      <div className="tthead"><h2>운행 시간표</h2><span className="t">{when(r.planned_at)} 바뀜</span></div>
+      <div className="tthead"><h2>운행 시간표 <span className="t">{when(r.planned_at)} 바뀜</span></h2><button className="copy" onClick={copy}>시간표 복사</button></div>
       {r.cars.map((c) => (
         <section className="vehicle" key={c.id}>
           <div className="top">
