@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
+import { objectOf } from '../lib/format.js';
 import { monthDay } from '../lib/dates.js';
-import { errorText } from '../lib/format.js';
 import { back } from '../lib/router.js';
 import { addMin, allStops, findStop, flowTimes, korTime, matchStop, moveStops, putStop, samePlace, stopIdeas } from '../../shared/ride.js';
-import { BackHeader, Empty, Icon, SubmitBar, useApp, useLoad, Wait } from '../ui.jsx';
+import { BackHeader, Empty, enterMoves, Icon, SubmitBar, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 import { AskCard, BookSheet, courseSub, Ideas, SeatSheet, TimePick } from './RideParts.jsx';
 
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -47,6 +47,7 @@ export default function RidePlan({ id }) {
   const [active, setActive] = useState(null);
   const [timing, setTiming] = useState(null);
   const [busy, setBusy] = useState(false);
+  const wrong = useWrong(plan);
   const r = data?.ride;
 
   useEffect(() => {
@@ -68,6 +69,15 @@ export default function RidePlan({ id }) {
   const update = (change) => { setDirty(true); setPlan((p) => ({ ...p, ...change(p) })); };
   const setCar = (carId, change) => update((p) => ({ cars: p.cars.map((c) => (c.id === carId ? { ...c, ...change(c) } : c)) }));
   const setStop = (carId, stopId, change) => setCar(carId, (c) => ({ stops: flowTimes(c.stops.map((s) => (s.id === stopId ? { ...s, ...change } : s))) }));
+  // 뺀 차량이나 정류장은 바로 되돌릴 수 있다. 배정은 정류장 번호로 이어져 있어 함께 돌아온다
+  const dropCar = (car, at) => {
+    update((p) => ({ cars: p.cars.filter((x) => x.id !== car.id) }));
+    say(`${objectOf(car.name.trim() || '차량')} 뺐어요`, { label: '되돌리기', run: () => update((p) => ({ cars: p.cars.toSpliced(at, 0, car) })) });
+  };
+  const dropStop = (car, stop, at) => {
+    setCar(car.id, (x) => ({ stops: flowTimes(x.stops.filter((y) => y.id !== stop.id)) }));
+    if (stop.place.trim() || stop.time) say(`${objectOf(stop.place.trim() || '정류장')} 뺐어요`, { label: '되돌리기', run: () => setCar(car.id, (x) => ({ stops: flowTimes(x.stops.toSpliced(at, 0, stop)) })) });
+  };
   const addStop = (carId) => {
     const stop = newStop();
     setCar(carId, (c) => ({ stops: flowTimes([...c.stops, stop]) }));
@@ -98,6 +108,7 @@ export default function RidePlan({ id }) {
     setDirty(false);
     setPlan(null);
     load();
+    say('고친 것을 모두 되돌렸어요'); // 떠 있던 차량·정류장 되돌리기도 함께 걷는다
   };
 
   function copyOld(old) {
@@ -113,9 +124,11 @@ export default function RidePlan({ id }) {
     e.preventDefault();
     // 추가만 하고 비워 둔 줄은 뺀다
     const cars = plan.cars.map((c) => ({ ...c, stops: c.stops.filter((s) => s.place.trim() || (s.time && s.gap === undefined)) }));
-    if (!cars.length) return say('차량을 하나 이상 넣어주세요');
-    if (cars.some((c) => !c.name.trim())) return say('이름이 빈 차량이 있어요');
-    if (allStops(cars).some(({ stop }) => !stop.place.trim() || !stop.time)) return say('장소나 시간이 빈 정류장이 있어요');
+    if (!cars.length) return wrong.fail('차량을 하나 이상 넣어주세요.');
+    const bare = cars.find((c) => !c.name.trim());
+    if (bare) return wrong.fail('차량 이름을 적어주세요. 예: 1호차', `car-${bare.id}`);
+    const open = allStops(cars).find(({ stop }) => !stop.place.trim() || !stop.time)?.stop;
+    if (open) return open.place.trim() ? wrong.fail('시간을 골라주세요.', `time-${open.id}`) : wrong.fail('장소를 적어주세요.', `place-${open.id}`);
     setBusy(true);
     try {
       const { told } = await api.savePlan({ id, version: r.version, seats: plan.seats, cars });
@@ -123,7 +136,7 @@ export default function RidePlan({ id }) {
       say(told ? `시간표를 올리고 ${told}명에게 알렸어요` : '시간표를 올렸어요');
       back(`ride-${id}`);
     } catch (err) {
-      say(errorText(err));
+      wrong.failed(err);
       setBusy(false);
     }
   }
@@ -175,7 +188,7 @@ export default function RidePlan({ id }) {
         <Wait ready={!!data} failed={failed} onRetry={load} />
         {plan && r.past && <Empty>지난 날짜의 운행이에요.</Empty>}
         {plan && !r.past && (
-          <form id="plan" onSubmit={submit}>
+          <form id="plan" onSubmit={submit} onKeyDown={enterMoves}>
             <p className="ridefor"><b>{r.title}</b>{monthDay(r.day)}{r.starts && ` ${korTime(r.starts)}`}</p>
             {dirty && r.version > 0 && <button type="button" className="link" onClick={undoDraft}>고친 것 되돌리기</button>}
             {waiting.length > 0 && (
@@ -196,14 +209,15 @@ export default function RidePlan({ id }) {
                 </select>
               </>
             )}
-            {plan.cars.map((c) => (
+            {plan.cars.map((c, at) => (
               <fieldset className="car" key={c.id}>
                 <legend className="sr">{c.name || '차량'}</legend>
                 <div className="line1">
-                  <input className="cname" aria-label="차량 이름" placeholder="1호차" maxLength={20} value={c.name} onChange={(e) => setCar(c.id, () => ({ name: e.target.value }))} />
+                  <input className="cname" {...wrong.on(`car-${c.id}`)} aria-label="차량 이름" placeholder="1호차" maxLength={20} value={c.name} onChange={(e) => setCar(c.id, () => ({ name: e.target.value }))} />
                   <input aria-label={`${c.name} 방면`} placeholder="방면 (예: 하양)" maxLength={30} value={c.area} onChange={(e) => setCar(c.id, () => ({ area: e.target.value }))} />
-                  <button type="button" onClick={() => update((p) => ({ cars: p.cars.filter((x) => x.id !== c.id) }))} aria-label={`${c.name} 빼기`}>빼기</button>
+                  <button type="button" onClick={() => dropCar(c, at)} aria-label={`${c.name} 빼기`}>빼기</button>
                 </div>
+                {wrong.why(`car-${c.id}`)}
                 <button type="button" className="needs" role="switch" aria-checked={!!c.need} onClick={() => setCar(c.id, () => (c.driver_id ? { need: false, driver: '', phone: '', driver_id: null } : { need: !c.need }))}><span>운행자 필요</span><i className="sw" /></button>
                 {c.need && <p className="t">{c.driver_id ? `${c.driver}님이 운행하기로 했어요. 끄면 자원이 취소돼요.` : "교인이 '운행할게요'를 눌러 자원할 수 있어요."}</p>}
                 {!c.need && <div className="line1">
@@ -215,11 +229,12 @@ export default function RidePlan({ id }) {
                   const riders = r.asks.filter((a) => stopOf(a) === s.id);
                   return (
                     <div className="stop" key={s.id}>
-                      <button type="button" className={`time${s.gap === undefined ? '' : ' auto'}`} aria-label={`${s.place || '정류장'} 시간 ${s.time ? korTime(s.time) : '고르기'}`} aria-expanded={timing === s.id} onClick={() => setTiming(timing === s.id ? null : s.id)}>{s.time ? korTime(s.time) : '시간'}</button>
-                      <input aria-label="정류장 장소" placeholder="장소" maxLength={40} value={s.place} autoFocus={active?.focus && active.id === s.id} enterKeyHint="next"
+                      <button type="button" {...wrong.on(`time-${s.id}`)} className={`time${s.gap === undefined ? '' : ' auto'}`} aria-label={`${s.place || '정류장'} 시간 ${s.time ? korTime(s.time) : '고르기'}`} aria-expanded={timing === s.id} onClick={() => setTiming(timing === s.id ? null : s.id)}>{s.time ? korTime(s.time) : '시간'}</button>
+                      <input {...wrong.on(`place-${s.id}`)} aria-label="정류장 장소" placeholder="장소" maxLength={40} value={s.place} autoFocus={active?.focus && active.id === s.id} enterKeyHint="next"
                         onFocus={() => { setTiming(null); if (active?.id !== s.id) setActive({ id: s.id }); }} onChange={(e) => setStop(c.id, s.id, { place: e.target.value })}
                         onKeyDown={(e) => { if (e.key !== 'Enter' || e.nativeEvent.isComposing) return; e.preventDefault(); if (s.place.trim() && s === c.stops.at(-1) && c.stops.length < 40) addStop(c.id); }} />
-                      <button type="button" className="ic" aria-label={`${s.place || '정류장'} 빼기`} onClick={() => setCar(c.id, (x) => ({ stops: flowTimes(x.stops.filter((y) => y.id !== s.id)) }))}><Icon name="close" size={18} /></button>
+                      <button type="button" className="ic" aria-label={`${s.place || '정류장'} 빼기`} onClick={() => dropStop(c, s, i)}><Icon name="close" size={18} /></button>
+                      {wrong.why(`place-${s.id}`)}{wrong.why(`time-${s.id}`)}
                       {active?.id === s.id && <Ideas label="저장된 장소" list={placeIdeas(c, s)} onPick={(x) => pickStop(c.id, s.id, x)} />}
                       {timing === s.id && (
                         <TimePick label={`${s.place || '정류장'} 시간 고르기`} value={s.time} near={c.stops[i - 1]?.time || r.starts} onChange={(time) => setStop(c.id, s.id, { time, gap: undefined })}
@@ -243,7 +258,7 @@ export default function RidePlan({ id }) {
           </form>
         )}
       </main>
-      {plan && !r.past && <SubmitBar form="plan" disabled={busy || (r.version > 0 && !dirty)}>{busy ? '올리는 중' : r.version ? '바뀐 시간표 알리기' : '시간표 확정하고 알리기'}</SubmitBar>}
+      {plan && !r.past && <SubmitBar form="plan" disabled={busy || (r.version > 0 && !dirty)} note={wrong.why()}>{busy ? '올리는 중' : r.version ? '바뀐 시간표 알리기' : '시간표 확정하고 알리기'}</SubmitBar>}
       {listing && <BookSheet book={book} onClose={() => setListing(false)}
         onDrop={(kind, id) => setBook((b) => (kind === 'person' ? { ...b, people: b.people.filter((x) => x.id !== id) } : { ...b, courses: b.courses.filter((x) => x.id !== id) }))} />}
       {placing && (
