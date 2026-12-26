@@ -33,7 +33,7 @@ const loadFont = () => {
 export default function App() {
   // undefined는 확인하는 중, null은 로그인하지 않은 상태
   const [me, setMe] = useState(undefined);
-  const [badges, setBadges] = useState({ unread: 0, messages: 0, pending: 0, talent: 0 });
+  const [badges, setBadges] = useState({ unread: 0, messages: 0, pending: 0, waiting: 0, talent: 0 });
   const [failed, setFailed] = useState(null);
   const [font, setFont] = useState(loadFont);
   const [toast, setToast] = useState('');
@@ -119,6 +119,7 @@ export default function App() {
 const TABS = [['home', { name: '광고', icon: 'news' }], ...Object.entries(KINDS), ['rides', { name: '운행신청', icon: 'car' }]];
 
 function Main() {
+  const { badges } = useApp();
   const route = useRoute();
   const [page, arg, board] = route.split('-');
   const inMorning = page === 'board' || page === 'sermon';
@@ -193,7 +194,7 @@ function Main() {
           {TABS.map(([key, k]) => (
             <button key={key} aria-current={key === (inMorning ? 'morning' : page) ? 'page' : undefined}
               onClick={() => (key === page ? document.querySelector('main')?.scrollTo(0, 0) : go(key))}>
-              <i><Icon name={k.icon} size={26} /></i>{k.name}
+              <i><Icon name={k.icon} size={26} />{key === 'rides' && badges.waiting > 0 && <span className="dot" aria-label={`배정할 인원 ${badges.waiting}명`}>{badges.waiting > 99 ? '99+' : badges.waiting}</span>}</i>{k.name}
             </button>
           ))}
         </nav>

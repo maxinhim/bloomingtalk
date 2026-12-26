@@ -610,7 +610,20 @@ form .pair .f{padding:14px 12px}
 .seatrow small{flex:none;color:var(--sub);font-size:.875rem}
 .seatrow[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 1.5px var(--brand)}
 .tthead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 4px 10px}
-.jump{display:flex;align-items:center;gap:4px;min-height:44px;color:var(--brand);font-size:.9375rem;font-weight:600}
+.needbar{display:flex;align-items:center;gap:12px;width:100%;margin:4px 0 8px;padding:14px 14px 14px 18px;border-radius:18px;background:var(--brand);color:var(--onbrand);text-align:left;line-height:1.4}
+.needbar>b{flex:none;font-size:2rem;font-weight:800;letter-spacing:-.04em;line-height:1.1;font-variant-numeric:tabular-nums}
+.needbar>b small{margin-left:1px;font-size:1rem;font-weight:700}
+.needbar>span{flex:1}
+.needbar>span>*{display:block}
+.needbar strong{font-size:1.0625rem;font-weight:700;letter-spacing:-.03em}
+.needbar>span>span{margin-top:1px;color:#ddd3ee;font-size:.8125rem}
+.needbar i{flex:none;padding:9px 13px;border-radius:12px;background:var(--onbrand);color:var(--brand);font-size:.9375rem;font-style:normal;font-weight:700}
+.ridecard.wait{flex-wrap:wrap;row-gap:0;padding-bottom:16px}
+.ridecard.wait .go{background:var(--tint);color:var(--brand)}
+.ridecard .needbar{width:auto;flex:1 0 100%;margin:0 0 0 16px;max-width:calc(100% - 16px);padding:10px 10px 10px 16px;border-radius:14px}
+.ridecard .needbar>b{font-size:1.5rem}
+nav i{position:relative}
+nav .dot{top:-5px;right:auto;left:16px;font-style:normal;letter-spacing:0}
 .vehicle+.asks,.vehicle~.pushcard+.asks,.mine+.asks{border-top:8px solid var(--fill)}
 .vehicle+.mine{margin-top:16px}
 .tthead h2{font-size:1.1875rem;font-weight:700;letter-spacing:-.03em}

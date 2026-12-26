@@ -17,7 +17,7 @@ export async function rides(_a, me) {
       array(select car from ride_drivers where ride_id = r.id) as taken, n.asks, n.people, n.waiting
     from rides r left join ride_asks a on a.ride_id = r.id and a.user_id = $1
     left join ride_drivers d on d.ride_id = r.id and d.user_id = $1
-    left join lateral (select count(*) as asks, coalesce(sum(people), 0) as people, count(*) filter (where stop is null) as waiting
+    left join lateral (select count(*) as asks, coalesce(sum(people), 0) as people, coalesce(sum(people) filter (where stop is null), 0) as waiting
       from ride_asks where ride_id = r.id) n on $2
     where r.day >= ${TODAY} order by r.day, r.starts, r.id`, [me.id, me.is_admin]);
   return rows.map(({ cars, stop, taken, drives, ...r }) => ({

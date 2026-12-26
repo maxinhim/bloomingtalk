@@ -35,6 +35,15 @@ function RideButton({ ride: r }) {
   return null;
 }
 
+// 배정을 기다리는 인원. 화면에서 이것 하나만 진하게 칠해, 색을 구별하기 어려워도 큰 숫자로 알아보게 한다
+const NeedBar = ({ people, title, sub, act, onClick }) => (
+  <button className="needbar" onClick={onClick}>
+    <b>{people}<small>명</small></b>
+    <span><strong>{title}</strong>{sub && <span>{sub}</span>}</span>
+    <i>{act}</i>
+  </button>
+);
+
 // 운행신청 탭: 오늘부터의 운행을 날짜순으로 보여준다
 export function Rides() {
   const { me, refreshBadges } = useApp();
@@ -49,14 +58,15 @@ export function Rides() {
         {failed && !rides && <Failed onRetry={load} />}
         {rides?.length === 0 && <div className="empty"><Icon name="car" size={40} />지금 신청받는 차량 운행이 없어요.</div>}
         {rides?.map((r) => (
-          <div key={r.id} className="ridecard">
+          <div key={r.id} className={r.waiting > 0 ? 'ridecard wait' : 'ridecard'}>
             <button className="what" onClick={() => go(`ride-${r.id}`)}>
               <span className="day1">{r.day === today() && <em>오늘</em>}{dateText(r)} · {r.title}</span>
               <b>{rideLine(r)}</b>
-              {me.is_admin && <span>신청 {r.people}명{r.waiting > 0 && ` · 배정할 신청 ${r.waiting}건`}</span>}
+              {me.is_admin && <span>신청 {r.people}명</span>}
               <span className="states"><RideState ride={r} />{r.place && <span className="st b">내가 신청함</span>}{r.drives && <span className="st b">내가 {r.drives} 운행</span>}{r.needs > 0 && <span className="st need">운행자 필요</span>}</span>
             </button>
             <RideButton ride={r} />
+            {r.waiting > 0 && <NeedBar people={r.waiting} title="배정을 기다려요" act="보기" onClick={() => go(`ride-${r.id}`)} />}
           </div>
         ))}
       </main>
@@ -70,6 +80,7 @@ export function Ride({ id }) {
   const { me, say, refreshBadges } = useApp();
   const { data: r, failed, load } = useLoad(() => api.getRide(id));
   const [sheet, setSheet] = useState(null);
+  const [ask, setAsk] = useState(null); // 배정하려고 연 신청
   const [busy, setBusy] = useState(false);
 
   // 보고 있는 동안 시간표가 바뀌거나 신청이 들어오면 새로 받는다
@@ -101,7 +112,8 @@ export function Ride({ id }) {
 
   const seat = r && findStop(r.cars, r.mine?.stop);
   const canAsk = r?.is_open && !r.past;
-  const unseated = r?.asks?.filter((a) => !findStop(r.cars, a.stop)).length;
+  const unseated = (!r?.past && r?.asks?.filter((a) => !findStop(r.cars, a.stop))) || [];
+  const canSeat = r?.version > 0 && r.cars.length > 0;
   return (
     <>
       <BackHeader title="차량 운행" fallback="rides">
@@ -116,9 +128,11 @@ export function Ride({ id }) {
               <h2>{r.title}</h2>
               <p>{dayLine(r)}</p>
               {r.note && <p className="txt">{r.note}</p>}
-              {/* 시간표가 길어도 관리자가 배정할 신청으로 바로 가게 한다 */}
-              {me.is_admin && r.version > 0 && !r.past && unseated > 0 && <button className="jump" onClick={() => document.querySelector('.asks').scrollIntoView({ behavior: 'smooth' })}>배정할 신청 {unseated}건 보기<Icon name="down" size={16} /></button>}
             </div>
+            {unseated.length > 0 && (
+              <NeedBar people={unseated.reduce((n, a) => n + a.people, 0)} title="배정을 기다려요" sub={`신청 ${unseated.length}건`}
+                act={canSeat ? '배정하기' : r.version ? '시간표 고치기' : '시간표 만들기'} onClick={() => (canSeat ? setAsk(unseated[0].id) : go(`planride-${r.id}`))} />
+            )}
             {r.version > 0 && <Timetable ride={r} mine={r.mine?.stop} onDrive={(car) => setSheet({ drive: car })} onLeave={(car) => setSheet({ leave: car })} />}
             {r.mine && (
               <section className="mine">
@@ -145,7 +159,7 @@ export function Ride({ id }) {
               </section>
             )}
             {(r.mine || me.is_admin) && !r.past && <PushCard>{me.is_admin ? '운행 신청 알림 켜기' : '운행 시간 알림 켜기'}</PushCard>}
-            {me.is_admin && <Asks ride={r} load={load} />}
+            {me.is_admin && <Asks ride={r} load={load} open={ask} setOpen={setAsk} />}
             {!r.version && !me.is_admin && <p className="note">신청을 모아 시간표를 만들고 있어요.<br />확정되면 여기에서 볼 수 있어요.</p>}
           </>
         )}
@@ -216,9 +230,8 @@ function riderList(r) {
 }
 
 // 관리자용 신청 현황. 신청마다 한 줄이고, 누르면 호차와 시간을 골라 바로 배정한다
-function Asks({ ride: r, load }) {
-  const { me, say } = useApp();
-  const [open, setOpen] = useState(null);
+function Asks({ ride: r, load, open, setOpen }) {
+  const { me, say, refreshBadges } = useApp();
   const [busy, setBusy] = useState(false);
   const [all, setAll] = useState(false);
   const [car, setCar] = useState(null); // 마지막에 배정한 차량을 다음 사람에게도 먼저 보여준다
@@ -245,6 +258,7 @@ function Asks({ ride: r, load }) {
       setOpen(null);
     }
     await load();
+    refreshBadges();
     setBusy(false);
   }
   const done = (name, time) => `${ask.name}님을 ${name} ${korTime(time)}에 배정했어요`;
@@ -257,7 +271,7 @@ function Asks({ ride: r, load }) {
       {seated.length > 0 && <><h3 className="group">배정 완료 <span>{seated.length}건</span></h3>{(few ? seated : seated.slice(0, 4)).map((a) => card(a, false))}</>}
       {seated.length > 6 && <button className="link" onClick={() => setAll(!all)}>{all ? '접기' : `배정 완료 ${seated.length}건 모두 보기`}</button>}
       <div className="pair">
-        {!r.past && <button className={waiting.length && canSeat ? 'btn g' : 'btn'} onClick={() => go(`planride-${r.id}`)}>{r.version ? '시간표 고치기' : '시간표 만들기'}</button>}
+        {!r.past && (canSeat || !waiting.length) && <button className={waiting.length ? 'btn g' : 'btn'} onClick={() => go(`planride-${r.id}`)}>{r.version ? '시간표 고치기' : '시간표 만들기'}</button>}
         {r.version > 0 && <button className="btn g" onClick={copy}>탑승 명단 복사</button>}
       </div>
       {ask && (canSeat ? (
