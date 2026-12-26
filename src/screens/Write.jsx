@@ -9,9 +9,11 @@ import { Cards, Sticker } from '../Items.jsx';
 import DecoSheet from './DecoSheet.jsx';
 import { hasSermonText, SermonPeek } from './SermonParts.jsx';
 
-const BLANK = { ref: '', body: '', items: ['', '', ''], title: '', place: '', contact: '', audience: 'all', farm: null, sticker: null, cards: [], group: null };
+const BLANK = { ref: '', body: '', form: 'lines', items: ['', '', ''], title: '', place: '', contact: '', audience: 'all', farm: null, sticker: null, cards: [], group: null };
 const draftKey = (me, kind) => `draft-${me}-${kind}`;
 
+// 감사일기의 작성 양식
+const FORMS = [['lines', '한줄감사'], ['free', '자유양식']];
 const AUDIENCES = Object.entries(AUDIENCE).map(([key, { name }]) => [key, name]);
 
 function loadDraft(key) {
@@ -56,7 +58,7 @@ export default function Write({ kind, id, sermonId }) {
     return <Editor kind={kind} sermon={sermon} farms={farms} initial={{ ...draft, ref: '' }} />;
   }
   const { ref, body, items, title, place, contact, audience, sticker, cards } = original;
-  return <Editor kind={original.kind} original={original} sermon={sermon} farms={farms} initial={{ ref, body, items, title, place, contact, audience, farm: audience === 'farm' ? original.audience_id : null, sticker, cards }} />;
+  return <Editor kind={original.kind} original={original} sermon={sermon} farms={farms} initial={{ ref, body, form: items.length ? 'lines' : 'free', items: items.length ? items : BLANK.items, title, place, contact, audience, farm: audience === 'farm' ? original.audience_id : null, sticker, cards }} />;
 }
 
 function Editor({ kind, original, sermon, farms, initial }) {
@@ -69,6 +71,7 @@ function Editor({ kind, original, sermon, farms, initial }) {
   const [asking, setAsking] = useState(false);
   const [resumed, setResumed] = useState(() => !original && hasText(initial));
   const wrong = useWrong(d);
+  const lines = kind === 'thanks' && d.form === 'lines';
   const focusLast = useRef(false);
   const set = (change) => setD((prev) => ({ ...prev, ...change }));
 
@@ -94,23 +97,38 @@ function Editor({ kind, original, sermon, farms, initial }) {
     }
   }
 
-  const addLine = () => { focusLast.current = true; set({ items: [...d.items, ''] }); };
-  // 감사일기는 엔터를 누르면 다음 줄로 간다. 마지막 줄이면 한 줄을 더한다
-  const onEnter = (e) => {
-    const last = e.key === 'Enter' && !e.nativeEvent.isComposing && e.target.id === `one-${d.items.length - 1}`;
-    if (last && e.target.value.trim() && d.items.length < 10) { e.preventDefault(); addLine(); } else enterMoves(e, last);
+  const addLine = (items) => { focusLast.current = true; set({ items: [...items, ''] }); };
+  // 한줄감사는 엔터를 누르면 다음 줄로 간다. 마지막 줄이면 한 줄을 더한다
+  const nextLine = (i, items) => {
+    if (i < items.length - 1) document.getElementById(`one-${i + 1}`).focus();
+    else if (items[i].trim() && items.length < 10) addLine(items);
+    else document.getElementById(`one-${i}`).blur();
+  };
+  const onLineKey = (e, i) => {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    nextLine(i, d.items);
+  };
+  // 한글을 조합하는 중에 누른 엔터는 줄바꿈 글자로 들어온다. 붙여넣은 글의 줄바꿈은 띄어쓰기로 바꾼다
+  const editLine = (e, i) => {
+    const entered = ['insertLineBreak', 'insertParagraph'].includes(e.nativeEvent.inputType);
+    const value = entered ? e.target.value.replace(/\n/g, '') : e.target.value.replace(/\s*\n\s*/g, ' ');
+    const items = d.items.map((x, j) => (j === i ? value : x));
+    set({ items });
+    if (entered) nextLine(i, items);
   };
   function startOver() {
     const was = d;
     setResumed(false);
-    setD({ ...BLANK, ref: '' });
+    setD({ ...BLANK, form: d.form });
     say('쓰던 글을 비웠어요', { label: '되돌리기', run: () => setD(was) });
   }
 
   function submit(e) {
     e.preventDefault();
     if (kind === 'morning' && !d.body.trim()) return wrong.fail('묵상을 적어주세요', 'body');
-    if (kind === 'thanks' && !d.items.some((x) => x.trim())) return wrong.fail('감사한 일을 한 가지 이상 적어주세요', 'one-0');
+    if (lines && !d.items.some((x) => x.trim())) return wrong.fail('감사한 일을 한 가지 이상 적어주세요', 'one-0');
+    if (kind === 'thanks' && !lines && !d.body.trim()) return wrong.fail('감사한 일을 적어주세요', 'body');
     if (kind === 'share' && !d.title.trim()) return wrong.fail('물건 이름을 적어주세요', 'title');
     if (kind === 'comm' && !d.body.trim() && !photo && !keepPhoto) return wrong.fail('나눌 이야기를 적어주세요', 'body');
     if (homeless) return wrong.fail('내 정보에서 공동체와 목장을 먼저 정해주세요. 또는 공개 범위를 바꿔주세요.');
@@ -125,7 +143,7 @@ function Editor({ kind, original, sermon, farms, initial }) {
     setBusy(true);
     try {
       const { earned } = await api.savePost({
-        ...d, id: original?.id, kind, sermon: sermon?.id, photo: photo?.blob, photo_id: keepPhoto ? original?.photo_id : null,
+        ...d, ...(kind === 'thanks' && (lines ? { body: '' } : { items: [] })), id: original?.id, kind, sermon: sermon?.id, photo: photo?.blob, photo_id: keepPhoto ? original?.photo_id : null,
       });
       if (original) {
         say('저장했어요');
@@ -171,7 +189,7 @@ function Editor({ kind, original, sermon, farms, initial }) {
       <BackHeader title={original ? '글 수정' : KINDS[kind].write} fallback={original ? `post-${original.id}` : kind} />
       {sermon && hasSermonText(sermon) && <SermonPeek sermon={sermon} />}
       <main>
-        <form id="write" onSubmit={submit} onKeyDown={onEnter}>
+        <form id="write" onSubmit={submit} onKeyDown={enterMoves}>
           {resumed && <Resume onReset={startOver}>전에 쓰던 글이에요</Resume>}
           {sermon && !hasSermonText(sermon) && <p className="t">{sermonName(sermon.preached_on)}</p>}
           {kind === 'comm' && (
@@ -180,16 +198,21 @@ function Editor({ kind, original, sermon, farms, initial }) {
           {kind === 'morning' && <div className="gs">{heading('제목', '제목 (선택)', true)}{area('묵상', '말씀을 읽고 든 생각을 적어보세요', true)}</div>}
           {kind === 'thanks' && (
             <>
+              <p className="lab">작성 양식</p>
+              <Segments options={FORMS} value={d.form} onChange={(form) => set({ form })} />
               <div className="gs">
                 {heading('제목', '제목 (선택)', true)}
-                {d.items.map((x, i) => (
-                  <input key={i} {...wrong.on(`one-${i}`)} className="one" enterKeyHint="next" maxLength={200} aria-label={`감사 ${i + 1}`} placeholder={i ? '감사한 일' : '오늘 감사한 일을 적어보세요'} value={x}
-                    ref={(el) => { if (el && focusLast.current && i === d.items.length - 1) { focusLast.current = false; el.focus(); } }}
-                    onChange={(e) => set({ items: d.items.map((y, j) => (j === i ? e.target.value : y)) })} />
+                {!lines && area('감사일기', '오늘 감사한 일을 자유롭게 적어보세요', true)}
+                {lines && d.items.map((x, i) => (
+                  <div key={i} className="one" data-text={x}>
+                    <textarea {...wrong.on(`one-${i}`)} rows={1} enterKeyHint="next" maxLength={200} aria-label={`감사 ${i + 1}`} placeholder={i ? '감사한 일' : '오늘 감사한 일을 적어보세요'} value={x}
+                      ref={(el) => { if (el && focusLast.current && i === d.items.length - 1) { focusLast.current = false; el.focus(); } }}
+                      onKeyDown={(e) => onLineKey(e, i)} onChange={(e) => editLine(e, i)} />
+                  </div>
                 ))}
-                {wrong.why('one-0')}
-                {d.items.length < 10 && (
-                  <button type="button" onClick={addLine}>
+                {lines && wrong.why('one-0')}
+                {lines && d.items.length < 10 && (
+                  <button type="button" onClick={() => addLine(d.items)}>
                     <Icon name="plus" size={20} />한 줄 더
                   </button>
                 )}

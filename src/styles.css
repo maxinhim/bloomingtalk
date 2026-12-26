@@ -514,7 +514,7 @@ select.f:disabled{background-color:var(--fill);color:var(--sub);opacity:1}
 .bar .btn{flex:1;padding:6px 12px}
 .bar.in{border:0;padding:12px 0;background:none}
 .bar.in input{background:var(--card);border-color:var(--edge)}
-form>label:first-child,main>.lab:first-child{margin-top:4px}
+form>label:first-child,form>.lab:first-child,main>.lab:first-child{margin-top:4px}
 p.bar{justify-content:center}
 .contact{margin:12px 0 4px;font-size:var(--f16)}
 .contact span{color:var(--sub);margin-right:8px}
@@ -546,11 +546,15 @@ header h1 .aff{margin-left:6px;font-weight:400}
 .after{margin-top:28px}
 .plus.small{gap:0;width:44px;padding:0;justify-content:center}
 .plus.small span{display:none}
-/* 감사일기는 카드 한 장에 한 줄씩 적는다 */
+/* 한줄감사는 카드 한 장에 한 줄씩 적는다. 글이 길면 같은 글을 담은 ::after가 칸을 아래로 늘린다 */
 .gs{background:var(--card);border:1px solid var(--edge);border-radius:var(--r16);overflow:hidden}
 .gs:focus-within{border-color:var(--brand);box-shadow:0 0 0 4px var(--tint)}
-.gs .f,.gs .one{display:block;width:100%;min-height:54px;padding:13px 17px;border:0;border-radius:0;outline:0;background:none;box-shadow:none}
-.gs .one{padding-left:34px;background:radial-gradient(circle at 20px 50%,var(--lav) 3px,transparent 3.6px)}
+.gs .f,.gs .one textarea,.gs .one::after{display:block;width:100%;min-height:54px;padding:13px 17px;border:0;border-radius:0;outline:0;background:none;box-shadow:none}
+.gs .one{display:grid;background:radial-gradient(circle at 20px 27px,var(--lav) 3px,transparent 3.6px)}
+.gs .one textarea,.gs .one::after{grid-area:1/1;min-width:0;padding-left:34px;font-size:1rem;white-space:pre-wrap}
+.gs .one textarea{resize:none;overflow:hidden}
+.gs .one::after{box-sizing:border-box;content:attr(data-text) ' ';visibility:hidden}
+.seg+.gs{margin-top:12px}
 .gs #title{font-weight:600}
 .gs .trow>button{margin-left:8px;border:0}
 .gs>*+*{border-top:1px solid var(--line)!important}
