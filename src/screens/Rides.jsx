@@ -7,7 +7,7 @@ import { back, go } from '../lib/router.js';
 import { allStops, findStop, korTime, planText, samePlace } from '../../shared/ride.js';
 import AppHeader from '../AppHeader.jsx';
 import Pull from '../Pull.jsx';
-import { Aff, BackHeader, Confirm, Empty, Fab, Icon, Sheet, SubmitBar, useApp, useLoad, Wait } from '../ui.jsx';
+import { Aff, BackHeader, Confirm, Empty, enterMoves, Fab, Icon, Sheet, SubmitBar, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 import { PushCard } from './Alerts.jsx';
 import { AskCard, SeatSheet } from './RideParts.jsx';
 import { remember, useRemembered } from './Feed.jsx';
@@ -166,7 +166,8 @@ export function Ride({ id }) {
       </main>
       {canAsk && !r.mine && <div className="bar"><button className={me.is_admin ? 'btn g' : 'btn done'} onClick={() => go(`askride-${id}`)}>{me.is_admin ? '나도 탑승 신청하기' : '운행 신청하기'}</button></div>}
       {sheet === 'drop' && (
-        <Confirm label="신청 취소" ok="신청 취소하기" danger busy={busy} onOk={() => change(() => api.dropRideAsk(id), '신청을 취소했어요')} onClose={() => setSheet(null)}>이 운행 신청을 취소할까요?</Confirm>
+        <Confirm label="신청 취소" ok="신청 취소하기" danger busy={busy} onOk={() => change(() => api.dropRideAsk(id), '신청을 취소했어요')} onClose={() => setSheet(null)}
+          note={seat && `${korTime(seat.stop.time)} ${seat.stop.place} ${seat.car.name} 자리도 없어져요`}>{r.title} 운행 신청을 취소할까요?</Confirm>
       )}
       {sheet?.drive && (
         <DriveSheet car={sheet.drive} busy={busy} onClose={() => setSheet(null)} onDrive={(phone) => change(() => api.drive(id, sheet.drive.id, phone), `${sheet.drive.name} 운행을 맡았어요. 고맙습니다`)} />
@@ -321,20 +322,21 @@ export function RideAsk({ id }) {
   const { data: r, failed, load } = useLoad(() => api.getRide(id));
   const [d, setD] = useState(null);
   const [busy, setBusy] = useState(false);
+  const wrong = useWrong(d);
   useEffect(() => {
     if (r && !d) setD(r.mine ? { ...r.mine } : { place: '', people: 1, note: '', stop: null });
   }, [r]);
 
   async function submit(e) {
     e.preventDefault();
-    if (!d.place.trim()) return say('탈 곳을 적어주세요');
+    if (!d.place.trim()) return wrong.fail(r.places.length || r.cars.length ? '탈 곳을 적거나 아래에서 골라주세요.' : '탈 곳을 적어주세요.', 'place');
     setBusy(true);
     try {
       await api.askRide(id, { place: d.place, people: d.people, note: d.note, stop: d.stop });
       say(r.mine ? '신청을 바꿨어요' : '운행을 신청했어요');
       back(`ride-${id}`);
     } catch (err) {
-      say(errorText(err));
+      wrong.failed(err);
       setBusy(false);
     }
   }
@@ -353,10 +355,11 @@ export function RideAsk({ id }) {
         <Wait ready={!!r} failed={failed} onRetry={load} />
         {closed && <Empty>신청이 마감되었어요.</Empty>}
         {d && !closed && (
-          <form id="ask" onSubmit={submit}>
+          <form id="ask" onSubmit={submit} onKeyDown={(e) => enterMoves(e, true)}>
             <p className="ridefor"><b>{r.title}</b>{dayLine(r)}</p>
             <label htmlFor="place">어디에서 타시나요?</label>
-            <input className="f" id="place" maxLength={40} placeholder="예: 하양역 앞, ○○아파트 정문" value={d.place} onChange={(e) => setD({ ...d, place: e.target.value, stop: null })} />
+            <input className="f" {...wrong.on('place')} maxLength={40} placeholder="예: 하양역 앞, ○○아파트 정문" value={d.place} onChange={(e) => setD({ ...d, place: e.target.value, stop: null })} />
+            {wrong.why('place')}
             {stops.some((x) => near(x.stop.place)) && <p className="hint t">시간표에서 고르면 탑승 시간이 바로 정해져요.</p>}
             <div className="places">
               {stops.filter((x) => near(x.stop.place)).map(({ car, stop }) => (
@@ -380,7 +383,7 @@ export function RideAsk({ id }) {
           </form>
         )}
       </main>
-      {d && !closed && <SubmitBar form="ask" disabled={busy}>{busy ? '보내는 중' : r.mine ? '바꾸기' : '신청하기'}</SubmitBar>}
+      {d && !closed && <SubmitBar form="ask" disabled={busy} note={wrong.why()}>{busy ? '보내는 중' : r.mine ? '바꾸기' : '신청하기'}</SubmitBar>}
     </>
   );
 }
@@ -391,11 +394,12 @@ export function RideForm({ id }) {
   const { data: old, failed, load } = useLoad(async () => (id ? api.getRide(id) : null), [id]);
   const [d, setD] = useState(id ? null : { title: '', day: weekday(today()) ? addDays(sundayOf(today()), 7) : today(), starts: '', note: '' });
   const [busy, setBusy] = useState(false);
+  const wrong = useWrong(d);
   useEffect(() => { if (old) setD({ title: old.title, day: old.day, starts: old.starts, note: old.note }); }, [old]);
 
   async function submit(e) {
     e.preventDefault();
-    if (!d.title.trim()) return say('예배나 행사 이름을 적어주세요');
+    if (!d.title.trim()) return wrong.fail('예배나 행사 이름을 적어주세요.', 'title');
     setBusy(true);
     try {
       const saved = await api.saveRide({ ...d, id });
@@ -403,7 +407,7 @@ export function RideForm({ id }) {
       if (id) back(`ride-${id}`);
       else go(`ride-${saved.id}`, { replace: true });
     } catch (err) {
-      say(errorText(err));
+      wrong.failed(err);
       setBusy(false);
     }
   }
@@ -417,9 +421,10 @@ export function RideForm({ id }) {
       <main>
         <Wait ready={d} failed={failed} onRetry={load} />
         {d && (
-          <form id="ride" onSubmit={submit}>
+          <form id="ride" onSubmit={submit} onKeyDown={enterMoves}>
             <label htmlFor="title">예배나 행사 이름</label>
-            <input className="f" id="title" maxLength={40} placeholder="예: 주일 2부 예배, 성탄감사예배" value={d.title} onChange={set('title')} />
+            <input className="f" {...wrong.on('title')} maxLength={40} placeholder="예: 주일 2부 예배, 성탄감사예배" value={d.title} onChange={set('title')} />
+            {wrong.why('title')}
             <div className="pair">
               <div><label htmlFor="day">날짜</label><input className="f" id="day" type="date" required min={today()} value={d.day} onChange={set('day')} /></div>
               <div><label htmlFor="starts">시작 시각 (선택)</label><input className="f" id="starts" type="time" value={d.starts} onChange={set('starts')} /></div>
@@ -430,7 +435,7 @@ export function RideForm({ id }) {
           </form>
         )}
       </main>
-      {d && <SubmitBar form="ride" disabled={busy}>{busy ? '올리는 중' : id ? '저장하기' : '신청받기 시작'}</SubmitBar>}
+      {d && <SubmitBar form="ride" disabled={busy} note={wrong.why()}>{busy ? '올리는 중' : id ? '저장하기' : '신청받기 시작'}</SubmitBar>}
     </>
   );
 }

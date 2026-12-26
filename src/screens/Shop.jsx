@@ -5,7 +5,7 @@ import Chips from '../Chips.jsx';
 import { useSwipe } from '../lib/swipe.js';
 import { errorText, when } from '../lib/format.js';
 import { getItem, itemLabel, ITEMS, RULES, tier } from '../../shared/shop.js';
-import { Avatar, BackHeader, Empty, Sheet, SubmitBar, useApp, useLoad, Wait } from '../ui.jsx';
+import { Avatar, BackHeader, Empty, Sheet, SubmitBar, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 import { COIN, Goods, isShiny, ItemArt, Sticker } from '../Items.jsx';
 
 const TABS = [['sticker', '스티커'], ['verse', '말씀카드'], ['postcard', '엽서'], ['box', '보관함']];
@@ -188,18 +188,21 @@ export function Give({ itemId, to }) {
   const [person, setPerson] = useState(to || null);
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
+  const wrong = useWrong(person + body);
+  const target = people?.find((p) => p.id === person);
+  // 이름이 같은 사람이 있으면 소속을 함께 보여준다
+  const twins = (p) => people.some((x) => x !== p && x.name === p.name);
 
   async function send(e) {
     e.preventDefault();
-    const target = people?.find((p) => p.id === person);
-    if (!target) return say('받는 사람을 골라주세요');
+    if (!target) return wrong.fail('받는 사람을 골라주세요.', 'who');
     setBusy(true);
     try {
       await api.gift(target.id, item.id, body);
       say(`${target.name}님에게 선물했어요`);
       back('shop');
     } catch (err) {
-      say(errorText(err));
+      wrong.failed(err);
       setBusy(false);
     }
   }
@@ -211,17 +214,18 @@ export function Give({ itemId, to }) {
       <main>
         <form id="give" onSubmit={send}>
           <div className="view1" style={{ paddingTop: 14 }}><ItemArt item={item} /><span className="t">{itemLabel(item)}</span></div>
-          <p className="lab">받는 사람</p>
+          <p className="lab" id="who">받는 사람</p>
+          {wrong.why('who')}
           <Wait ready={!!people} failed={failed} onRetry={load} />
           {people?.length === 0 && <p className="t">같은 모임에 있는 교인에게 선물할 수 있어요. 아직 아무도 없어요.</p>}
           <div className="pick">
-            {people?.map((p) => <button key={p.id} type="button" className="chip" aria-pressed={p.id === person} onClick={() => setPerson(p.id)}>{p.name}</button>)}
+            {people?.map((p) => <button key={p.id} type="button" className="chip" aria-pressed={p.id === person} onClick={() => setPerson(p.id)}>{p.name}{twins(p) && p.aff && <small>{p.aff}</small>}</button>)}
           </div>
-          <label htmlFor="words">함께 보낼 말</label>
-          <textarea className="f" id="words" rows={3} maxLength={200} placeholder="마음을 전해보세요 (선택)" value={body} onChange={(e) => setBody(e.target.value)} />
+          <label htmlFor="words">함께 보낼 말 (선택)</label>
+          <textarea className="f" id="words" rows={3} maxLength={200} placeholder="마음을 전해보세요" value={body} onChange={(e) => setBody(e.target.value)} />
         </form>
       </main>
-      <SubmitBar form="give" disabled={busy}>보내기</SubmitBar>
+      <SubmitBar form="give" disabled={busy} note={wrong.why()}>{busy ? '보내는 중' : target ? `${target.name}님에게 보내기` : '보내기'}</SubmitBar>
     </>
   );
 }
