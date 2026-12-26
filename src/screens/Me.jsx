@@ -3,6 +3,7 @@ import * as api from '../lib/api.js';
 import { back, go } from '../lib/router.js';
 import { errorText, passwordProblem } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
+import { isDark, setDark } from '../lib/theme.js';
 import { disablePush, enablePush, PUSH_TEXT, pushState } from '../lib/push.js';
 import { COIN } from '../Items.jsx';
 import { Avatar, AvatarPicker, BackHeader, ChurchLogo, Confirm, FarmPicker, Icon, Password, Segments, Sheet, SubmitBar, useApp, useLoad, useWrong } from '../ui.jsx';
@@ -48,6 +49,7 @@ export default function Me({ tab }) {
         <Segments options={[['normal', '보통'], ['large', '크게'], ['huge', '아주 크게']]} value={font} onChange={setFont} />
         <h2 className="sect">설정</h2>
         <div className="rows">
+          <DarkSwitch />
           <PushSwitch />
           <PeekSwitch />
           <button onClick={() => setAsking('password')}><span>비밀번호 바꾸기</span><Icon name="next" size={18} /></button>
@@ -61,6 +63,16 @@ export default function Me({ tab }) {
           onOk={() => api.logout().then(loadMe, (e) => say(errorText(e)))} onClose={() => setAsking(null)}>로그아웃할까요?</Confirm>
       )}
     </>
+  );
+}
+
+// 이 기기에서 어두운 화면으로 볼지
+function DarkSwitch() {
+  const [on, setOn] = useState(isDark);
+  return (
+    <button role="switch" aria-checked={on} onClick={() => { setDark(!on); setOn(!on); }}>
+      <span>다크모드</span><i className="sw" />
+    </button>
   );
 }
 
