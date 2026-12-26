@@ -4,7 +4,7 @@ import { go } from '../lib/router.js';
 import { when } from '../lib/format.js';
 import { alertSubject, alertText, openAlert } from '../lib/alerts.js';
 import { enablePush, PUSH_TEXT, pushState } from '../lib/push.js';
-import { Aff, Avatar, BackHeader, Empty, Fab, Icon, Segments, ShareBadge, Thumb, useApp, useLoad, Wait } from '../ui.jsx';
+import { Avatar, BackHeader, Empty, Fab, Icon, PeopleFind, Segments, ShareBadge, Thumb, useApp, useLoad, Wait } from '../ui.jsx';
 import Pull from '../Pull.jsx';
 import { Unread } from './Groups.jsx';
 
@@ -80,20 +80,13 @@ function Inbox({ reload }) {
 // 같은 모임 사람 가운데 골라 1:1 채팅을 시작한다
 export function NewChat() {
   const { data: people, failed, load } = useLoad(api.listCircle);
-  const [find, setFind] = useState('');
-  const found = people?.filter((p) => p.name.includes(find.trim()));
   return (
     <>
       <BackHeader title="새 채팅" fallback="alerts-message" />
       <main>
         <Wait ready={!!people} failed={failed} onRetry={load} />
-        {people?.length > 0 && <input className="f" aria-label="이름 찾기" placeholder="이름 찾기" value={find} onChange={(e) => setFind(e.target.value)} />}
-        {found?.length > 0 && <div className="list" style={{ marginTop: 12 }}>{found.map((p) => (
-          <button key={p.id} className="al" onClick={() => go(`dm-${p.id}`, { replace: true })}>
-            <Avatar name={p.name} photo={p.avatar} /><span><b>{p.name}</b><Aff>{p.aff}</Aff></span>
-          </button>
-        ))}</div>}
-        {found?.length === 0 && <Empty>{find.trim() ? '찾는 이름이 없어요' : '아직 같은 모임 사람이 없어요'}</Empty>}
+        {people?.length > 0 && <PeopleFind people={people} onPick={(p) => go(`dm-${p.id}`, { replace: true })} />}
+        {people?.length === 0 && <Empty>아직 같은 모임 사람이 없어요</Empty>}
       </main>
     </>
   );

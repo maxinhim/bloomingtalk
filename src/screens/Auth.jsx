@@ -33,6 +33,7 @@ export default function Auth() {
     if (joining && info.code && !code) return wrong.fail('가입 코드를 적어주세요', 'code');
     if (emailProblem(email)) return wrong.fail(emailProblem(email), 'email');
     if (joining ? passwordProblem(password) : !password) return wrong.fail(passwordProblem(password), 'password');
+    if (joining && password !== form.get('again')) return wrong.fail(form.get('again') ? '비밀번호가 서로 달라요. 다시 확인해주세요.' : '비밀번호를 한 번 더 적어주세요', 'again');
     setBusy(true);
     wrong.clear();
     try {
@@ -84,6 +85,13 @@ export default function Auth() {
         <Password {...wrong.on('password')} name="password" required
           autoComplete={joining ? 'new-password' : 'current-password'} placeholder={joining ? '8자 이상' : ''} />
         {wrong.why('password')}
+        {joining && (
+          <>
+            <label htmlFor="again">비밀번호 확인</label>
+            <Password {...wrong.on('again')} name="again" required autoComplete="new-password" placeholder="한 번 더 적어주세요" />
+            {wrong.why('again')}
+          </>
+        )}
         {wrong.why()}
         <button className="btn" disabled={busy}>{busy ? '잠시만요' : joining ? '가입하기' : '로그인'}</button>
         <button type="button" className="btn g" onClick={() => { setJoining(!joining); view.current.scrollTop = 0; }}>

@@ -3,7 +3,7 @@ import * as api from '../lib/api.js';
 import { back, finish } from '../lib/router.js';
 import { sermonName } from '../lib/dates.js';
 import { AUDIENCE, KINDS } from '../lib/kinds.js';
-import { BackHeader, Empty, enterMoves, Icon, Photo, Resume, Segments, SubmitBar, Wait, farmName, realFarms, useApp, useWrong } from '../ui.jsx';
+import { BackHeader, Confirm, Empty, enterMoves, Icon, Photo, Resume, Segments, SubmitBar, Wait, farmName, realFarms, useApp, useWrong } from '../ui.jsx';
 import { forget } from './Feed.jsx';
 import { Cards, Sticker } from '../Items.jsx';
 import DecoSheet from './DecoSheet.jsx';
@@ -66,6 +66,7 @@ function Editor({ kind, original, sermon, farms, initial }) {
   const [keepPhoto, setKeepPhoto] = useState(!!original?.photo_id);
   const [picking, setPicking] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [resumed, setResumed] = useState(() => !original && hasText(initial));
   const wrong = useWrong(d);
   const focusLast = useRef(false);
@@ -74,6 +75,7 @@ function Editor({ kind, original, sermon, farms, initial }) {
   // 공동체나 목장에 공개하려는데 소속이 없는지, 담당 교역자라 목장을 골라야 하는지
   const homeless = ['community', 'farm'].includes(d.audience) && !me.community_id && d.audience !== original?.audience;
   const choosing = d.audience === 'farm' && !!farms;
+  const openTo = choosing ? '고른 목장 사람들만 볼 수 있어요' : AUDIENCE[d.audience].note;
 
   useEffect(() => {
     if (!original) localStorage.setItem(draftKey(me.id, kind), JSON.stringify(d));
@@ -105,7 +107,7 @@ function Editor({ kind, original, sermon, farms, initial }) {
     say('쓰던 글을 비웠어요', { label: '되돌리기', run: () => setD(was) });
   }
 
-  async function submit(e) {
+  function submit(e) {
     e.preventDefault();
     if (kind === 'morning' && !d.body.trim()) return wrong.fail('묵상을 적어주세요', 'body');
     if (kind === 'thanks' && !d.items.some((x) => x.trim())) return wrong.fail('감사한 일을 한 가지 이상 적어주세요', 'one-0');
@@ -113,6 +115,13 @@ function Editor({ kind, original, sermon, farms, initial }) {
     if (kind === 'comm' && !d.body.trim() && !photo && !keepPhoto) return wrong.fail('나눌 이야기를 적어주세요', 'body');
     if (homeless) return wrong.fail('내 정보에서 공동체와 목장을 먼저 정해주세요. 또는 공개 범위를 바꿔주세요.');
     if (choosing && !d.farm) return wrong.fail('공개할 목장을 골라주세요', 'openfarm');
+    // 묵상과 감사일기는 실수로 올리지 않게 한 번 묻는다
+    if (!original && ['morning', 'thanks'].includes(kind)) return setAsking(true);
+    save();
+  }
+
+  async function save() {
+    setAsking(false);
     setBusy(true);
     try {
       const { earned } = await api.savePost({
@@ -207,12 +216,13 @@ function Editor({ kind, original, sermon, farms, initial }) {
               )}
               {wrong.why('openfarm')}
               <p className="t hint" aria-live="polite">
-                {homeless ? '내 정보에서 공동체와 목장을 먼저 정해주세요' : choosing ? '고른 목장 사람들만 볼 수 있어요' : AUDIENCE[d.audience].note}
+                {homeless ? '내 정보에서 공동체와 목장을 먼저 정해주세요' : openTo}
               </p></>
           )}
         </form>
       </main>
       <SubmitBar form="write" disabled={busy} note={wrong.why()}>{busy ? (original ? '저장하는 중' : '올리는 중') : original ? '저장' : '올리기'}</SubmitBar>
+      {asking && <Confirm label="올리기 확인" note={openTo} ok="올리기" no="계속 쓰기" onOk={save} onClose={() => setAsking(false)}>{kind === 'morning' ? '묵상을' : '감사일기를'} 올릴까요?</Confirm>}
       {picking && (
         <DecoSheet only={picking} sticker={d.sticker} used={[...d.cards, ...(d.sticker ? [d.sticker] : [])]}
           owned={original ? [...original.cards, ...(original.sticker ? [original.sticker] : [])] : []} onPick={pickItem} onClose={() => setPicking(null)} />

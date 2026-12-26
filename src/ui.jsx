@@ -272,12 +272,32 @@ export function Sheet({ label, onClose, children }) {
   ), document.getElementById('app'));
 }
 
+// 이름으로 사람 찾기. 사람이 많아도 화면이 길어지지 않게 앞의 몇 명만 보여주고 나머지는 이름으로 찾게 한다
+const SHOWN = 30;
+export function PeopleFind({ people, onPick }) {
+  const [find, setFind] = useState('');
+  const word = find.replace(/\s/g, '');
+  const found = people.filter((p) => p.name.replace(/\s/g, '').includes(word));
+  return (
+    <>
+      <input className="f" type="search" enterKeyHint="search" autoComplete="off" aria-label="이름 찾기" placeholder="이름 찾기" value={find}
+        onChange={(e) => setFind(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} />
+      <div className="list found">{found.slice(0, SHOWN).map((p) => (
+        <button key={p.id} type="button" className="al" onClick={() => onPick(p)}>
+          <Avatar name={p.name} photo={p.avatar} /><span><b>{p.name}</b><Aff>{p.aff}</Aff></span>
+        </button>
+      ))}</div>
+      <p className="t" role="status">{!found.length ? '찾는 이름이 없어요' : found.length > SHOWN && `${found.length}명 가운데 ${SHOWN}명만 보여요. 이름을 적어 찾아보세요.`}</p>
+    </>
+  );
+}
+
 // 한 번 더 묻는 창. 되돌릴 수 없는 일(danger)은 주된 단추의 진한 보라를 쓰지 않고, 처음 초점도 닫기에 둔다
-export const Confirm = ({ label, note, ok, danger, busy, onOk, onClose, children }) => (
+export const Confirm = ({ label, note, ok, no = '닫기', danger, busy, onOk, onClose, children }) => (
   <Sheet label={label} onClose={onClose}>
     <p>{children}{note && <span className="t">{note}</span>}</p>
     <button className={danger ? 'btn danger' : 'btn'} disabled={busy} onClick={onOk}>{ok}</button>
-    <button className="btn g" data-safe={danger} onClick={onClose}>닫기</button>
+    <button className="btn g" data-safe={danger} onClick={onClose}>{no}</button>
   </Sheet>
 );
 
