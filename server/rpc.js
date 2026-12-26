@@ -18,15 +18,17 @@ const ALERT = `select n.id, n.kind, n.item, n.is_read, n.created_at, n.post_id, 
     from notifications n join users a on a.id = n.actor_id left join posts p on p.id = n.post_id left join groups g on g.id = n.group_id left join rides r on r.id = n.ride_id
     where n.user_id = $1 and (p.id is null or ${posts.VISIBLE})`;
 
-// 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트, 승인 대기(대표 관리자).
+// 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트, 승인 대기(대표 관리자), 차량 배정을 기다리는 인원(관리자).
 // news는 아직 보지 않은 것 가운데 종류마다 가장 나중 것 하나다
 async function badges(_a, u) {
   const { activity, room, direct: talk, deal: item, ...counts } = await db.one(`select talent,
     (select count(*) from notifications where user_id = $1 and not is_read) as unread, ${UNREAD} as messages,
     case when $3 then (select count(*) from users where status = 'pending') else 0 end as pending,
+    case when $4 then (select coalesce(sum(a.people), 0) from ride_asks a join rides r on r.id = a.ride_id
+      where a.stop is null and r.day >= (now() at time zone 'Asia/Seoul')::date) else 0 end as waiting,
     (select row_to_json(x) from (${ALERT} and not n.is_read order by n.id desc limit 1) x) as activity,
     ${NEWEST}
-  from users where id = $1`, [u.id, u.groups, u.is_owner]);
+  from users where id = $1`, [u.id, u.groups, u.is_owner, u.is_admin]);
   return { ...counts, news: { activity, room, direct: talk, deal: item } };
 }
 
@@ -42,7 +44,7 @@ async function shop(_a, u) {
   const [{ talent }, inventory, gifts] = await Promise.all([
     db.one('select talent from users where id = $1', [u.id]),
     db.rows('select item, qty from inventory where user_id = $1 and qty > 0', [u.id]),
-    db.rows(`select x.id, x.item, x.body, x.created_at, x.from_id = $1 as sent, w.name as other from gifts x
+    db.rows(`select x.id, x.item, x.body, x.created_at, x.from_id = $1 as sent, w.id as other_id, w.name as other from gifts x
       join users w on w.id = case when x.from_id = $1 then x.to_id else x.from_id end
       where $1 in (x.from_id, x.to_id) order by x.id desc limit 30`, [u.id]),
   ]);
@@ -77,7 +79,7 @@ const MEMBER = {
   badges, alerts, shop, talent, gift, buy: buyItem, changePassword: auth.changePassword,
   posts: posts.posts, post: posts.post, savePost: posts.savePost, deletePost: posts.deletePost, setShareStatus: posts.setShareStatus,
   decorate: posts.decorate, setLike: posts.setLike, comments: posts.comments, addComment: posts.addComment, deleteComment: posts.deleteComment,
-  countMine: posts.countMine, boards: posts.boards, sermon: posts.sermon, latestSermon: posts.latestSermon,
+  countMine: posts.countMine, profile: posts.profile, boards: posts.boards, sermon: posts.sermon, latestSermon: posts.latestSermon,
   groups: groups.groups, people: groups.people, circle: groups.circle, saveClub: groups.saveClub, deleteClub: groups.deleteClub,
   applyClub: groups.applyClub, leaveClub: groups.leaveClub, answerClub: groups.answerClub, chat: groups.chat, say: groups.say, saveMe: groups.saveMe, setAvatar,
   inbox, person, direct, sayDirect, openDeal, deal, dealChat, sayDeal, pushKey, savePush, dropPush, notice: notices.notice,

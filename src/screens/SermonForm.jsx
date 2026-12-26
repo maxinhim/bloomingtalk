@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
 import { back, go } from '../lib/router.js';
 import { errorText } from '../lib/format.js';
-import { BackHeader, Empty, Failed, Sheet, SubmitBar, useApp } from '../ui.jsx';
+import { BackHeader, Confirm, Empty, enterMoves, Resume, SubmitBar, useApp, useWrong, Wait } from '../ui.jsx';
 import { clearFeeds } from './Feed.jsx';
 import { useSermon } from './Sermon.jsx';
 
@@ -27,26 +27,31 @@ export default function SermonForm({ id, date }) {
   const { me } = useApp();
   const { sermon, failed, load } = useSermon(id);
   const title = id ? '설교 수정' : '설교 등록';
-  if (!me.is_admin) return <><BackHeader title={title} fallback="morning" /><main><Empty>관리자만 쓸 수 있어요.</Empty></main></>;
-  if (id && !sermon) return <><BackHeader title={title} fallback="morning" /><main>{failed && <Failed onRetry={load} />}</main></>;
+  if (!me.is_admin) return <><BackHeader title={title} fallback="morning" /><main><Empty>관리자만 쓸 수 있어요</Empty></main></>;
+  if (id && !sermon) return <><BackHeader title={title} fallback="morning" /><main><Wait ready={false} failed={failed} onRetry={load} /></main></>;
   return <Editor title={title} sermon={sermon} date={date} />;
 }
 
 function Editor({ title, sermon, date }) {
   const { say } = useApp();
+  const blank = { preached_on: date || lastSunday(), title: '', subtitle: '', passage: '', scripture: '', summary: '' };
   const [d, setD] = useState({
-    preached_on: date || lastSunday(), title: '', subtitle: '', passage: '', scripture: '', summary: '',
+    ...blank,
     ...(sermon && Object.fromEntries(['preached_on', 'title', 'subtitle', 'passage', 'scripture', 'summary'].map((k) => [k, sermon[k]]))),
   });
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [resumed, setResumed] = useState(false);
+  const wrong = useWrong(d);
 
   // 새로 고쳐도 쓰던 내용이 남게 한다
   useEffect(() => {
     if (sermon) return;
     try {
       const saved = JSON.parse(localStorage.getItem('draft-sermon'));
-      if (saved) setD((prev) => ({ ...prev, ...saved, ...(date && { preached_on: date }) }));
+      if (!saved) return;
+      setD((prev) => ({ ...prev, ...saved, ...(date && { preached_on: date }) }));
+      setResumed(['title', 'subtitle', 'passage', 'scripture', 'summary'].some((key) => saved[key]?.trim()));
     } catch { /* 저장된 초안이 없거나 깨졌으면 새로 쓴다 */ }
   }, []);
   const set = (key, value) => setD((prev) => {
@@ -55,20 +60,29 @@ function Editor({ title, sermon, date }) {
     return next;
   });
 
+  function startOver() {
+    const was = d;
+    setResumed(false);
+    setD(blank);
+    localStorage.removeItem('draft-sermon');
+    say('쓰던 설교를 비웠어요', { label: '되돌리기', run: () => { setD(was); localStorage.setItem('draft-sermon', JSON.stringify(was)); } });
+  }
+
   async function submit(e) {
     e.preventDefault();
-    if (!d.title.trim() || !d.passage.trim()) return say('제목과 성경 구절을 적어주세요');
+    if (!d.title.trim()) return wrong.fail('설교 제목을 적어주세요', 'title');
+    if (!d.passage.trim()) return wrong.fail('성경 구절을 적어주세요', 'passage');
     setBusy(true);
     try {
       const fields = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim()]));
       const { id } = await api.saveSermon(sermon?.id, fields);
       if (!sermon) localStorage.removeItem('draft-sermon');
       clearFeeds();
-      say(sermon ? '저장했어요' : '설교를 등록했어요');
+      say(sermon ? '저장했어요' : '설교를 올렸어요');
       if (sermon) back(`board-${id}`);
       else go(`board-${id}`, { replace: true });
     } catch (err) {
-      say(errorText(err));
+      wrong.failed(err);
       setBusy(false);
     }
   }
@@ -87,10 +101,11 @@ function Editor({ title, sermon, date }) {
 
   const field = (key, label, props) => (
     <><label htmlFor={key}>{label}</label>
-      <input className="f" id={key} value={d[key]} onChange={(e) => set(key, e.target.value)} {...props} /></>
+      <input className="f" {...wrong.on(key)} value={d[key]} onChange={(e) => set(key, e.target.value)} {...props} />{wrong.why(key)}</>
   );
-  const area = (key, label, props) => (
+  const area = (key, label, hint, props) => (
     <><label htmlFor={key}>{label}</label>
+      <p className="t how">{hint}</p>
       <textarea className="f" id={key} value={d[key]} onChange={(e) => set(key, e.target.value)} {...props} /></>
   );
 
@@ -98,23 +113,20 @@ function Editor({ title, sermon, date }) {
     <>
       <BackHeader title={title} fallback={sermon ? `board-${sermon.id}` : 'morning'} />
       <main>
-        <form id="sermon" onSubmit={submit}>
+        <form id="sermon" onSubmit={submit} onKeyDown={enterMoves}>
+          {resumed && <Resume onReset={startOver}>전에 쓰던 설교예요</Resume>}
           {field('preached_on', '주일 날짜', { type: 'date', required: true })}
-          {field('title', '설교 제목', { maxLength: 100 })}
-          {field('subtitle', '부제', { maxLength: 100 })}
+          {field('title', '설교 제목', { maxLength: 100, placeholder: '예: 함께 걷는 길' })}
+          {field('subtitle', '부제 (선택)', { maxLength: 100 })}
           {field('passage', '성경 구절', { maxLength: 60, placeholder: '예: 시편 2편 1-12절' })}
-          {area('summary', '설교 요약', { rows: 10, maxLength: 20000, placeholder: SUMMARY_FORMAT })}
-          {area('scripture', '성경 본문', { rows: 6, maxLength: 20000, placeholder: '한 줄에 한 절씩, 절 번호로 시작해주세요' })}
+          {area('summary', '설교 요약 (선택)', <>줄 앞에 <b>1.</b>, <b>답:</b>, <b>-</b>, <b>적용:</b>을 붙이면 알아보기 좋게 나뉘어요</>, { rows: 10, maxLength: 20000, placeholder: SUMMARY_FORMAT })}
+          {area('scripture', '성경 본문 (선택)', '한 줄에 한 절씩, 절 번호로 시작해주세요', { rows: 6, maxLength: 20000 })}
         </form>
         {sermon && <button className="link" onClick={() => setAsking(true)}>설교 삭제</button>}
       </main>
-      <SubmitBar form="sermon" disabled={busy}>{sermon ? '저장' : '등록'}</SubmitBar>
+      <SubmitBar form="sermon" disabled={busy} note={wrong.why()}>{busy ? (sermon ? '저장하는 중' : '올리는 중') : sermon ? '저장' : '올리기'}</SubmitBar>
       {asking && (
-        <Sheet label="삭제 확인" onClose={() => setAsking(false)}>
-          <p>이 설교를 삭제할까요?</p>
-          <button className="btn g" onClick={() => setAsking(false)}>취소</button>
-          <button className="btn" onClick={remove}>삭제</button>
-        </Sheet>
+        <Confirm label="삭제 확인" ok="삭제하기" danger onOk={remove} onClose={() => setAsking(false)}>이 설교를 삭제할까요?</Confirm>
       )}
     </>
   );

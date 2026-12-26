@@ -2,7 +2,7 @@ import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { errorText } from '../lib/format.js';
 import { ITEMS, MAX_CARDS } from '../../shared/shop.js';
-import { Failed, Sheet, useApp, useLoad } from '../ui.jsx';
+import { Sheet, useApp, useLoad, Wait } from '../ui.jsx';
 import { Goods } from '../Items.jsx';
 
 const count = (ids, id) => ids.filter((x) => x === id).length;
@@ -50,7 +50,7 @@ export default function DecoSheet({ post, only, owned = [], used = [], sticker, 
   return (
     <Sheet label="꾸미기" onClose={onClose}>
       <p>{empty ? (only === 'sticker' ? '가진 스티커가 없어요' : '붙일 것이 없어요') : title}</p>
-      {failed && <Failed onRetry={load} />}
+      <Wait ready={!!data} failed={failed} onRetry={load} />
       {items.length > 0 && <Goods className="scroll" items={items} counts={Object.fromEntries(items.map((x) => [x.id, left(x.id)]))} onPick={attach} />}
       {current && only !== 'card' && <button type="button" className="btn g" onClick={detach}>붙인 스티커 떼기</button>}
       <button type="button" className={`btn ${empty ? '' : 'g'}`} onClick={() => { onClose(); go('shop'); }}>상점 가기</button>

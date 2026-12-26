@@ -84,7 +84,7 @@ export function AskCard({ name, people, place, note, seat, need, onClick }) {
     <button type="button" className={`ask${need ? ' need' : ''}`} onClick={onClick}>
       <b>{name}</b><span className="n">{people}명</span>
       <span className="where">{place}</span>
-      {note && <span className="memo">메모</span>}
+      {note && <span className="st need">메모</span>}
       {need ? <span className="do">배정</span> : <span className="at">{seat ? <>{seat.car.name} <time>{seat.stop.time ? korTime(seat.stop.time) : '시간 없음'}</time></> : '배정 전'}</span>}
     </button>
   );
@@ -104,7 +104,7 @@ export function SeatSheet({ head, place, cars, people, from, first, near, left, 
   const pick = (id) => { setCarId(id); setTiming(false); setTime(''); };
   return (
     <Sheet label="운행 배정" onClose={onClose}>
-      <div className="seathead">{left > 0 && <span className="st b">배정할 신청 {left}건</span>}{head}</div>
+      <div className="seathead">{left > 0 && <span className="st c">배정할 신청 {left}건</span>}{head}</div>
       <h3 className="step">몇 호차에 태울까요?</h3>
       <div className="carpick">
         {cars.map((c) => <button key={c.id} type="button" aria-pressed={c.id === carId} onClick={() => pick(c.id)}><b>{c.name}</b><small>{[c.area, `${count(c)}명`].filter(Boolean).join(' · ')}</small></button>)}
@@ -119,7 +119,7 @@ export function SeatSheet({ head, place, cars, people, from, first, near, left, 
           <>
             {stops.map((s) => (
               <button key={s.id} type="button" className="seatrow" disabled={busy} aria-pressed={s.id === from} onClick={() => (s.id === from ? onClose() : onStop(s.id))}>
-                <time>{s.time ? korTime(s.time) : '시간 없음'}</time><span>{s.place}{samePlace(s.place, place) && <em>신청한 곳</em>}</span>{people(s.id) > 0 && <small>{people(s.id)}명</small>}
+                <time>{s.time ? korTime(s.time) : '시간 없음'}</time><span>{s.place}{samePlace(s.place, place) && <span className="st">신청한 곳</span>}</span>{people(s.id) > 0 && <small>{people(s.id)}명</small>}
               </button>
             ))}
           </>

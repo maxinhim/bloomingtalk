@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { errorText } from '../lib/format.js';
-import { Avatar, BackHeader, communityName, Empty, Failed, FarmPicker, Icon, realFarms, Segments, Sheet, useApp, useLoad } from '../ui.jsx';
+import { Avatar, BackHeader, communityName, Confirm, Empty, FarmPicker, Icon, realFarms, Segments, Sheet, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 import { Fold } from './Groups.jsx';
 
 // 관리자용: 공동체와 목장 편성, 교인 소속
@@ -46,7 +46,7 @@ export default function Org() {
     setSheet({ type: 'remove', item, count, name: community ? `${community.name} ${item.name}` : communityName(item) });
   };
 
-  if (!me.is_admin) return <><BackHeader title="공동체·목장 관리" fallback="me" /><main><Empty>관리자만 볼 수 있어요.</Empty></main></>;
+  if (!me.is_admin) return <><BackHeader title="공동체·목장 관리" fallback="me" /><main><Empty>관리자만 볼 수 있어요</Empty></main></>;
   return (
     <>
       <BackHeader title="공동체·목장 관리" fallback="me">
@@ -54,7 +54,7 @@ export default function Org() {
       </BackHeader>
       <main>
         <Segments options={[['org', '공동체·목장'], ['people', '교인 소속']]} value={tab} onChange={setTab} />
-        {failed && <Failed onRetry={load} />}
+        <Wait ready={!!data} failed={failed} onRetry={load} />
         {tab === 'org' && org?.length === 0 && (
           <><Empty>아직 편성이 없어요.<br />받은 초기 자료 파일로 한 번에 넣을 수 있어요.</Empty>
             <label className="btn upload">초기 자료 불러오기<input type="file" accept=".json,application/json" onChange={importFile} /></label></>
@@ -93,23 +93,20 @@ export default function Org() {
           <button className="btn g" onClick={close}>닫기</button>
         </Sheet>
       ) : (
-        <Sheet key="remove" label="삭제 확인" onClose={close}>
-          <p>{sheet.name} 삭제할까요?<span className="t">이 모임의 글과 대화도 모두 사라져요</span></p>
-          <button className="btn g" onClick={close}>취소</button>
-          <button className="btn" onClick={() => run(() => api.deleteOrg(sheet.item.id), '삭제했어요')}>삭제</button>
-        </Sheet>
+        <Confirm key="remove" label="삭제 확인" note="이 모임의 글과 대화도 모두 사라져요" ok="삭제하기" danger onClose={close}
+          onOk={() => run(() => api.deleteOrg(sheet.item.id), '삭제했어요')}>{sheet.name}, 삭제할까요?</Confirm>
       ))}
     </>
   );
 }
 
 function EditSheet({ item, community, onSave, onRemove, onClose }) {
-  const { say } = useApp();
   const [name, setName] = useState(item?.name ?? '');
   const [leader, setLeader] = useState(item?.leader ?? '');
+  const wrong = useWrong(name);
   const save = (e) => {
     e.preventDefault();
-    if (!name.trim()) return say('이름을 적어주세요');
+    if (!name.trim()) return wrong.fail('이름을 적어주세요', 'org-name');
     onSave({ name, leader });
   };
   const kind = community ? '목장' : item?.is_dept ? '교육부서' : '공동체';
@@ -118,8 +115,9 @@ function EditSheet({ item, community, onSave, onRemove, onClose }) {
       <form onSubmit={save}>
         <p style={{ padding: 0 }}>{community && `${community.name} 공동체 · `}{kind} {item ? '수정' : '추가'}</p>
         <label htmlFor="org-name">이름</label>
-        <input className="f" id="org-name" maxLength={20} placeholder={community ? '예: 1목장' : '예: 남성A'} value={name} onChange={(e) => setName(e.target.value)} />
-        {community && <><label htmlFor="org-leader">목자</label>
+        <input className="f" {...wrong.on('org-name')} maxLength={20} placeholder={community ? '예: 1목장' : '예: 남성A'} value={name} onChange={(e) => setName(e.target.value)} />
+        {wrong.why('org-name')}
+        {community && <><label htmlFor="org-leader">목자 (선택)</label>
           <input className="f" id="org-leader" maxLength={20} placeholder="목자 이름" value={leader} onChange={(e) => setLeader(e.target.value)} /></>}
         <button className="btn" style={{ marginTop: 20 }}>저장</button>
       </form>
@@ -130,18 +128,18 @@ function EditSheet({ item, community, onSave, onRemove, onClose }) {
 }
 
 function MoveSheet({ org, member, onSave, onClose }) {
-  const { say } = useApp();
   const [place, setPlace] = useState({ community: org.find((c) => c.farms.some((f) => f.id === member.farm_id))?.id ?? null, farm: member.farm_id });
+  const wrong = useWrong(place);
   const save = (e) => {
     e.preventDefault();
-    if (!place.farm) return say('공동체와 목장을 골라주세요');
+    if (!place.farm) return place.community ? wrong.fail('목장을 골라주세요', 'farm') : wrong.fail('공동체를 골라주세요', 'community');
     onSave(place.farm);
   };
   return (
     <Sheet label="소속 수정" onClose={onClose}>
       <form onSubmit={save}>
         <p style={{ padding: 0 }}>{member.name}님의 소속</p>
-        <FarmPicker org={org} value={place} onChange={setPlace} />
+        <FarmPicker org={org} value={place} onChange={setPlace} wrong={wrong} />
         <button className="btn" style={{ marginTop: 20 }}>저장</button>
       </form>
       <button className="btn g" onClick={onClose}>닫기</button>

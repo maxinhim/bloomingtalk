@@ -38,8 +38,8 @@ export function SermonCard({ boards, board, onChoose }) {
       {me.is_admin && <button className="ic manage" aria-label="설교 관리" onClick={() => setMenu(true)}><Icon name="more" /></button>}
       {menu && (
         <Sheet label="설교 관리" onClose={() => setMenu(false)}>
-          <button className="btn g" onClick={() => go(`editboard-${board.id}`)}>설교 수정</button>
-          <button className="btn g" onClick={() => goRegister(boards)}>새 설교 등록</button>
+          <button className="btn g" onClick={() => go(`editboard-${board.id}`)}>설교 수정하기</button>
+          <button className="btn g" onClick={() => goRegister(boards)}>새 설교 등록하기</button>
           <button className="btn g" onClick={() => setMenu(false)}>닫기</button>
         </Sheet>
       )}

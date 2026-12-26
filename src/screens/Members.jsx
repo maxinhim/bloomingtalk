@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
 import { errorText, when } from '../lib/format.js';
-import { Avatar, BackHeader, Empty, Failed, Icon, Sheet, useApp, useLoad } from '../ui.jsx';
+import { Avatar, BackHeader, Confirm, Empty, Icon, Sheet, To, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 
 // 대표 관리자만 쓴다
 export default function Members() {
@@ -12,11 +12,11 @@ export default function Members() {
   const [asking, setAsking] = useState(null);
 
   const load = async () => {
-    setFailed(false);
     try {
       const [people, groups] = await Promise.all([api.listMembers(), api.listOrg()]);
       setMembers(people);
       setOrg(groups);
+      setFailed(false);
     } catch {
       setFailed(true);
     }
@@ -81,11 +81,11 @@ export default function Members() {
     const list = members.filter((m) => m.status === status);
     return list.length > 0 && (
       <section>
-        <h2 className="sect">{title} {list.length}</h2>
+        <h2 className="sect">{title} {list.length}명</h2>
         <div className="list">{list.map((m) => (
           <div className="member" key={m.id}>
-            <Avatar name={m.name} photo={m.avatar} size="s" />
-            <div><b>{m.name}</b>{m.is_admin && <span className="st role">{m.is_owner ? '대표 관리자' : '관리자'}</span>}<span className="t">{[m.aff, !m.is_admin && `${when(m.created_at)} 가입`].filter(Boolean).join(' · ')}</span></div>
+            <Avatar name={m.name} photo={m.avatar} size="s" of={m.status === 'approved' && m.id} />
+            <div>{m.status === 'approved' ? <To id={m.id} className="nm"><b>{m.name}</b></To> : <b>{m.name}</b>}{m.is_admin && <span className="st role">{m.is_owner ? '대표 관리자' : '관리자'}</span>}<span className="t">{[m.aff, !m.is_admin && `${when(m.created_at)} 가입`].filter(Boolean).join(' · ')}</span></div>
             {action(m)}
           </div>
         ))}</div>
@@ -101,8 +101,8 @@ export default function Members() {
     <>
       <BackHeader title="교인 관리" fallback="me" />
       <main>
-        {!me.is_owner && <Empty>대표 관리자만 볼 수 있어요.</Empty>}
-        {failed && !members && <Failed onRetry={load} />}
+        {!me.is_owner && <Empty>대표 관리자만 볼 수 있어요</Empty>}
+        {me.is_owner && <Wait ready={members} failed={failed} onRetry={load} />}
         {members && (
           <>
             <JoinCode />
@@ -127,20 +127,13 @@ export default function Members() {
         <PastorSheet key="pastor" org={org} member={asking.member} onClose={() => setAsking(null)} onSave={(title, dept) => setPastor(asking.member, title, dept)} />
       )}
       {asking?.step === 'admin' && (
-        <Sheet key="admin" label="관리자 지정" onClose={() => setAsking(null)}>
-          {asking.member.is_admin
-            ? <p>{asking.member.name}님의 관리자 권한을 뺄까요?<span className="t">교인으로는 그대로 쓸 수 있어요</span></p>
-            : <p>{asking.member.name}님을 관리자로 지정할까요?<span className="t">광고와 설교 올리기, 차량 운행, 공동체·목장 관리를 할 수 있어요</span></p>}
-          <button className="btn g" onClick={() => setAsking(null)}>취소</button>
-          <button className="btn" onClick={() => appoint(asking.member, !asking.member.is_admin)}>{asking.member.is_admin ? '해제' : '지정'}</button>
-        </Sheet>
+        <Confirm label="관리자 지정" ok={asking.member.is_admin ? '해제하기' : '지정하기'} onOk={() => appoint(asking.member, !asking.member.is_admin)} onClose={() => setAsking(null)}
+          note={asking.member.is_admin ? '교인으로는 그대로 쓸 수 있어요' : '광고와 설교 올리기, 차량 운행, 공동체·목장 관리를 할 수 있어요'}>
+          {asking.member.name}님{asking.member.is_admin ? '의 관리자 권한을 뺄까요?' : '을 관리자로 지정할까요?'}
+        </Confirm>
       )}
       {asking?.step === 'reset' && (
-        <Sheet key="reset" label="비밀번호 새로 만들기" onClose={() => setAsking(null)}>
-          <p>{asking.member.name}님의 비밀번호를 새로 만들까요?<span className="t">지금 비밀번호는 쓸 수 없게 되고, 모든 기기에서 로그아웃돼요</span></p>
-          <button className="btn g" onClick={() => setAsking(null)}>취소</button>
-          <button className="btn" onClick={() => reset(asking.member)}>새로 만들기</button>
-        </Sheet>
+        <Confirm label="비밀번호 새로 만들기" note="지금 비밀번호는 쓸 수 없게 되고, 모든 기기에서 로그아웃돼요" ok="새로 만들기" onOk={() => reset(asking.member)} onClose={() => setAsking(null)}>{asking.member.name}님의 비밀번호를 새로 만들까요?</Confirm>
       )}
       {asking?.step === 'password' && (
         <Sheet key="password" label="새 비밀번호" onClose={() => setAsking(null)}>
@@ -150,18 +143,10 @@ export default function Members() {
         </Sheet>
       )}
       {asking?.step === 'delete' && (
-        <Sheet key="delete" label="아이디 삭제 확인" onClose={() => setAsking(null)}>
-          <p>{asking.member.name}님의 아이디를 삭제할까요?<span className="t">글과 댓글, 채팅도 모두 지워지고 되돌릴 수 없어요</span></p>
-          <button className="btn g" onClick={() => setAsking(null)}>취소</button>
-          <button className="btn" onClick={() => remove(asking.member)}>삭제</button>
-        </Sheet>
+        <Confirm label="아이디 삭제 확인" note="글과 댓글, 채팅도 모두 지워지고 되돌릴 수 없어요" ok="삭제하기" danger onOk={() => remove(asking.member)} onClose={() => setAsking(null)}>{asking.member.name}님의 아이디를 삭제할까요?</Confirm>
       )}
       {asking?.step === 'block' && (
-        <Sheet key="block" label="차단 확인" onClose={() => setAsking(null)}>
-          <p>{asking.member.name}님이 앱을 쓰지 못하게 할까요?</p>
-          <button className="btn g" onClick={() => setAsking(null)}>취소</button>
-          <button className="btn" onClick={() => change(asking.member, 'blocked')}>차단</button>
-        </Sheet>
+        <Confirm label="차단 확인" note="나중에 다시 승인할 수 있어요" ok="차단하기" danger onOk={() => change(asking.member, 'blocked')} onClose={() => setAsking(null)}>{asking.member.name}님이 앱을 쓰지 못하게 할까요?</Confirm>
       )}
     </>
   );
@@ -213,14 +198,14 @@ const isPastor = (org, member) => !!member.pastor_title || !!homeOf(org, member)
 
 // 교역자의 명칭과 맡은 교육부서를 정한다. 부서를 맡지 않아도 된다
 function PastorSheet({ org, member, onSave, onClose }) {
-  const { say } = useApp();
   const home = homeOf(org, member);
   const [title, setTitle] = useState(member.pastor_title);
   // 교육부서 번호, 'keep'(지금 소속 그대로), 'none'(소속 없음)
   const [place, setPlace] = useState(home?.is_dept ? String(home.id) : home ? 'keep' : 'none');
+  const wrong = useWrong(title);
   const save = (e) => {
     e.preventDefault();
-    if (!title.trim()) return say('명칭을 적어주세요');
+    if (!title.trim()) return wrong.fail('명칭을 적어주세요', 'pastor-title');
     onSave(title.trim(), place === 'keep' ? undefined : place === 'none' ? null : Number(place));
   };
   return (
@@ -228,7 +213,8 @@ function PastorSheet({ org, member, onSave, onClose }) {
       <form onSubmit={save}>
         <p style={{ padding: 0 }}>{member.name}님 교역자 지정</p>
         <label htmlFor="pastor-title">명칭</label>
-        <input className="f" id="pastor-title" maxLength={20} placeholder="예: 전도사, 행정목사" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input className="f" {...wrong.on('pastor-title')} maxLength={20} placeholder="예: 전도사, 행정목사" value={title} onChange={(e) => setTitle(e.target.value)} />
+        {wrong.why('pastor-title')}
         <label htmlFor="pastor-place">맡은 교육부서</label>
         <select className="f" id="pastor-place" value={place} onChange={(e) => setPlace(e.target.value)}>
           {org.filter((c) => c.is_dept).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

@@ -36,11 +36,13 @@ const FILTERS = {
   farm: (add, me) => `u.farm_id = ${add(me.own_farm)}::bigint`,
 };
 
-export async function posts({ kind, filter = 'all', sermon, group, count = 20 }, me) {
-  need(KINDS.includes(kind) && Object.hasOwn(FILTERS, filter));
+export async function posts({ kind, filter = 'all', sermon, group, author, count = 20 }, me) {
+  // 한 사람이 쓴 글은 종류를 가리지 않고 볼 수도 있다
+  need((KINDS.includes(kind) || (author && !kind)) && Object.hasOwn(FILTERS, filter));
   const params = [me.id, me.groups];
   const add = (v) => `$${params.push(v)}`;
-  const where = [`p.kind = ${add(kind)}`, FILTERS[filter](add, me)];
+  const where = [kind ? `p.kind = ${add(kind)}` : "p.kind <> 'comm'", FILTERS[filter](add, me)];
+  if (author) where.push(`p.author_id = ${add(author)}`);
   if (sermon) where.push(`p.sermon_id = ${add(id(sermon))}`);
   if (group) where.push(`p.group_id = ${add(id(group))}`);
   const n = Math.min(500, id(count));
@@ -170,7 +172,7 @@ export const setLike = (a, me) => tx(async (q) => {
 // 댓글 -------------------------------------------------------------------
 
 export async function comments(a, me) {
-  return db.rows(`select m.id, m.body, m.created_at, m.author_id = $1 as mine, u.name as author, u.avatar, ${AFF_NAME}
+  return db.rows(`select m.id, m.body, m.created_at, m.author_id = $1 as mine, m.author_id, u.name as author, u.avatar, ${AFF_NAME}
     from comments m join posts p on p.id = m.post_id join users u on u.id = m.author_id ${AFF}
     where ${VISIBLE} and p.id = $3 order by m.id`, [me.id, me.groups, id(a.id)]);
 }
@@ -188,6 +190,15 @@ export const addComment = (a, me) => tx(async (q) => {
 
 export async function deleteComment(a, me) {
   need(await db.run('delete from comments where id = $1 and (author_id = $2 or $3)', [id(a.id), me.id, me.is_owner]), 'gone', 404);
+}
+
+// 프로필: 그 사람과, 그 사람이 쓴 글 가운데 내가 볼 수 있는 글의 수
+export async function profile(a, me) {
+  const [person, rows] = await Promise.all([
+    db.one(`select u.id, u.name, u.avatar, u.id = $1 as me, u.status = 'approved' as active, ${AFF_NAME} from users u ${AFF} where u.id = $2`, [me.id, a.id]),
+    db.rows(`select p.kind, count(*) as n from posts p where ${VISIBLE} and p.author_id = $3 group by p.kind`, [me.id, me.groups, a.id]),
+  ]);
+  return person && { ...person, counts: Object.fromEntries(rows.map((r) => [r.kind, r.n])) };
 }
 
 export async function countMine(_a, me) {

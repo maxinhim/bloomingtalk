@@ -3,7 +3,7 @@ import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { splitContact, splitLead } from '../lib/notices.js';
 import { monthDay, sundayOf, today, weekday } from '../lib/dates.js';
-import { Empty, Fab, Failed, Icon, useApp } from '../ui.jsx';
+import { Empty, Fab, Icon, useApp, Wait } from '../ui.jsx';
 import AppHeader from '../AppHeader.jsx';
 import Pull from '../Pull.jsx';
 import { remember, useRemembered } from './Feed.jsx';
@@ -55,8 +55,8 @@ function Brief({ children, contact }) {
   return (
     <>
       {children && <p ref={box} className={open ? '' : 'brief'}>{withCalls(children)}</p>}
-      {contact && <span className="ask"><Icon name="phone" size={14} /><span>{contact.label}: {withCalls(contact.who)}</span></span>}
       {long && <button className="unfold" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '접기' : '더 보기'}<Icon name="down" size={14} /></button>}
+      {contact && <span className="inquiry"><Icon name="phone" size={14} /><span>{contact.label}: {withCalls(contact.who)}</span></span>}
     </>
   );
 }
@@ -96,7 +96,7 @@ function Events({ events }) {
   const past = events.filter(isPast);
   return (
     <section className="news"><h2>일정</h2>
-      {coming.length > 0 ? <ul>{coming.map((e, i) => <Event key={i} event={e} />)}</ul> : <p className="none">다가오는 일정이 없어요.</p>}
+      {coming.length > 0 ? <ul>{coming.map((e, i) => <Event key={i} event={e} />)}</ul> : <p className="none">다가오는 일정이 없어요</p>}
       {past.length > 0 && <button className="pasts" aria-expanded={open} onClick={() => setOpen(!open)}>지난 일정 {open ? '접기' : `보기 (${past.length})`}<Icon name="down" size={18} /></button>}
       {open && <ul className="past">{past.map((e, i) => <Event key={i} event={e} />)}</ul>}
     </section>
@@ -121,14 +121,14 @@ export default function Home() {
       <AppHeader tab="home" title="사톡" />
       <Pull onRefresh={load} />
       <main {...main}>
-        {failed && !data && <Failed onRetry={load} />}
+        <Wait ready={data} failed={failed} onRetry={load} />
         {data && (
           <div className="hometop">
             <h2>{!notice || notice.week >= sundayOf(today()) ? '이번 주 교회 광고' : '교회 광고'}</h2>
             {notice && <span className="t">{monthDay(notice.week)} 주보</span>}
           </div>
         )}
-        {data && !notice && <Empty art="thanks">아직 올라온 광고가 없어요.</Empty>}
+        {data && !notice && <Empty art="thanks">아직 올라온 광고가 없어요.<br />{me.is_admin ? '아래 광고 등록에서 주보 파일로 올릴 수 있어요.' : '주보의 교회 광고가 올라오면 여기에서 볼 수 있어요.'}</Empty>}
         {events.length > 0 && <Events events={events} />}
         {news.length > 0 && (
           <section className="news notes"><h2>알려드려요</h2>

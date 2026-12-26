@@ -3,7 +3,7 @@ import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { clock, dayName, errorText } from '../lib/format.js';
 import { clearNote, onPush } from '../lib/push.js';
-import { Aff, Avatar, BackHeader, Empty, Failed, Icon, ShareBadge, Thumb, useApp, useLoad } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Empty, Icon, ShareBadge, Thumb, To, useApp, useLoad, Wait } from '../ui.jsx';
 import { loadGroup, RoomHeader } from './Groups.jsx';
 
 // 새 대화를 물어보는 간격(초). 대화가 뜸하면 길게 해서 무료 사용량을 아낀다
@@ -20,8 +20,8 @@ export default function Chat({ id }) {
       <RoomHeader group={group} />
       {group && joined ? <Talk key={id} room={room} /> : (
         <main>
-          {failed && <Failed onRetry={load} />}
-          {group !== undefined && !joined && <Empty>모임에 들어온 사람만 볼 수 있어요.</Empty>}
+          <Wait ready={group !== undefined} failed={failed} onRetry={load} />
+          {group !== undefined && !joined && <Empty>모임에 들어온 사람만 볼 수 있어요</Empty>}
         </main>
       )}
     </>
@@ -34,9 +34,9 @@ export function Direct({ id, tab }) {
   const room = useMemo(() => ({ tag: `dm-${id}`, get: (range) => api.getDirect(id, range), say: (body) => api.sayDirect(id, body) }), [id]);
   return (
     <>
-      <BackHeader title={person ? <>{person.name}<Aff>{person.aff}</Aff></> : ''} fallback={tab} />
+      <BackHeader title={person ? <To id={id}>{person.name}<Aff>{person.aff}</Aff></To> : ''} fallback={tab} />
       {person ? <Talk key={id} room={room} person={person} closed={!person.active} /> : (
-        <main>{failed ? <Failed onRetry={load} /> : person === null && <Empty>찾을 수 없는 사람이에요.</Empty>}</main>
+        <main>{person === null ? <Empty>찾을 수 없는 사람이에요</Empty> : <Wait ready={false} failed={failed} onRetry={load} />}</main>
       )}
     </>
   );
@@ -48,7 +48,7 @@ export function Deal({ id }) {
   const room = useMemo(() => ({ tag: `deal-${id}`, get: (range) => api.getDealChat(id, range), say: (body) => api.sayDeal(id, body) }), [id]);
   return (
     <>
-      <BackHeader title={deal ? <>{deal.name}<Aff>{deal.aff}</Aff></> : ''} fallback="alerts-message" />
+      <BackHeader title={deal ? <To id={deal.other_id}>{deal.name}<Aff>{deal.aff}</Aff></To> : ''} fallback="alerts-message" />
       {deal ? (
         <>
           <button className="goods" disabled={!deal.post_id} onClick={() => go(`post-${deal.post_id}`)}>
@@ -58,7 +58,7 @@ export function Deal({ id }) {
           </button>
           <Talk key={id} room={room} person={deal} closed={!deal.active} />
         </>
-      ) : <main>{failed ? <Failed onRetry={load} /> : deal === null && <Empty>찾을 수 없는 대화예요.</Empty>}</main>}
+      ) : <main>{deal === null ? <Empty>찾을 수 없는 대화예요</Empty> : <Wait ready={false} failed={failed} onRetry={load} />}</main>}
     </>
   );
 }
@@ -144,7 +144,7 @@ function Talk({ room, person, closed }) {
       view.current.scrollTop += view.current.scrollHeight - keep.current;
       keep.current = null;
     } else if (atEnd.current) view.current.scrollTop = view.current.scrollHeight;
-  }, [messages]);
+  }, [messages, failed]);
 
   async function loadOlder() {
     try {
@@ -185,9 +185,9 @@ function Talk({ room, person, closed }) {
   return (
     <>
       <main className="chat" ref={view} onScroll={({ currentTarget: v }) => { atEnd.current = v.scrollHeight - v.scrollTop - v.clientHeight < 60; }}>
-        {failed && !messages && <Failed onRetry={pull} />}
+        <Wait ready={!!messages} failed={failed} onRetry={pull} />
         {older && <button className="link" onClick={loadOlder}>지난 대화 더 보기</button>}
-        {messages?.length === 0 && <p className="day">첫 인사를 건네보세요</p>}
+        {messages?.length === 0 && <p className="day">{text ? '아래에 적어 둔 인사를 확인하고 화살표를 눌러 보내세요' : '첫 인사를 건네보세요'}</p>}
         {messages?.map((m) => {
           const newDay = dayName(m.created_at) !== day;
           const next = m.author_id === author && !newDay;
@@ -197,9 +197,9 @@ function Talk({ room, person, closed }) {
             <div key={m.id}>
               {newDay && <p className="day">{day}</p>}
               <div className={`msg ${m.mine ? 'my' : ''} ${next ? 'next' : ''}`}>
-                {!m.mine && <Avatar name={person?.name ?? m.author} photo={person ? person.avatar : m.avatar} size="s" />}
+                {!m.mine && <Avatar name={person?.name ?? m.author} photo={person ? person.avatar : m.avatar} size="s" of={m.author_id} />}
                 <div>
-                  {!m.mine && !next && !person && <b>{m.author}</b>}
+                  {!m.mine && !next && !person && <To id={m.author_id} className="nm"><b>{m.author}</b></To>}
                   <div className="line"><span className="bub">{m.body}</span><time>{clock(m.created_at)}</time></div>
                 </div>
               </div>
@@ -207,7 +207,7 @@ function Talk({ room, person, closed }) {
           );
         })}
       </main>
-      {closed ? <p className="bar t">지금은 대화할 수 없는 사람이에요.</p> : <form className="bar" onSubmit={send}>
+      {closed ? <p className="bar t">지금은 대화할 수 없는 사람이에요</p> : <form className="bar" onSubmit={send}>
         <input ref={input} value={text} onChange={(e) => write(e.target.value)} maxLength={500} autoComplete="off" aria-label="메시지" placeholder="메시지를 입력하세요" />
         <button className={text.trim() ? 'send' : 'send idle'} aria-label="메시지 보내기"><Icon name="send" /></button>
       </form>}

@@ -5,7 +5,7 @@ import { KINDS } from './lib/kinds.js';
 import { onPush, syncPush } from './lib/push.js';
 import { useSwipe } from './lib/swipe.js';
 import { errorText } from './lib/format.js';
-import { AppContext, Empty, Failed, Icon, useApp } from './ui.jsx';
+import { AppContext, Empty, Icon, useApp, Wait } from './ui.jsx';
 import Auth, { Waiting } from './screens/Auth.jsx';
 import Feed, { clearFeeds } from './screens/Feed.jsx';
 import Home from './screens/Home.jsx';
@@ -14,6 +14,7 @@ import Post from './screens/Post.jsx';
 import Write from './screens/Write.jsx';
 import Alerts, { NewChat } from './screens/Alerts.jsx';
 import Me, { MeEdit } from './screens/Me.jsx';
+import Person from './screens/Person.jsx';
 import Members from './screens/Members.jsx';
 import Sermon from './screens/Sermon.jsx';
 import SermonForm from './screens/SermonForm.jsx';
@@ -33,17 +34,21 @@ const loadFont = () => {
 export default function App() {
   // undefined는 확인하는 중, null은 로그인하지 않은 상태
   const [me, setMe] = useState(undefined);
-  const [badges, setBadges] = useState({ unread: 0, messages: 0, pending: 0, talent: 0 });
+  const [badges, setBadges] = useState({ unread: 0, messages: 0, pending: 0, waiting: 0, talent: 0 });
   const [failed, setFailed] = useState(null);
   const [font, setFont] = useState(loadFont);
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState(null);
   const timer = useRef();
+  const route = useRoute();
 
-  const say = useCallback((text) => {
-    setToast(text);
+  // 잠깐 알린다. 글이 길면 읽을 시간을 더 준다. action은 { label, run }이며 '되돌리기' 같은 단추를 함께 보여준다
+  const say = useCallback((text, action) => {
+    setToast(text ? { text, action } : null);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setToast(''), 2200);
+    timer.current = setTimeout(() => setToast(null), action ? 8000 : Math.min(8000, 2000 + text.length * 80));
   }, []);
+  // 되돌리기는 그 화면에 있을 때만 쓸 수 있다
+  useEffect(() => setToast((t) => (t?.action ? null : t)), [route]);
 
   useEffect(() => {
     document.documentElement.style.fontSize = FONT_SIZES[font];
@@ -101,7 +106,7 @@ export default function App() {
   const ctx = useMemo(() => ({ me, loadMe, say, font, setFont, badges, refreshBadges }), [me, loadMe, say, font, badges, refreshBadges]);
 
   let screen;
-  if (me === undefined) screen = <main>{failed?.code ? <Empty>{errorText(failed)}<button className="link" onClick={loadMe}>다시 시도</button></Empty> : failed && <Failed onRetry={loadMe} />}</main>;
+  if (me === undefined) screen = <main>{failed?.code ? <Empty>{errorText(failed)}<button className="btn soft" onClick={loadMe}>다시 시도</button></Empty> : <Wait failed={failed} onRetry={loadMe} />}</main>;
   else if (me === null) screen = <Auth />;
   else if (me.status !== 'approved') screen = <Waiting />;
   else screen = <Main key={me.id} />;
@@ -110,7 +115,9 @@ export default function App() {
     <AppContext.Provider value={ctx}>
       <div id="app">
         {screen}
-        {toast && <div id="toast" role="status">{toast}</div>}
+        <div className="toasts" role="status">
+          {toast && <div id="toast" onClick={() => setToast(null)}><span>{toast.text}</span>{toast.action && <button onClick={toast.action.run}>{toast.action.label}</button>}</div>}
+        </div>
       </div>
     </AppContext.Provider>
   );
@@ -119,6 +126,7 @@ export default function App() {
 const TABS = [['home', { name: '광고', icon: 'news' }], ...Object.entries(KINDS), ['rides', { name: '운행신청', icon: 'car' }]];
 
 function Main() {
+  const { badges } = useApp();
   const route = useRoute();
   const [page, arg, board] = route.split('-');
   const inMorning = page === 'board' || page === 'sermon';
@@ -160,6 +168,8 @@ function Main() {
   } else if (page === 'dm' && arg) {
     screen = <Direct key={route} id={route.slice(3)} tab={tab} />;
     nav = false;
+  } else if (page === 'person' && arg) {
+    screen = <Person key={route} id={route.slice('person-'.length)} tab={tab} />;
   } else if (page === 'deal' && arg) {
     screen = <Deal key={route} id={Number(arg)} />;
     nav = false;
@@ -170,7 +180,7 @@ function Main() {
     screen = <Give key={route} itemId={arg} to={route.split('-').slice(2).join('-')} />;
     nav = false;
   } else if (['people', 'shop', 'talent', 'org'].includes(page)) {
-    screen = { people: <People key={route} id={Number(arg)} />, shop: <Shop tab={tab} />, talent: <Talent />, org: <Org /> }[page];
+    screen = { people: <People key={route} id={Number(arg)} />, shop: <Shop tab={tab} to={route.slice('shop-'.length)} />, talent: <Talent />, org: <Org /> }[page];
   } else if (page === 'me' && arg === 'edit') {
     screen = <MeEdit />;
     nav = false;
@@ -193,7 +203,7 @@ function Main() {
           {TABS.map(([key, k]) => (
             <button key={key} aria-current={key === (inMorning ? 'morning' : page) ? 'page' : undefined}
               onClick={() => (key === page ? document.querySelector('main')?.scrollTo(0, 0) : go(key))}>
-              <i><Icon name={k.icon} size={26} /></i>{k.name}
+              <i><Icon name={k.icon} size={26} />{key === 'rides' && badges.waiting > 0 && <span className="dot" aria-label={`배정할 인원 ${badges.waiting}명`}>{badges.waiting > 99 ? '99+' : badges.waiting}</span>}</i>{k.name}
             </button>
           ))}
         </nav>

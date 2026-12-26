@@ -5,7 +5,7 @@ import { go } from '../lib/router.js';
 import { useSwipe } from '../lib/swipe.js';
 import { when } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
-import { Empty, Failed, Icon, Photo, ShareBadge, useApp } from '../ui.jsx';
+import { Empty, Icon, Photo, ShareBadge, useApp, Wait } from '../ui.jsx';
 import Chips from '../Chips.jsx';
 import WriteButton from '../WriteButton.jsx';
 import AppHeader from '../AppHeader.jsx';
@@ -21,7 +21,7 @@ export const clearFeeds = () => Object.keys(memory).forEach(forget);
 export const showMine = (kind) => { memory[kind] = { filter: 'mine', scroll: 0 }; };
 
 // 기억해 둔 것을 먼저 보여주고, 화면이 열리거나 앱으로 돌아올 때 새로 불러온다
-export const remember = (key) => { memory[key] ??= { filter: 'all', scroll: 0 }; };
+export const remember = (key) => { memory[key] ??= { filter: 'all', scroll: 0 }; return memory[key]; };
 export function useRemembered(key, filter, fetch) {
   const [data, setData] = useState(() => memory[key].data);
   const [failed, setFailed] = useState(false);
@@ -30,10 +30,10 @@ export function useRemembered(key, filter, fetch) {
 
   const load = useCallback(async () => {
     const call = ++latest.current;
-    setFailed(false);
+    if (!memory[key].data) setFailed(false);
     try {
       const next = await fetch(memory[key].data);
-      if (call === latest.current) setData(next);
+      if (call === latest.current) { setData(next); setFailed(false); }
       return true;
     } catch {
       if (call === latest.current) setFailed(true);
@@ -57,7 +57,7 @@ export function useRemembered(key, filter, fetch) {
   return { data, setData, failed, load, main: { ref: view, onScroll, className: 'glow' } };
 }
 
-export function Posts({ data, setData, load, reload, kind, empty }) {
+export function Posts({ data, setData, load, reload, kind, inProfile, empty }) {
   const [busy, setBusy] = useState(false);
   const patch = (id, change) => setData((d) => ({ ...d, posts: d.posts.map((p) => (p.id === id ? { ...p, ...change } : p)) }));
   const drop = (id) => setData((d) => ({ ...d, posts: d.posts.filter((p) => p.id !== id) }));
@@ -69,11 +69,11 @@ export function Posts({ data, setData, load, reload, kind, empty }) {
   if (data.posts.length === 0) return <Empty art={kind}>{empty}</Empty>;
   return (
     <>
-      {data.posts.map((p) => (kind === 'share'
+      {data.posts.map((p) => (p.kind === 'share'
         ? <ShareRow key={p.id} post={p} />
         : (
           <article key={p.id} className={isShiny(p.sticker) ? 'hi' : ''}>
-            <PostAuthor post={p} onDeleted={() => drop(p.id)} onDecorated={reload} />
+            <PostAuthor post={p} inProfile={inProfile} onDeleted={() => { drop(p.id); if (inProfile) reload(); }} onDecorated={reload} />
             <div className="open" role="link" tabIndex={0} style={{ cursor: 'pointer' }}
               onClick={() => go(`post-${p.id}`)} onKeyDown={(e) => e.key === 'Enter' && go(`post-${p.id}`)}>
               <PostBody post={p} clamp /><Photo src={p.image} /><Cards ids={p.cards} />
@@ -136,19 +136,19 @@ export default function Feed({ kind, boardId }) {
       <Pull onRefresh={load} />
       <main {...main} {...swipe}>
         <Chips options={filters} value={filter} onChoose={choose} />
-        {failed && !data && <Failed onRetry={load} />}
+        <Wait ready={boards ? data && (!data.board || data.posts) : data} failed={failed} onRetry={load} />
         {boards && data && !data.board && <NoSermon boards={data.boards} />}
         {boards && data?.board && (
           <>
             <SermonCard boards={data.boards} board={data.board} onChoose={(b) => openBoard(b, data.boards, filter)} />
-            {data.posts && <Posts data={data} setData={setData} load={more} reload={load} kind={kind} empty={<NoPosts filter={filter} what="묵상" />} />}
+            {data.posts && <Posts data={data} setData={setData} load={more} reload={load} kind={kind} empty={<NoPosts kind={kind} filter={filter} />} />}
           </>
         )}
         {!boards && data && (
-          <Posts data={data} setData={setData} load={more} reload={load} kind={kind} empty={<NoPosts filter={filter} />} />
+          <Posts data={data} setData={setData} load={more} reload={load} kind={kind} empty={<NoPosts kind={kind} filter={filter} />} />
         )}
       </main>
-      <WriteButton kind={kind} at={boardId} />
+      {(!boards || data?.board) && <WriteButton kind={kind} at={boardId} />}
     </>
   );
 }
@@ -161,21 +161,29 @@ function openBoard(board, boards, filter = 'all') {
   go(key, { replace: true });
 }
 
-function NoPosts({ filter, what = '글' }) {
+// 비어 있는 까닭과 이곳에 무엇이 모이는지 알려준다
+const NO_POSTS = {
+  morning: ['묵상이', '설교를 읽고 떠오른 생각을 한 줄부터 적어보세요.'],
+  thanks: ['감사일기가', '오늘 고마웠던 일을 한 가지만 적어도 좋아요.'],
+  share: ['나눔 글이', '쓰지 않는 물건을 사진과 함께 올리면 필요한 분이 채팅으로 연락해요.'],
+};
+
+function NoPosts({ kind, filter }) {
+  const [what, tip] = NO_POSTS[kind];
   const { me } = useApp();
   if (['community', 'farm'].includes(filter)) {
-    if (!me.farm_id) return <>아직 공동체와 목장을 고르지 않았어요.<button className="link" onClick={() => go('me-edit')}>내 정보에서 고르기</button></>;
+    if (!me.farm_id) return <>아직 공동체와 목장을 고르지 않았어요<button className="btn soft" onClick={() => go('me-edit')}>내 정보에서 고르기</button></>;
     if (filter === 'farm' && !me.groups.includes(me.farm_id)) return <>담당 교역자는 목장이 따로 없어요.<br />공동체에서 함께 볼 수 있어요.</>;
-    return <>우리 {filter === 'farm' ? '목장' : '공동체'} {what}이 아직 없어요.<br />첫 {what}을 남겨보세요.</>;
+    return <>우리 {filter === 'farm' ? '목장' : '공동체'} {what} 아직 없어요.<br />{tip}</>;
   }
-  return <>아직 {filter === 'mine' && '내가 남긴 '}{what}이 없어요.<br />첫 {what}을 남겨보세요.</>;
+  return <>아직 {filter === 'mine' && '내가 남긴 '}{what} 없어요.<br />{tip}</>;
 }
 
 function NoSermon({ boards }) {
   const { me } = useApp();
   return (
     <>
-      <Empty art="morning">{boards.length ? '삭제된 설교예요.' : '아직 등록된 설교가 없어요.'}</Empty>
+      <Empty art="morning">{boards.length ? '삭제된 설교예요' : <>아직 올라온 설교가 없어요.<br />{me.is_admin ? '설교를 올리면 교인들이 묵상을 쓸 수 있어요.' : '설교가 올라오면 묵상을 쓸 수 있어요.'}</>}</Empty>
       {boards.length > 0 && <button className="btn g" onClick={() => go('morning', { replace: true })}>최근 설교 보기</button>}
       {!boards.length && me.is_admin && <button className="btn" onClick={() => goRegister(boards)}>설교 등록</button>}
     </>
@@ -183,7 +191,7 @@ function NoSermon({ boards }) {
 }
 
 const ShareRow = ({ post }) => (
-  <button className={`item ${isShiny(post.sticker) ? 'hi' : ''}`} onClick={() => go(`post-${post.id}`)}>
+  <button className={`item ${isShiny(post.sticker) ? 'hi' : ''} ${post.share_status === 'done' ? 'over' : ''}`} onClick={() => go(`post-${post.id}`)}>
     {post.image ? <Photo src={post.image} alt={post.title} /> : <img className="pic" src={giftImage} alt="" />}
     <div>
       <div className="top"><Heading sticker={post.sticker} title={post.title} /><ShareBadge status={post.share_status} /></div>

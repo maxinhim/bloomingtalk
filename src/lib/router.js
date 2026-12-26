@@ -19,6 +19,9 @@ const first = guarded ? 1 : 0;
 let at = depth();
 let presses = 0;
 let own = false; // 화면 안의 뒤로 단추로 돌아가는 중
+let returned = false;
+// 지금 화면이 뒤로 가기로 돌아온 화면인지. 새로 들어온 화면이면 아니다
+export const isReturn = () => returned;
 let warn = () => {};
 export const onLeaving = (fn) => { warn = fn; return () => { warn = () => {}; }; };
 
@@ -36,6 +39,7 @@ window.addEventListener('popstate', () => {
   at = depth();
   presses = own || at > from ? 0 : presses + 1;
   own = false;
+  returned = true;
   if (!guarded || (at > 0 && presses <= BACKS)) return show();
   // 보던 화면은 그대로 두고 맨 처음 기록으로 내려간다. 닿으면 이 함수가 다시 불린다
   if (at > 0) return window.history.go(-at);
@@ -64,6 +68,7 @@ export function go(route, { replace = false } = {}) {
   }
   at = depth();
   presses = 0;
+  returned = false;
   show();
 }
 
