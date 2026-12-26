@@ -153,7 +153,7 @@ function Main() {
     screen = page === 'newboard' ? <SermonForm key={route} date={route.slice('newboard-'.length)} /> : <SermonForm key={route} id={arg} />;
     nav = false;
   } else if (page === 'notice') {
-    screen = <NoticeForm />;
+    screen = <NoticeForm key={route} adding={arg === 'new'} />;
     nav = false;
   } else if (page === 'newride' || (page === 'editride' && arg)) {
     screen = <RideForm key={route} id={arg && Number(arg)} />;

@@ -185,7 +185,7 @@ function NoSermon({ boards }) {
     <>
       <Empty art="morning">{boards.length ? '삭제된 설교예요' : <>아직 올라온 설교가 없어요.<br />{me.is_admin ? '설교를 올리면 교인들이 묵상을 쓸 수 있어요.' : '설교가 올라오면 묵상을 쓸 수 있어요.'}</>}</Empty>
       {boards.length > 0 && <button className="btn g" onClick={() => go('morning', { replace: true })}>최근 설교 보기</button>}
-      {!boards.length && me.is_admin && <button className="btn" onClick={() => goRegister(boards)}>설교 등록</button>}
+      {!boards.length && me.is_admin && <button className="btn" onClick={() => goRegister(boards)}>설교문 추가</button>}
     </>
   );
 }

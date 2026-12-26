@@ -3,26 +3,27 @@ import { flushSync } from 'react-dom';
 import * as api from '../lib/api.js';
 import { readBulletin } from '../lib/bulletin.js';
 import { back } from '../lib/router.js';
-import { sundayOf, today } from '../lib/dates.js';
-import { BackHeader, Empty, enterMoves, Icon, Resume, SubmitBar, useApp, useWrong, Wait } from '../ui.jsx';
+import { monthDay, sundayOf, today } from '../lib/dates.js';
+import { BackHeader, Empty, enterMoves, FilePick, Icon, Resume, SubmitBar, useApp, useWrong, Wait } from '../ui.jsx';
 import { forget } from './Feed.jsx';
 
 let keys = 0;
 const withKeys = (items) => items.map((x) => ({ ...x, key: ++keys }));
 
 // 올리기 전에 화면을 나가도 적던 것을 이 기기에 남겨 둔다. was는 고치기 시작할 때 올라와 있던 광고다
-const DRAFT = 'draft-notice';
-function readDraft(was) {
+function readDraft(key, was) {
   try {
-    const kept = JSON.parse(localStorage.getItem(DRAFT));
+    const kept = JSON.parse(localStorage.getItem(key));
     return kept?.was === was ? kept : null;
   } catch {
     return null;
   }
 }
 
-// 관리자용. 주보(한글 파일이나 PDF)를 고르면 '교회 광고'를 채워주고, 확인한 뒤 올린다
-export default function NoticeForm() {
+// 관리자용. adding이면 새 주보를 올린다. 주보(한글 파일이나 PDF)를 고르면 '교회 광고'를 채워준다.
+// 아니면 지금 올라와 있는 광고를 직접 고친다
+export default function NoticeForm({ adding }) {
+  const DRAFT = adding ? 'draft-notice-new' : 'draft-notice';
   const { me, say } = useApp();
   const [d, setD] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -36,9 +37,9 @@ export default function NoticeForm() {
     setFailed(false);
     try {
       const now = await api.getNotice();
-      const base = now ?? { week: sundayOf(today()), items: [] };
-      was.current = { base, text: JSON.stringify(now) };
-      const kept = readDraft(was.current.text);
+      const base = (!adding && now) || { week: sundayOf(today()), items: [] };
+      was.current = { base, text: adding ? 'new' : JSON.stringify(now), week: now?.week };
+      const kept = readDraft(DRAFT, was.current.text);
       setResumed(!!kept);
       setD({ ...base, ...(kept && { id: kept.id ?? undefined, week: kept.week }), items: withKeys((kept ?? base).items) });
     } catch {
@@ -57,25 +58,14 @@ export default function NoticeForm() {
     localStorage.removeItem(DRAFT);
     setResumed(false);
     setD({ ...was.current.base, items: withKeys(was.current.base.items) });
-    say('올라와 있는 광고로 되돌렸어요', { label: '다시 이어 쓰기', run: () => edit(() => ({ ...old, id: old.id })) });
+    say(adding ? '적던 광고를 비웠어요' : '올라와 있는 광고로 되돌렸어요', { label: '다시 이어 쓰기', run: () => edit(() => ({ ...old, id: old.id })) });
   }
 
-  async function pick(e) {
-    const file = e.target.files[0];
-    e.target.value = '';
-    if (!file) return;
-    setReading(true);
-    try {
-      const { items, week } = await readBulletin(file);
-      if (!items.length) say("이 파일에서 '교회 광고'를 찾지 못했어요. 아래에 직접 적어주세요.");
-      else {
-        edit(() => ({ id: undefined, week: week ?? sundayOf(today()), items: withKeys(items) }));
-        say(`광고 ${items.length}개를 가져왔어요. 확인하고 올려주세요.`);
-      }
-    } catch (err) {
-      say(err.code === 'locked' ? '암호가 걸린 파일이에요. 암호를 풀고 다시 골라주세요.' : '이 파일은 열 수 없어요. HWP나 PDF로 저장해주세요.');
-    }
-    setReading(false);
+  async function pick(file) {
+    const { items, week } = await readBulletin(file);
+    if (!items.length) return say("이 파일에서 '교회 광고'를 찾지 못했어요. 아래에 직접 적어주세요.");
+    edit(() => ({ week: week ?? sundayOf(today()), items: withKeys(items) }));
+    say(`광고 ${items.length}개를 가져왔어요. 확인하고 올려주세요.`);
   }
 
   async function submit(e) {
@@ -107,7 +97,7 @@ export default function NoticeForm() {
     edit((prev) => ({ items: prev.items.filter((x) => x !== item) }));
     say(`${item.title.trim() ? `'${item.title.trim()}' 광고를` : '광고를'} 뺐어요`, { label: '되돌리기', run: () => edit((prev) => ({ items: prev.items.toSpliced(at, 0, item) })) });
   }
-  const title = '광고 등록';
+  const title = adding ? '주보 추가' : '광고 직접 수정';
   if (!me.is_admin) return <><BackHeader title={title} fallback="home" /><main><Empty>관리자만 쓸 수 있어요</Empty></main></>;
   return (
     <>
@@ -116,11 +106,11 @@ export default function NoticeForm() {
         <Wait ready={d} failed={failed} onRetry={load} />
         {d && (
           <form id="notice" onSubmit={submit} onKeyDown={enterMoves}>
-            {resumed && <Resume reset="되돌리기" onReset={startOver}>아직 올리지 않은 내용이에요</Resume>}
-            <label className="photo pdf"><Icon name="file" /><span><b>{reading ? '주보를 읽는 중이에요' : '주보 파일 고르기'}</b><small>한글(HWP)이나 PDF에서 교회 광고만 가져와요</small></span>
-              <input type="file" accept=".hwp,.pdf,application/pdf,application/x-hwp,application/haansofthwp,application/vnd.hancom.hwp" disabled={reading} onChange={pick} /></label>
+            {resumed && <Resume reset={adding ? '새로 쓰기' : '되돌리기'} onReset={startOver}>아직 올리지 않은 내용이에요</Resume>}
+            {adding && <FilePick label="주보 파일 고르기" hint="한글(HWP)이나 PDF에서 교회 광고만 가져와요" busy={reading} onBusy={setReading} onPick={pick} />}
             <label htmlFor="week">주보 날짜</label>
             <input className="f" id="week" type="date" required value={d.week} onChange={(e) => edit(() => ({ week: e.target.value }))} />
+            {adding && d.week === was.current.week && <p className="t how after">{monthDay(d.week)} 주보는 이미 올라와 있어요. 올리면 이 내용으로 바뀌어요.</p>}
             <p className="lab">광고 {d.items.length > 0 && `${d.items.length}개`}</p>
             <p className="t how">내용을 <b>12월 31일 밤 11시. 본교회당.</b>처럼 날짜로 시작하면 ‘일정’에, 아니면 ‘알려드려요’에 나와요</p>
             {d.items.map((x, i) => (
@@ -135,7 +125,7 @@ export default function NoticeForm() {
           </form>
         )}
       </main>
-      {d && <SubmitBar form="notice" disabled={busy || reading} note={wrong.why()}>{busy ? '올리는 중' : '올리기'}</SubmitBar>}
+      {d && <SubmitBar form="notice" disabled={busy || reading} note={wrong.why()}>{busy ? (adding ? '올리는 중' : '저장하는 중') : adding ? '올리기' : '저장'}</SubmitBar>}
     </>
   );
 }
