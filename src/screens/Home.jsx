@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
+import { splitContact, splitLead } from '../lib/notices.js';
 import { monthDay, sundayOf, today, weekday } from '../lib/dates.js';
 import { Empty, Fab, Failed, Icon, useApp } from '../ui.jsx';
 import AppHeader from '../AppHeader.jsx';
@@ -15,18 +16,22 @@ function toEvent(item, week) {
   const dateOf = (mm, dd) => `${+mm < month - 6 ? year + 1 : year}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
   const date = dateOf(m[1], m[2]);
   if (Number.isNaN(Date.parse(date))) return null;
-  const rest = item.body.slice(m[0].length);
+  const { contact, text: rest } = splitContact(item.body.slice(m[0].length));
   // 여러 날 이어지는 일정은 끝나는 날(until)까지 지난 일정으로 치지 않는다. 끝을 알 수 없으면 비워 둔다
   if (/^[~\-–]|^(까지|부터)/.test(rest)) {
     const end = rest.match(/^[~\-–]\s*(?:(\d{1,2})월\s*)?(\d{1,2})일/);
     const until = end ? dateOf(end[1] ?? m[1], end[2]) : rest.startsWith('까지') ? date : null;
-    return { ...item, date, until, lead: '', body: item.body };
+    return { ...item, date, until, contact, lead: '', body: m[0] + rest };
   }
   // 때와 곳만 앞줄로 뺀다: '오전 11시. 본당. …' -> '오전 11시 · 본당'
-  const parts = rest.split(/\.\s+/);
+  const parts = rest.split(/(\.\s+|\n+)/); // 글, 끊는 자리, 글, … 본문의 줄바꿈을 지키려고 끊는 자리도 남긴다
   const lead = [parts.shift()];
-  while (parts.length > 1 && parts[0].length <= 8) lead.push(parts.shift());
-  return { ...item, date, until: date, lead: lead.join(' · ').replace(/\.$/, ''), body: parts.join('. ') };
+  parts.shift();
+  while (parts.length > 1 && parts[0].length <= 8) {
+    lead.push(parts.shift());
+    parts.shift();
+  }
+  return { ...item, date, until: date, contact, lead: lead.join(' · ').replace(/\.$/, ''), body: parts.join('') };
 }
 
 const PHONE = /(0\d{1,2}-\d{3,4}-\d{4})/;
@@ -34,7 +39,7 @@ const withCalls = (text) => text.split(PHONE).map((x, i) => (i % 2 ? <a key={i} 
 const Body = ({ children }) => (children ? <p>{withCalls(children)}</p> : null);
 
 // 두 줄까지만 보여주고, 넘치면 '더 보기'로 펼친다
-function Brief({ children }) {
+function Brief({ children, contact }) {
   const box = useRef(null);
   const [long, setLong] = useState(false);
   const [open, setOpen] = useState(false);
@@ -47,12 +52,23 @@ function Brief({ children }) {
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }, [children, open]);
-  if (!children) return null;
   return (
     <>
-      <p ref={box} className={open ? '' : 'brief'}>{withCalls(children)}</p>
-      {long && <button className="unfold" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '접기' : '더 보기'}</button>}
+      {children && <p ref={box} className={open ? '' : 'brief'}>{withCalls(children)}</p>}
+      {contact && <span className="ask"><Icon name="phone" size={14} /><span>{contact.label}: {withCalls(contact.who)}</span></span>}
+      {long && <button className="unfold" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '접기' : '더 보기'}<Icon name="down" size={14} /></button>}
     </>
+  );
+}
+
+function Lead({ children }) {
+  const { time, place, rest } = splitLead(children);
+  return (
+    <p className="when">
+      {time && <span className="time"><Icon name="clock" size={16} />{time}</span>}
+      {place && <span><Icon name="pin" size={16} />{place}</span>}
+      {rest && <span>{rest}</span>}
+    </p>
   );
 }
 
@@ -63,8 +79,8 @@ function Event({ event: e }) {
       <div className="date"><small>{+e.date.slice(5, 7)}월</small><b>{+e.date.slice(8)}</b><small>{'일월화수목금토'[weekday(e.date)]}요일</small></div>
       <div>
         <h3>{e.title}{isToday && <span className="st">오늘</span>}</h3>
-        {e.lead && <p className="lead">{e.lead}</p>}
-        <Brief>{e.body}</Brief>
+        {e.lead && <Lead>{e.lead}</Lead>}
+        <Brief contact={e.contact}>{e.body}</Brief>
       </div>
     </li>
   );
@@ -115,8 +131,8 @@ export default function Home() {
         {data && !notice && <Empty art="thanks">아직 올라온 광고가 없어요.</Empty>}
         {events.length > 0 && <Events events={events} />}
         {news.length > 0 && (
-          <section className="news"><h2>알려드려요</h2>
-            <ul>{news.map((x, i) => <li key={i}><h3>{x.title}</h3><Body>{x.body}</Body></li>)}</ul>
+          <section className="news notes"><h2>알려드려요</h2>
+            <ul>{news.map((x, i) => <li key={i}><h3><span className="no">{i + 1}</span><span>{x.title}</span></h3><Body>{x.body}</Body></li>)}</ul>
           </section>
         )}
       </main>
