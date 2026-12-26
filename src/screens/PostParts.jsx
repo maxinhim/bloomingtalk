@@ -15,7 +15,7 @@ export function PostBody({ post, clamp }) {
   return (
     <>
       {!share && <Heading title={post.title} />}
-      {post.kind === 'thanks'
+      {post.items.length > 0
         ? <ul className="th">{post.items.map((x, i) => <li key={i}>{x}</li>)}</ul>
         : (
           <>
