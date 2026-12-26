@@ -2,8 +2,8 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { splitContact, splitLead } from '../lib/notices.js';
-import { monthDay, sundayOf, today, weekday } from '../lib/dates.js';
-import { Empty, Fab, Icon, Sheet, useApp, Wait } from '../ui.jsx';
+import { monthDay, sundayOf, today } from '../lib/dates.js';
+import { DateBox, Empty, Fab, Icon, Sheet, useApp, Wait } from '../ui.jsx';
 import AppHeader from '../AppHeader.jsx';
 import Pull from '../Pull.jsx';
 import { remember, useRemembered } from './Feed.jsx';
@@ -76,7 +76,7 @@ function Event({ event: e }) {
   const isToday = e.date === today();
   return (
     <li className={`ev ${isToday ? 'today' : ''}`}>
-      <div className="date"><small>{+e.date.slice(5, 7)}월</small><b>{+e.date.slice(8)}</b><small>{'일월화수목금토'[weekday(e.date)]}요일</small></div>
+      <DateBox date={e.date} />
       <div>
         <h3>{e.title}{isToday && <span className="st">오늘</span>}</h3>
         {e.lead && <Lead>{e.lead}</Lead>}

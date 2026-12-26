@@ -5,6 +5,7 @@ import * as api from './lib/api.js';
 import { errorText } from './lib/format.js';
 import { back, go } from './lib/router.js';
 import { findByName } from './lib/find.js';
+import { weekday } from './lib/dates.js';
 import { SHARE_STATUS } from './lib/kinds.js';
 import emptyMorning from './assets/empty-morning.webp';
 import emptyShare from './assets/empty-share.webp';
@@ -40,6 +41,7 @@ const PATHS = {
   people: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.8a3.5 3.5 0 0 1 0 6.4M17.5 14.4c2.4.7 4 2.7 4 5.6" /></>,
   deco: <><path d="M20 12.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7zM20 12.5h-5a2 2 0 0 0-2 2V20" /><path d="M8.5 10h.01M14.5 10h.01M9 13.2c.6.7 1.4 1 2.3 1" /></>,
   share: <path d="M8.7 10.8l6.6-3.8M8.7 13.2l6.6 3.8M18 8.2a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4M6 14.7a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4M18 21.2a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4" />,
+  pen: <path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19zM14.5 6l3.5 3.5" />,
   send: <path d="M12 20V5M5.5 11.5 12 5l6.5 6.5" />,
   camera: <><path d="M3 8h4l2-3h6l2 3h4v12H3z" /><circle cx="12" cy="13.5" r="3.5" /></>,
 };
@@ -49,12 +51,21 @@ export const Icon = ({ name, size = 24 }) => (
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PATHS[name]}</svg>
 );
 
+// 달력 한 장처럼 보이는 날짜 칸
+export const DateBox = ({ date }) => (
+  <div className="date"><small>{+date.slice(5, 7)}월</small><b>{+date.slice(8)}</b><small>{'일월화수목금토'[weekday(date)]}요일</small></div>
+);
+
+// 사진이 없는 사람도 목록에서 바로 구별되게 이름마다 바탕색을 정해 둔다. 숫자는 색상환의 각도다
+const HUES = [262, 330, 12, 38, 150, 200];
+const hueOf = (name) => HUES[[...name].reduce((n, c) => n * 31 + c.codePointAt(0), 7) % HUES.length];
+
 // 프로필 사진이 없거나 불러오지 못하면 이름의 첫 글자를 보여준다. photo는 사진 번호나 방금 고른 사진의 주소.
 // 곁의 이름이 프로필로 가는 단추일 때 of에 그 사람을 적으면 사진을 눌러도 간다
 export const Avatar = ({ name = '', photo, size = '', of }) => {
   const [broken, setBroken] = useState(null);
   return (
-    <span className={`av ${size}`} aria-hidden="true" onClick={of && (() => go(`person-${of}`))}>
+    <span className={`av ${size}`} style={{ '--hue': hueOf(name) }} aria-hidden="true" onClick={of && (() => go(`person-${of}`))}>
       {photo && photo !== broken
         ? <img src={photo.startsWith('data:') ? photo : `/api/photo?avatar=${photo}`} alt="" loading="lazy" onError={() => setBroken(photo)} />
         : [...name][0] ?? <Icon name="person" size={34} />}
@@ -203,8 +214,8 @@ export const Resume = ({ children, reset = '새로 쓰기', onReset }) => (
 );
 
 // 오른쪽 아래에 떠 있는 단추
-// 글을 내려 읽는 동안에는 동그랗게 줄어 글을 덜 가린다
-export function Fab({ onClick, children }) {
+// 글을 내려 읽는 동안에는 동그랗게 줄어 글을 덜 가린다. round이면 언제나 동그랗다
+export function Fab({ onClick, round, children }) {
   const box = useRef(null);
   const [small, setSmall] = useState(false);
   useEffect(() => {
@@ -222,7 +233,7 @@ export function Fab({ onClick, children }) {
   }, []);
   return (
     <div className="fab" ref={box}>
-      <button className={small ? 'plus small' : 'plus'} aria-label={children} onClick={onClick}><Icon name="plus" size={20} /><span>{children}</span></button>
+      <button className={small || round ? 'plus small' : 'plus'} aria-label={children} onClick={onClick}><Icon name="plus" size={20} /><span>{children}</span></button>
     </div>
   );
 }

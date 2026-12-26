@@ -92,7 +92,7 @@ export default function Post({ id, tab }) {
       {header}
       <main>
         <Wait ready failed={failed} onRetry={load} />
-        <article>
+        <article className={share ? 'ware' : ''}>
           {share && <Photo src={post.image} alt={post.title} />}
           <PostAuthor post={post} about={post.preached_on && sermonName(post.preached_on)} onDeleted={() => back(fallback)} onDecorated={load} />
           {share && (
@@ -115,8 +115,10 @@ export default function Post({ id, tab }) {
         {comments.map((c) => (
           <div className="cm" key={c.id}>
             <Avatar name={c.author} photo={c.avatar} size="s" of={c.author_id} />
-            <div><To id={c.author_id} className="nm"><b>{c.author}</b></To><Aff>{c.aff}</Aff> <span className="t">{when(c.created_at)}</span><p className="txt">{c.body}</p></div>
-            {(c.mine || me.is_owner) && <button onClick={() => setErasing(c.id)}>삭제</button>}
+            <div>
+              <div className="said"><To id={c.author_id} className="nm"><b>{c.author}</b></To><Aff>{c.aff}</Aff><p className="txt">{c.body}</p></div>
+              <div className="cmfoot"><span>{when(c.created_at)}</span>{(c.mine || me.is_owner) && <button onClick={() => setErasing(c.id)}>삭제</button>}</div>
+            </div>
           </div>
         ))}
         {share && !post.mine && commentForm}

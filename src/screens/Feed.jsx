@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { getItem } from '../../shared/shop.js';
 import giftImage from '../assets/gift.webp';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
@@ -7,10 +9,10 @@ import { when } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
 import { Empty, Icon, Photo, ShareBadge, useApp, Wait } from '../ui.jsx';
 import Chips from '../Chips.jsx';
-import WriteButton from '../WriteButton.jsx';
+import WriteButton, { WritePrompt } from '../WriteButton.jsx';
 import AppHeader from '../AppHeader.jsx';
 import Pull from '../Pull.jsx';
-import { Cards, Stickers, stickersOf } from '../Items.jsx';
+import { Cards, ItemArt, Stickers, stickersOf } from '../Items.jsx';
 import { Heading, PostActions, PostAuthor, PostBody } from './PostParts.jsx';
 import { goRegister, latestBoard, SermonCard } from './SermonWeek.jsx';
 
@@ -57,6 +59,59 @@ export function useRemembered(key, filter, fetch) {
   return { data, setData, failed, load, main: { ref: view, onScroll, className: 'glow' } };
 }
 
+// 글을 보고 돌아왔을 때도 펼친 글은 펼친 채로 두어 스크롤 위치가 어긋나지 않게 한다
+const unfolded = new Set();
+
+const BRIEF = 40;
+
+// 목록의 모든 글은 높이가 같다. 넘치는 글은 '더보기'로 펼치고, 사진과 카드는 작게 보여주다가 펼치면 크게 보여준다
+function Fold({ post }) {
+  const box = useRef(null);
+  const text = useRef(null);
+  const [long, setLong] = useState(false);
+  const [open, setOpen] = useState(() => unfolded.has(post.id));
+  const cards = post.cards.filter(getItem);
+  const extras = (post.image ? 1 : 0) + cards.length;
+  // 한두 줄짜리 글은 빈자리가 남지 않게 가운데에 크게 보여준다
+  const brief = !post.title && !post.ref && !post.items.length && !extras && post.body.length <= BRIEF && !post.body.includes('\n');
+
+  useLayoutEffect(() => {
+    if (open) return undefined;
+    const measure = () => text.current && setLong(text.current.scrollHeight > box.current.clientHeight + 1);
+    const watch = new ResizeObserver(measure);
+    watch.observe(box.current);
+    measure();
+    document.fonts?.ready.then(measure);
+    return () => watch.disconnect();
+  }, [open, post]);
+
+  const toggle = () => {
+    flushSync(() => setOpen(!open));
+    if (open) unfolded.delete(post.id);
+    else unfolded.add(post.id);
+    // 긴 글을 접으면 보던 자리가 다른 글이 되므로 접은 글로 돌아온다
+    if (open) box.current.closest('article').scrollIntoView({ block: 'nearest' });
+  };
+  const more = long || extras > 0;
+  const view = () => go(`post-${post.id}`);
+
+  return (
+    <div ref={box} className={`glance ${open ? '' : 'shut'} ${more ? 'more' : ''} ${brief ? 'brief-post' : ''}`}>
+      <div className="open" role="link" tabIndex={0} onClick={view} onKeyDown={(e) => e.key === 'Enter' && view()}>
+        <div ref={text} className="words"><PostBody post={post} /></div>
+        {open && <><Photo src={post.image} /><Cards ids={cards} /></>}
+        {!open && extras > 0 && (
+          <div className="side">
+            {post.image ? <Photo src={post.image} /> : <ItemArt item={getItem(cards[0])} />}
+            {extras > 1 && <span className="extra" aria-label={`사진과 카드 ${extras}개`}>+{extras - 1}</span>}
+          </div>
+        )}
+      </div>
+      {more && <button className="unfold" aria-expanded={open} onClick={toggle}>{open ? '접기' : '더보기'}<Icon name="down" size={14} /></button>}
+    </div>
+  );
+}
+
 export function Posts({ data, setData, load, reload, kind, inProfile, empty }) {
   const [busy, setBusy] = useState(false);
   const patch = (id, change) => setData((d) => ({ ...d, posts: d.posts.map((p) => (p.id === id ? { ...p, ...change } : p)) }));
@@ -74,10 +129,7 @@ export function Posts({ data, setData, load, reload, kind, inProfile, empty }) {
         : (
           <article key={p.id}>
             <PostAuthor post={p} inProfile={inProfile} onDeleted={() => { drop(p.id); if (inProfile) reload(); }} onDecorated={reload} />
-            <div className="open" role="link" tabIndex={0} style={{ cursor: 'pointer' }}
-              onClick={() => go(`post-${p.id}`)} onKeyDown={(e) => e.key === 'Enter' && go(`post-${p.id}`)}>
-              <PostBody post={p} clamp /><Photo src={p.image} /><Cards ids={p.cards} />
-            </div>
+            <Fold post={p} />
             <PostActions post={p} onChange={(c) => patch(p.id, c)} onTalk={() => go(`post-${p.id}`)} />
           </article>
         )))}
@@ -141,9 +193,11 @@ export default function Feed({ kind, boardId }) {
         {boards && data?.board && (
           <>
             <SermonCard boards={data.boards} board={data.board} onChoose={(b) => openBoard(b, data.boards, filter)} />
+            <WritePrompt kind={kind} at={boardId} />
             {data.posts && <Posts data={data} setData={setData} load={more} reload={load} kind={kind} empty={<NoPosts kind={kind} filter={filter} />} />}
           </>
         )}
+        {kind === 'thanks' && data && <WritePrompt kind={kind} />}
         {!boards && data && (
           <Posts data={data} setData={setData} load={more} reload={load} kind={kind} empty={<NoPosts kind={kind} filter={filter} />} />
         )}
