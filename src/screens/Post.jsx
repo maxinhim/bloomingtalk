@@ -6,7 +6,7 @@ import { errorText, when } from '../lib/format.js';
 import { KINDS, SHARE_STATUS } from '../lib/kinds.js';
 import { Aff, Avatar, BackHeader, Empty, Failed, Icon, Photo, Segments, ShareBadge, useApp } from '../ui.jsx';
 import { Cards } from '../Items.jsx';
-import { openDirect } from './Chat.jsx';
+import { openDeal } from './Chat.jsx';
 import { Heading, PostActions, PostAuthor, PostBody } from './PostParts.jsx';
 
 // 전화번호면 눌러서 바로 걸 수 있게 한다
@@ -48,6 +48,17 @@ export default function Post({ id, tab }) {
       say(errorText(e));
     }
     setBusy(false);
+  }
+
+  async function talk() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await openDeal(post);
+    } catch (e) {
+      say(errorText(e));
+      setBusy(false);
+    }
   }
 
   const send = (e) => {
@@ -110,7 +121,7 @@ export default function Post({ id, tab }) {
         <div ref={end} />
       </main>
       {share && !post.mine
-        ? <div className="bar"><button className="btn" onClick={() => openDirect(post.author_id, `'${post.title}' 나눔 글을 보고 연락드려요.`)}>채팅하기</button></div>
+        ? <div className="bar"><button className="btn" disabled={busy} onClick={talk}>나눔 채팅하기</button></div>
         : commentForm}
     </>
   );

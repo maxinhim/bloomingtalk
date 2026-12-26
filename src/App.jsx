@@ -18,7 +18,7 @@ import Members from './screens/Members.jsx';
 import Sermon from './screens/Sermon.jsx';
 import SermonForm from './screens/SermonForm.jsx';
 import { ClubForm, People } from './screens/Groups.jsx';
-import Chat, { Direct } from './screens/Chat.jsx';
+import Chat, { Deal, Direct } from './screens/Chat.jsx';
 import Shop, { Give, Talent } from './screens/Shop.jsx';
 import Org from './screens/Org.jsx';
 import { Ride, RideAsk, RideForm, Rides } from './screens/Rides.jsx';
@@ -159,6 +159,9 @@ function Main() {
     nav = false;
   } else if (page === 'dm' && arg) {
     screen = <Direct key={route} id={route.slice(3)} tab={tab} />;
+    nav = false;
+  } else if (page === 'deal' && arg) {
+    screen = <Deal key={route} id={Number(arg)} />;
     nav = false;
   } else if (page === 'club' && arg) {
     screen = <ClubForm key={route} id={Number(arg)} />;

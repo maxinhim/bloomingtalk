@@ -1,5 +1,6 @@
 import * as auth from './auth.js';
 import { db, hasDatabase, tx } from './db.js';
+import { deal, dealChat, openDeal, sayDeal } from './deals.js';
 import { direct, inbox, person, NEWEST, sayDirect, UNREAD } from './direct.js';
 import { Fail, need } from './fail.js';
 import * as groups from './groups.js';
@@ -20,13 +21,13 @@ const ALERT = `select n.id, n.kind, n.item, n.is_read, n.created_at, n.post_id, 
 // 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트, 승인 대기(대표 관리자).
 // news는 아직 보지 않은 것 가운데 종류마다 가장 나중 것 하나다
 async function badges(_a, u) {
-  const { activity, room, direct: talk, ...counts } = await db.one(`select talent,
+  const { activity, room, direct: talk, deal: item, ...counts } = await db.one(`select talent,
     (select count(*) from notifications where user_id = $1 and not is_read) as unread, ${UNREAD} as messages,
     case when $3 then (select count(*) from users where status = 'pending') else 0 end as pending,
     (select row_to_json(x) from (${ALERT} and not n.is_read order by n.id desc limit 1) x) as activity,
     ${NEWEST}
   from users where id = $1`, [u.id, u.groups, u.is_owner]);
-  return { ...counts, news: { activity, room, direct: talk } };
+  return { ...counts, news: { activity, room, direct: talk, deal: item } };
 }
 
 async function alerts(_a, u) {
@@ -79,7 +80,7 @@ const MEMBER = {
   countMine: posts.countMine, boards: posts.boards, sermon: posts.sermon, latestSermon: posts.latestSermon,
   groups: groups.groups, people: groups.people, circle: groups.circle, saveClub: groups.saveClub, deleteClub: groups.deleteClub,
   applyClub: groups.applyClub, leaveClub: groups.leaveClub, answerClub: groups.answerClub, chat: groups.chat, say: groups.say, saveMe: groups.saveMe, setAvatar,
-  inbox, person, direct, sayDirect, pushKey, savePush, dropPush, notice: notices.notice,
+  inbox, person, direct, sayDirect, openDeal, deal, dealChat, sayDeal, pushKey, savePush, dropPush, notice: notices.notice,
   rides: rides.rides, ride: rides.ride, askRide: rides.askRide, dropRideAsk: rides.dropRideAsk, drive: rides.drive, dropDrive: rides.dropDrive,
 };
 const ADMIN = {

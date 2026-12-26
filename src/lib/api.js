@@ -167,10 +167,21 @@ export const rideBook = () => call('rideBook');
 export const dropRideBook = (kind, id) => call('dropRideBook', { kind, id });
 
 // 1:1 채팅과 휴대폰 알림
-export const getInbox = () => call('inbox');
+export async function getInbox() {
+  const { deals, ...rest } = await call('inbox');
+  return { ...rest, deals: deals.map(withPhoto) };
+}
 export const getPerson = (id) => call('person', { id });
 export const getDirect = (id, range) => call('direct', { id, ...range });
 export const sayDirect = (id, body) => call('sayDirect', { id, body });
+
+// 나눔 채팅
+const withPhoto = (d) => d && { ...d, photo: d.photo_id && `/api/photo?id=${d.photo_id}` };
+export const openDeal = (post) => call('openDeal', { post });
+export const getDeal = async (id) => withPhoto(await call('deal', { id }));
+export const getDealChat = (id, range) => call('dealChat', { id, ...range });
+export const sayDeal = (id, body) => call('sayDeal', { id, body });
+
 export const pushKey = () => call('pushKey');
 export const savePush = (device) => call('savePush', device);
 export const dropPush = (endpoint) => call('dropPush', { endpoint });

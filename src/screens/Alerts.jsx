@@ -4,7 +4,7 @@ import { go } from '../lib/router.js';
 import { when } from '../lib/format.js';
 import { alertSubject, alertText, openAlert } from '../lib/alerts.js';
 import { enablePush, PUSH_TEXT, pushState } from '../lib/push.js';
-import { Aff, Avatar, BackHeader, Empty, Fab, Failed, Icon, Segments, useApp, useLoad } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Empty, Fab, Failed, Icon, Segments, ShareBadge, Thumb, useApp, useLoad } from '../ui.jsx';
 import Pull from '../Pull.jsx';
 import { Unread } from './Groups.jsx';
 
@@ -40,28 +40,38 @@ export function PushCard({ children = '휴대폰 알림 켜기' }) {
   return <button className="btn soft push" onClick={turnOn}><Icon name="bell" size={20} />{children}</button>;
 }
 
+// 메시지함에서 고른 분류. 대화를 보고 돌아와도 그대로 둔다
+const SHELVES = [['all', '전체'], ['talk', '일반 채팅'], ['deal', '나눔 채팅']];
+let lastShelf = 'all';
+
 function Inbox({ reload }) {
   const { badges, refreshBadges } = useApp();
   const { data, failed, load } = useLoad(api.getInbox);
+  const [shelf, setShelf] = useState(lastShelf);
+  const choose = (key) => { lastShelf = key; setShelf(key); };
   useEffect(() => { reload.current = load; });
   // 새 메시지가 오면 목록도 새로 받는다
   useEffect(() => { if (data) load(); }, [badges.messages]);
   useEffect(() => { refreshBadges(); }, []);
   if (!data) return failed && <Failed onRetry={load} />;
   const rows = [
-    ...data.rooms.map((r) => ({ ...r, to: `chat-${r.id}`, room: true })),
-    ...data.people.map((p) => ({ ...p, to: `dm-${p.id}` })),
+    ...(shelf === 'deal' ? [] : data.rooms.map((r) => ({ ...r, to: `chat-${r.id}`, room: true }))),
+    ...(shelf === 'deal' ? [] : data.people.map((p) => ({ ...p, to: `dm-${p.id}` }))),
+    ...(shelf === 'talk' ? [] : data.deals.map((d) => ({ ...d, to: `deal-${d.id}`, deal: true }))),
   ].sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''));
   return (
     <>
+      <div className="pick shelves">{SHELVES.map(([key, label]) => (
+        <button key={key} className="chip" aria-pressed={key === shelf} onClick={() => choose(key)}>{label}</button>
+      ))}</div>
       {rows.length > 0 && <div className="list">{rows.map((r) => (
         <button key={r.to} className="al talk" onClick={() => go(r.to)}>
-          {r.room ? <span className="av" aria-hidden="true"><Icon name="people" size={20} /></span> : <Avatar name={r.name} photo={r.avatar} />}
-          <span><b>{r.name}</b><span className="t">{r.body ? `${r.mine ? '나: ' : r.room ? `${r.author}: ` : ''}${r.body}` : '아직 대화가 없어요'}</span></span>
+          {r.deal ? <Thumb src={r.photo}><Avatar name={r.name} photo={r.avatar} /></Thumb> : r.room ? <span className="av" aria-hidden="true"><Icon name="people" size={20} /></span> : <Avatar name={r.name} photo={r.avatar} />}
+          <span><b>{r.name}</b>{r.deal && <span className="about">{r.share_status && r.share_status !== 'open' && <ShareBadge status={r.share_status} />}<span>{r.title}</span></span>}<span className="t">{r.body ? `${r.mine ? '나: ' : r.room ? `${r.author}: ` : ''}${r.body}` : '아직 대화가 없어요'}</span></span>
           <span className="t">{r.created_at && when(r.created_at)}<Unread count={r.unread} /></span>
         </button>
       ))}</div>}
-      {rows.length === 0 && <Empty>아직 메시지가 없어요.</Empty>}
+      {rows.length === 0 && <Empty>{shelf === 'deal' ? '아직 나눔 채팅이 없어요.' : '아직 메시지가 없어요.'}</Empty>}
     </>
   );
 }
