@@ -612,6 +612,7 @@ form .pair .f{padding:14px 12px}
 .tthead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 4px 10px}
 .tthead h2{font-size:1.1875rem;font-weight:700;letter-spacing:-.03em}
 .tthead .t{font-weight:400;letter-spacing:0}
+.tthead .copy{flex:none;min-height:44px;color:#8a90a0;font-size:.875rem}
 .vehicle{margin:0 -16px;padding:16px 16px 10px;background:var(--card)}
 .vehicle .top{display:flex;align-items:center;gap:12px;padding-bottom:10px}
 .vehicle .top>div{flex:1;line-height:1.4}

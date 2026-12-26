@@ -286,7 +286,7 @@ function Timetable({ ride: r, mine, onDrive, onLeave }) {
   const total = (car) => car.stops.flatMap(at).reduce((n, x) => n + x.people, 0);
   return (
     <>
-      <div className="tthead"><h2>운행 시간표 <span className="t">{when(r.planned_at)} 바뀜</span></h2><button className="chip" onClick={copy}>시간표 복사</button></div>
+      <div className="tthead"><h2>운행 시간표 <span className="t">{when(r.planned_at)} 바뀜</span></h2><button className="copy" onClick={copy}>시간표 복사</button></div>
       {r.cars.map((c) => (
         <section className="vehicle" key={c.id}>
           <div className="top">
