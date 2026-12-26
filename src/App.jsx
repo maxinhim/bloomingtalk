@@ -39,7 +39,7 @@ export default function App() {
   const [failed, setFailed] = useState(null);
   const [font, setFont] = useState(loadFont);
   const [toast, setToast] = useState(null);
-  const [cheering, cheer] = useState(null); // 보너스나 메달을 받았을 때 at 화면에서 띄우는 축하
+  const [cheering, cheer] = useState(null); // 글을 올린 뒤 at 화면에서 띄우는 메달 안내
   const timer = useRef();
   const route = useRoute();
 

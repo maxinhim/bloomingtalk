@@ -1,5 +1,5 @@
 import * as api from '../lib/api.js';
-import { BONUS, MEDALS, medalsOf, nextMedal } from '../../shared/streak.js';
+import { BONUS, isBefore10, MEDALS, medalsOf, nextMedal } from '../../shared/streak.js';
 import { BackHeader, Icon, Sheet, useLoad, Wait } from '../ui.jsx';
 import { MedalArt } from '../Medal.jsx';
 
@@ -59,14 +59,22 @@ export default function Streak() {
   );
 }
 
-// 보너스나 메달을 받은 날에만 띄우는 축하
+// 글을 올린 뒤의 메달 안내. 새 메달을 받았으면 그 메달을, 아니면 다음 메달까지 얼마나 왔는지를 테두리로 보여준다
 export function Cheer({ streak: s, onClose }) {
-  const medal = MEDALS.find((m) => m.id === s.medal);
+  const won = MEDALS.find((m) => m.id === s.medal);
+  const next = nextMedal(s.best);
+  const left = next && next.days - s.count;
+  const near = !s.bonus && s.grew && isBefore10(s.count);
+  const title = won ? `${won.name} 메달을 받았어요!`
+    : near ? `하루만 더 쓰면 ${left === 1 ? `${next.name} 메달이에요!` : `${s.count + 1}일 연속이에요!`}`
+      : s.grew ? (s.count === 1 ? '첫날이에요!' : `${s.count}일 연속이에요!`) : '주말에도 썼어요!';
+  const goal = near ? `다음 평일에 쓰면 보너스 ${BONUS.amount + (left === 1 ? next.amount : 0)}개를 더 받아요`
+    : next && `평일 ${left}일을 더 이어 쓰면 ${next.name} 메달이에요`;
   return (
-    <Sheet label={medal ? `${medal.name} 메달을 받았어요` : `${s.count}일 연속이에요`} onClose={onClose}>
-      <div className="cheer">{medal ? <MedalArt medal={medal} /> : <Week week={s.week} />}</div>
-      <p>{medal ? `${medal.name} 메달을 받았어요!` : `${s.count}일 연속이에요!`}
-        <span className="t">{medal && `${s.count}일 연속 · `}달란트 {s.earned}개를 받았어요</span></p>
+    <Sheet label={title} onClose={onClose}>
+      <div className="cheer">{won || !next ? <MedalArt medal={won ?? MEDALS.at(-1)} />
+        : <div className="goal" style={{ '--done': `${(s.count / next.days) * 100}%` }}><MedalArt medal={next} /><b>{s.count}/{next.days}일</b></div>}</div>
+      <p>{title}<span className="t">달란트 {s.earned}개를 받았어요{goal && <><br />{goal}</>}</span></p>
       <button className="btn" onClick={onClose}>좋아요</button>
     </Sheet>
   );

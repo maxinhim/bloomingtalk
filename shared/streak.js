@@ -16,6 +16,11 @@ export const medalsOf = (best) => MEDALS.filter((m) => m.days <= best);
 export const topMedal = (best) => medalsOf(best).at(-1);
 export const nextMedal = (best) => MEDALS.find((m) => m.days > best);
 
+// 글을 올린 뒤 메달 안내를 띄울지. 5일째까지는 날마다, 그 뒤로는 10일, 20일, 30일…의 하루 전과 보너스를 받은 날에 띄운다.
+// 날수가 늘지 않는 주말 글에도 첫 5일을 채우기 전이면 띄운다. streak은 서버의 payStreak이 돌려준 것
+export const isBefore10 = (count) => count % 10 === 9;
+export const shouldCheer = (s) => s.bonus > 0 || (s.grew ? s.count <= 5 || isBefore10(s.count) : s.weekend && s.count < 5);
+
 const toNumber = (date) => Date.parse(date) / 86400000;
 const toDate = (n) => new Date(n * 86400000).toISOString().slice(0, 10);
 const mondayOf = (n) => n - ((n + 3) % 7);

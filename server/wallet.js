@@ -30,10 +30,10 @@ export async function streakOf(q, user) {
 }
 
 // 묵상이나 감사일기로 달란트를 받은 뒤에 부른다. 5일마다 한 번, 메달마다 처음 한 번만 보너스를 준다.
-// before는 쓰기 전의 연속 기록이고, 이 글로 날수가 늘지 않았으면 null을 돌려준다
+// before는 쓰기 전의 연속 기록이고, grew는 이 글로 날수가 늘었는지다
 export async function payStreak(q, user, before) {
   const streak = await streakOf(q, user);
-  if (streak.count <= before.count) return null;
+  if (streak.count <= before.count) return { ...streak, grew: false, bonus: 0, medal: null };
   const paid = await q.rows(`select rule, (created_at at time zone 'Asia/Seoul')::date >= $2::date as in_run from ledger
     where user_id = $1 and (rule = 'streak' or rule like 'medal-%')`, [user, streak.start]);
   let bonus = 0;
@@ -45,7 +45,7 @@ export async function payStreak(q, user, before) {
   for (let days = (times + 1) * BONUS.every; days <= streak.count; days += BONUS.every) await give(BONUS.amount, `${days}일 연속 보너스`, 'streak');
   const medals = medalsOf(streak.best).filter((m) => !paid.some((p) => p.rule === `medal-${m.id}`));
   for (const m of medals) await give(m.amount, `${m.name} 메달`, `medal-${m.id}`);
-  return { ...streak, bonus, medal: medals.at(-1)?.id ?? null };
+  return { ...streak, grew: true, bonus, medal: medals.at(-1)?.id ?? null };
 }
 
 export const store = (q, user, items) => q.run(

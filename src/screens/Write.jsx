@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { shouldCheer } from '../../shared/streak.js';
 import * as api from '../lib/api.js';
 import { back, finish } from '../lib/router.js';
 import { sermonName } from '../lib/dates.js';
@@ -162,8 +163,8 @@ function Editor({ kind, original, sermon, farms, initial }) {
         const list = sermon ? `board-${sermon.id}` : kind;
         forget(list);
         if (sermon) forget('morning');
-        if (streak?.bonus) cheer({ ...streak, earned: earned + streak.bonus, at: list });
-        else say(`${streak ? `${streak.count}일 연속! ` : '올렸어요. '}${earned ? `달란트 ${earned}개를 받았어요.` : ''}`.trim());
+        if (streak && shouldCheer(streak)) cheer({ ...streak, earned: earned + streak.bonus, at: list });
+        else say(`${streak?.grew ? `${streak.count}일 연속! ` : '올렸어요. '}${earned ? `달란트 ${earned}개를 받았어요.` : ''}`.trim());
         finish(list);
       }
     } catch (err) {
