@@ -5,7 +5,7 @@ import { go } from '../lib/router.js';
 import { useSwipe } from '../lib/swipe.js';
 import { when } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
-import { Empty, Failed, Icon, Photo, ShareBadge, useApp } from '../ui.jsx';
+import { Empty, Icon, Photo, ShareBadge, useApp, Wait } from '../ui.jsx';
 import Chips from '../Chips.jsx';
 import WriteButton from '../WriteButton.jsx';
 import AppHeader from '../AppHeader.jsx';
@@ -136,7 +136,7 @@ export default function Feed({ kind, boardId }) {
       <Pull onRefresh={load} />
       <main {...main} {...swipe}>
         <Chips options={filters} value={filter} onChoose={choose} />
-        {failed && !data && <Failed onRetry={load} />}
+        <Wait ready={boards ? data && (!data.board || data.posts) : data} failed={failed} onRetry={load} />
         {boards && data && !data.board && <NoSermon boards={data.boards} />}
         {boards && data?.board && (
           <>
@@ -164,7 +164,7 @@ function openBoard(board, boards, filter = 'all') {
 function NoPosts({ filter, what = '글' }) {
   const { me } = useApp();
   if (['community', 'farm'].includes(filter)) {
-    if (!me.farm_id) return <>아직 공동체와 목장을 고르지 않았어요.<button className="link" onClick={() => go('me-edit')}>내 정보에서 고르기</button></>;
+    if (!me.farm_id) return <>아직 공동체와 목장을 고르지 않았어요.<button className="btn soft" onClick={() => go('me-edit')}>내 정보에서 고르기</button></>;
     if (filter === 'farm' && !me.groups.includes(me.farm_id)) return <>담당 교역자는 목장이 따로 없어요.<br />공동체에서 함께 볼 수 있어요.</>;
     return <>우리 {filter === 'farm' ? '목장' : '공동체'} {what}이 아직 없어요.<br />첫 {what}을 남겨보세요.</>;
   }
@@ -183,7 +183,7 @@ function NoSermon({ boards }) {
 }
 
 const ShareRow = ({ post }) => (
-  <button className={`item ${isShiny(post.sticker) ? 'hi' : ''}`} onClick={() => go(`post-${post.id}`)}>
+  <button className={`item ${isShiny(post.sticker) ? 'hi' : ''} ${post.share_status === 'done' ? 'over' : ''}`} onClick={() => go(`post-${post.id}`)}>
     {post.image ? <Photo src={post.image} alt={post.title} /> : <img className="pic" src={giftImage} alt="" />}
     <div>
       <div className="top"><Heading sticker={post.sticker} title={post.title} /><ShareBadge status={post.share_status} /></div>

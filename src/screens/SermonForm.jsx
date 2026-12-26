@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
 import { back, go } from '../lib/router.js';
 import { errorText } from '../lib/format.js';
-import { BackHeader, Empty, Failed, Sheet, SubmitBar, useApp } from '../ui.jsx';
+import { BackHeader, Confirm, Empty, SubmitBar, useApp, Wait } from '../ui.jsx';
 import { clearFeeds } from './Feed.jsx';
 import { useSermon } from './Sermon.jsx';
 
@@ -28,7 +28,7 @@ export default function SermonForm({ id, date }) {
   const { sermon, failed, load } = useSermon(id);
   const title = id ? '설교 수정' : '설교 등록';
   if (!me.is_admin) return <><BackHeader title={title} fallback="morning" /><main><Empty>관리자만 쓸 수 있어요.</Empty></main></>;
-  if (id && !sermon) return <><BackHeader title={title} fallback="morning" /><main>{failed && <Failed onRetry={load} />}</main></>;
+  if (id && !sermon) return <><BackHeader title={title} fallback="morning" /><main><Wait ready={false} failed={failed} onRetry={load} /></main></>;
   return <Editor title={title} sermon={sermon} date={date} />;
 }
 
@@ -100,21 +100,17 @@ function Editor({ title, sermon, date }) {
       <main>
         <form id="sermon" onSubmit={submit}>
           {field('preached_on', '주일 날짜', { type: 'date', required: true })}
-          {field('title', '설교 제목', { maxLength: 100 })}
-          {field('subtitle', '부제', { maxLength: 100 })}
+          {field('title', '설교 제목', { maxLength: 100, placeholder: '예: 함께 걷는 길' })}
+          {field('subtitle', '부제 (선택)', { maxLength: 100 })}
           {field('passage', '성경 구절', { maxLength: 60, placeholder: '예: 시편 2편 1-12절' })}
-          {area('summary', '설교 요약', { rows: 10, maxLength: 20000, placeholder: SUMMARY_FORMAT })}
-          {area('scripture', '성경 본문', { rows: 6, maxLength: 20000, placeholder: '한 줄에 한 절씩, 절 번호로 시작해주세요' })}
+          {area('summary', '설교 요약 (선택)', { rows: 10, maxLength: 20000, placeholder: SUMMARY_FORMAT })}
+          {area('scripture', '성경 본문 (선택)', { rows: 6, maxLength: 20000, placeholder: '한 줄에 한 절씩, 절 번호로 시작해주세요' })}
         </form>
         {sermon && <button className="link" onClick={() => setAsking(true)}>설교 삭제</button>}
       </main>
       <SubmitBar form="sermon" disabled={busy}>{sermon ? '저장' : '등록'}</SubmitBar>
       {asking && (
-        <Sheet label="삭제 확인" onClose={() => setAsking(false)}>
-          <p>이 설교를 삭제할까요?</p>
-          <button className="btn g" onClick={() => setAsking(false)}>취소</button>
-          <button className="btn" onClick={remove}>삭제</button>
-        </Sheet>
+        <Confirm label="삭제 확인" ok="삭제하기" danger onOk={remove} onClose={() => setAsking(false)}>이 설교를 삭제할까요?</Confirm>
       )}
     </>
   );

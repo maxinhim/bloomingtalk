@@ -4,7 +4,7 @@ import { back } from '../lib/router.js';
 import { sermonName } from '../lib/dates.js';
 import { errorText, when } from '../lib/format.js';
 import { KINDS, SHARE_STATUS } from '../lib/kinds.js';
-import { Aff, Avatar, BackHeader, Empty, Failed, Icon, Photo, Segments, ShareBadge, useApp } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Confirm, Empty, Icon, Photo, Segments, ShareBadge, useApp, Wait } from '../ui.jsx';
 import { Cards } from '../Items.jsx';
 import { openDeal } from './Chat.jsx';
 import { Heading, PostActions, PostAuthor, PostBody } from './PostParts.jsx';
@@ -21,6 +21,7 @@ export default function Post({ id, tab }) {
   const [failed, setFailed] = useState(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [erasing, setErasing] = useState(null); // 지울지 묻고 있는 댓글
   const input = useRef(null);
   const end = useRef(null);
 
@@ -74,7 +75,7 @@ export default function Post({ id, tab }) {
   const fallback = post?.sermon_id ? `board-${post.sermon_id}` : post?.group_id ? 'alerts' : post?.kind ?? tab;
   const header = <BackHeader title={post ? post.group_name ?? KINDS[post.kind].name : ''} fallback={fallback} />;
   if (!post) {
-    return <>{header}<main>{failed ? <Failed onRetry={load} /> : post === null && <Empty>삭제되었거나 볼 수 없는 글이에요.</Empty>}</main></>;
+    return <>{header}<main>{post === null ? <Empty>삭제되었거나 볼 수 없는 글이에요.</Empty> : <Wait ready={false} failed={failed} onRetry={load} />}</main></>;
   }
 
   const share = post.kind === 'share';
@@ -99,7 +100,7 @@ export default function Post({ id, tab }) {
               <div className="meta">{!post.mine && <ShareBadge status={post.share_status} />}{post.place && <span>{post.place}</span>}</div>
             </>
           )}
-          <div className="open"><PostBody post={post} />{!share && <Photo src={post.image} />}</div>
+          <div className="open read"><PostBody post={post} />{!share && <Photo src={post.image} />}</div>
           {share && post.contact && <Contact text={post.contact} />}
           <Cards ids={post.cards} />
           {share && post.mine && (
@@ -114,7 +115,7 @@ export default function Post({ id, tab }) {
           <div className="cm" key={c.id}>
             <Avatar name={c.author} photo={c.avatar} size="s" />
             <div><b>{c.author}</b><Aff>{c.aff}</Aff> <span className="t">{when(c.created_at)}</span><p className="txt">{c.body}</p></div>
-            {(c.mine || me.is_owner) && <button onClick={() => run(() => api.deleteComment(c.id))}>삭제</button>}
+            {(c.mine || me.is_owner) && <button onClick={() => setErasing(c.id)}>삭제</button>}
           </div>
         ))}
         {share && !post.mine && commentForm}
@@ -123,6 +124,10 @@ export default function Post({ id, tab }) {
       {share && !post.mine
         ? <div className="bar"><button className="btn" disabled={busy} onClick={talk}>나눔 채팅하기</button></div>
         : commentForm}
+      {erasing && (
+        <Confirm label="댓글 삭제" ok="삭제하기" danger busy={busy} onClose={() => setErasing(null)}
+          onOk={() => { setErasing(null); run(() => api.deleteComment(erasing), () => say('댓글을 삭제했어요')); }}>이 댓글을 삭제할까요?</Confirm>
+      )}
     </>
   );
 }

@@ -5,7 +5,7 @@ import Chips from '../Chips.jsx';
 import { useSwipe } from '../lib/swipe.js';
 import { errorText, when } from '../lib/format.js';
 import { getItem, itemLabel, ITEMS, RULES, tier } from '../../shared/shop.js';
-import { Aff, Avatar, BackHeader, Empty, Failed, Sheet, SubmitBar, useApp, useLoad } from '../ui.jsx';
+import { Avatar, BackHeader, Empty, Sheet, SubmitBar, useApp, useLoad, Wait } from '../ui.jsx';
 import { COIN, Goods, isShiny, ItemArt, Sticker } from '../Items.jsx';
 
 const TABS = [['sticker', '스티커'], ['verse', '말씀카드'], ['postcard', '엽서'], ['box', '보관함']];
@@ -27,7 +27,7 @@ function Preview({ item }) {
   return (
     <div className="view1">
       <article className={`smp ${isShiny(item.id) ? 'hi' : ''}`}>
-        <div className="who"><Avatar name={me.name} photo={me.avatar} /><div><b>{me.name}</b><Aff>{me.aff}</Aff><span>방금</span></div></div>
+        <div className="who"><Avatar name={me.name} photo={me.avatar} /><div><b>{me.name}</b><span>{me.aff && `${me.aff} · `}방금</span></div></div>
         <div className="ttl"><Sticker id={item.id} /><h2>내 글 제목</h2></div>
       </article>
     </div>
@@ -77,7 +77,7 @@ export default function Shop({ tab: from }) {
     <>
       <BackHeader title="달란트 상점" fallback={from} />
       <main className="swipe" {...swipe}>
-        {failed && <Failed onRetry={load} />}
+        <Wait ready={!!data} failed={failed} onRetry={load} />
         {data && (
           <>
             <Wallet label="내 달란트" talent={data.talent}><button onClick={() => go('talent')}>모으는 방법</button></Wallet>
@@ -138,7 +138,7 @@ function PickPost({ onClose, onPick }) {
   return (
     <Sheet label="글 고르기" onClose={onClose}>
       <p>어느 글에 붙일까요?</p>
-      {failed && <Failed onRetry={load} />}
+      <Wait ready={!!data} failed={failed} onRetry={load} />
       {data?.length === 0 && <span className="t">아직 쓴 글이 없어요</span>}
       {data?.length > 0 && (
         <div className="scroll">
@@ -161,7 +161,7 @@ export function Talent() {
     <>
       <BackHeader title="내 달란트" fallback="shop" />
       <main>
-        {failed && <Failed onRetry={load} />}
+        <Wait ready={!!data} failed={failed} onRetry={load} />
         {data && (
           <>
             <Wallet label="지금 가진 달란트" talent={data.talent} />
@@ -212,7 +212,7 @@ export function Give({ itemId, to }) {
         <form id="give" onSubmit={send}>
           <div className="view1" style={{ paddingTop: 14 }}><ItemArt item={item} /><span className="t">{itemLabel(item)}</span></div>
           <p className="lab">받는 사람</p>
-          {failed && <Failed onRetry={load} />}
+          <Wait ready={!!people} failed={failed} onRetry={load} />
           {people?.length === 0 && <p className="t">같은 모임에 있는 교인에게 선물할 수 있어요. 아직 아무도 없어요.</p>}
           <div className="pick">
             {people?.map((p) => <button key={p.id} type="button" className="chip" aria-pressed={p.id === person} onClick={() => setPerson(p.id)}>{p.name}</button>)}

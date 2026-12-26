@@ -4,7 +4,7 @@ import { go } from '../lib/router.js';
 import { when } from '../lib/format.js';
 import { alertSubject, alertText, openAlert } from '../lib/alerts.js';
 import { enablePush, PUSH_TEXT, pushState } from '../lib/push.js';
-import { Aff, Avatar, BackHeader, Empty, Fab, Failed, Icon, Segments, ShareBadge, Thumb, useApp, useLoad } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Empty, Fab, Icon, Segments, ShareBadge, Thumb, useApp, useLoad, Wait } from '../ui.jsx';
 import Pull from '../Pull.jsx';
 import { Unread } from './Groups.jsx';
 
@@ -53,7 +53,7 @@ function Inbox({ reload }) {
   // 새 메시지가 오면 목록도 새로 받는다
   useEffect(() => { if (data) load(); }, [badges.messages]);
   useEffect(() => { refreshBadges(); }, []);
-  if (!data) return failed && <Failed onRetry={load} />;
+  if (!data) return <Wait ready={false} failed={failed} onRetry={load} />;
   const rows = [
     ...(shelf === 'deal' ? [] : data.rooms.map((r) => ({ ...r, to: `chat-${r.id}`, room: true }))),
     ...(shelf === 'deal' ? [] : data.people.map((p) => ({ ...p, to: `dm-${p.id}` }))),
@@ -65,7 +65,7 @@ function Inbox({ reload }) {
         <button key={key} className="chip" aria-pressed={key === shelf} onClick={() => choose(key)}>{label}</button>
       ))}</div>
       {rows.length > 0 && <div className="list">{rows.map((r) => (
-        <button key={r.to} className="al talk" onClick={() => go(r.to)}>
+        <button key={r.to} className={r.unread > 0 ? 'al talk fresh' : 'al talk'} onClick={() => go(r.to)}>
           {r.deal ? <Thumb src={r.photo}><Avatar name={r.name} photo={r.avatar} /></Thumb> : r.room ? <span className="av" aria-hidden="true"><Icon name="people" size={20} /></span> : <Avatar name={r.name} photo={r.avatar} />}
           <span><b>{r.name}</b>{r.deal && <span className="about">{r.share_status && r.share_status !== 'open' && <ShareBadge status={r.share_status} />}<span>{r.title}</span></span>}<span className="t">{r.body ? `${r.mine ? '나: ' : r.room ? `${r.author}: ` : ''}${r.body}` : '아직 대화가 없어요'}</span></span>
           <span className="t">{r.created_at && when(r.created_at)}<Unread count={r.unread} /></span>
@@ -85,7 +85,7 @@ export function NewChat() {
     <>
       <BackHeader title="새 채팅" fallback="alerts-message" />
       <main>
-        {failed && <Failed onRetry={load} />}
+        <Wait ready={!!people} failed={failed} onRetry={load} />
         {people?.length > 0 && <input className="f" aria-label="이름 찾기" placeholder="이름 찾기" value={find} onChange={(e) => setFind(e.target.value)} />}
         {found?.length > 0 && <div className="list" style={{ marginTop: 12 }}>{found.map((p) => (
           <button key={p.id} className="al" onClick={() => go(`dm-${p.id}`, { replace: true })}>
@@ -111,10 +111,10 @@ function Activity({ reload }) {
 
   return (
     <>
-      {failed && <Failed onRetry={load} />}
+      <Wait ready={!!alerts} failed={failed} onRetry={load} />
         {alerts?.length === 0 && <Empty>아직 활동이 없어요.</Empty>}
         {alerts?.length > 0 && <div className="list">{alerts.map((a) => (
-          <button key={a.id} className={`al ${a.is_read ? '' : 'new'}`} onClick={() => openAlert(a)}>
+          <button key={a.id} className={`al ${a.is_read ? 'seen' : 'new'}`} onClick={() => openAlert(a)}>
             <Avatar name={a.actor} photo={a.avatar} />
             <span><b>{alertSubject(a)}</b>{alertText(a)}<span className="t">{when(a.created_at)}</span></span>
           </button>

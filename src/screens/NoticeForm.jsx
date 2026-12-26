@@ -4,7 +4,7 @@ import { readBulletin } from '../lib/bulletin.js';
 import { back } from '../lib/router.js';
 import { sundayOf, today } from '../lib/dates.js';
 import { errorText } from '../lib/format.js';
-import { BackHeader, Empty, Failed, Icon, SubmitBar, useApp } from '../ui.jsx';
+import { BackHeader, Empty, Icon, SubmitBar, useApp, Wait } from '../ui.jsx';
 import { forget } from './Feed.jsx';
 
 let keys = 0;
@@ -71,7 +71,7 @@ export default function NoticeForm() {
     <>
       <BackHeader title={title} fallback="home" />
       <main>
-        {failed && <Failed onRetry={load} />}
+        <Wait ready={d} failed={failed} onRetry={load} />
         {d && (
           <form id="notice" onSubmit={submit}>
             <label className="photo pdf"><Icon name="file" /><span><b>{reading ? '주보를 읽는 중이에요' : '주보 파일 고르기'}</b><small>한글(HWP)이나 PDF에서 교회 광고만 가져와요</small></span>
@@ -86,7 +86,7 @@ export default function NoticeForm() {
                 <textarea aria-label={`광고 ${i + 1} 내용`} placeholder="내용" maxLength={1000} rows={2} value={x.body} onChange={(e) => change(x.key, { body: e.target.value })} />
               </div>
             ))}
-            {d.items.length < 40 && <button type="button" className="add" onClick={() => setD({ ...d, items: [...d.items, ...withKeys([{ title: '', body: '' }])] })}><Icon name="plus" size={22} />광고 추가</button>}
+            {d.items.length < 40 && <button type="button" className="btn soft add" onClick={() => setD({ ...d, items: [...d.items, ...withKeys([{ title: '', body: '' }])] })}><Icon name="plus" size={22} />광고 추가</button>}
           </form>
         )}
       </main>
