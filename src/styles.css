@@ -461,6 +461,7 @@ main.chat>*{animation:none}
 .good .pr{display:flex;align-items:center;gap:4px;color:var(--sub);font-size:var(--f15);font-weight:500}
 .good .pr img{width:16px;height:16px}
 .good .un{background:var(--brand);color:var(--onbrand);position:absolute;right:8px;top:8px;z-index:1}
+.stk,.tk{filter:drop-shadow(0 1px 1.5px rgba(30,20,50,.28))}
 .stk{display:block;width:64px;height:64px;object-fit:contain}
 @font-face{font-family:GB;src:url(./assets/gowun-batang.woff2)}
 /* 크기가 달라도 글자가 카드에 맞춰 커지고 작아진다 */

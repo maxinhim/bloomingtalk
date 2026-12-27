@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import * as api from '../lib/api.js';
-import { back, finish } from '../lib/router.js';
+import { dropDraft, dropWriting, getDraft, hasText, openDraft, saveDraft, saveWriting } from '../lib/draft.js';
+import { back, finish, holdLeaving } from '../lib/router.js';
 import { sermonName } from '../lib/dates.js';
 import { AUDIENCE, KINDS } from '../lib/kinds.js';
 import { BackHeader, Confirm, Empty, enterMoves, Icon, Photo, Resume, Segments, Sheet, SubmitBar, Wait, farmName, realFarms, useApp, useWrong } from '../ui.jsx';
@@ -10,28 +12,16 @@ import DecoSheet from './DecoSheet.jsx';
 import { hasSermonText, SermonPeek } from './SermonParts.jsx';
 
 const BLANK = { ref: '', body: '', form: 'lines', items: ['', '', ''], title: '', place: '', contact: '', audience: 'all', farm: null, sticker: null, cards: [], group: null };
-const draftKey = (me, kind) => `draft-${me}-${kind}`;
 
 // 감사일기의 작성 양식
 const FORMS = [['lines', '한줄감사'], ['free', '자유양식']];
-
-function loadDraft(key) {
-  try {
-    const { is_private, ...saved } = JSON.parse(localStorage.getItem(key)) ?? {};
-    return { ...BLANK, ...(is_private && { audience: 'me' }), ...saved };
-  } catch {
-    return BLANK;
-  }
-}
-
-// 쓰다 만 내용이 있는지
-const hasText = (d) => [d.title, d.body, d.place, d.contact, ...d.items].some((x) => x.trim()) || !!d.sticker || d.cards.length > 0;
 
 // kind가 있으면 새 글, id가 있으면 수정. 묵상은 sermonId의 설교(없으면 가장 최근 설교)에 올린다
 export default function Write({ kind, id, sermonId }) {
   const { me } = useApp();
   const [ready, setReady] = useState(kind === 'share' || (kind === 'thanks' && !me.is_pastor) ? {} : null);
   const [failed, setFailed] = useState(false);
+  const [draft] = useState(() => (id ? null : openDraft(me.id, kind)));
   const load = async () => {
     setFailed(false);
     try {
@@ -53,24 +43,31 @@ export default function Write({ kind, id, sermonId }) {
   }
   const { original, sermon, farms } = ready;
   if (!id) {
-    const draft = loadDraft(draftKey(me.id, kind));
-    return <Editor kind={kind} sermon={sermon} farms={farms} initial={{ ...draft, ref: '' }} />;
+    const { kind: _, photo, ...saved } = draft ?? {};
+    return <Editor kind={kind} sermon={sermon} farms={farms} initial={{ ...BLANK, ...saved, ref: '' }} kept={photo} />;
   }
   const { ref, body, items, title, place, contact, audience, sticker, cards } = original;
   return <Editor kind={original.kind} original={original} sermon={sermon} farms={farms} initial={{ ref, body, form: items.length ? 'lines' : 'free', items: items.length ? items : BLANK.items, title, place, contact, audience, farm: audience === 'farm' ? original.audience_id : null, sticker, cards }} />;
 }
 
-function Editor({ kind, original, sermon, farms, initial }) {
+const pictured = (blob) => blob && { blob, url: URL.createObjectURL(blob) };
+
+// kept는 임시 저장한 글에 있던 사진
+function Editor({ kind, original, sermon, farms, initial, kept }) {
   const { me, say, cheer } = useApp();
   const [d, setD] = useState(initial);
-  const [photo, setPhoto] = useState(null);
+  const [photo, setPhoto] = useState(() => (kept ? pictured(api.fromDataUrl(kept)) : null));
   const [keepPhoto, setKeepPhoto] = useState(!!original?.photo_id);
   const [picking, setPicking] = useState(null);
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [resumed, setResumed] = useState(() => !original && hasText(initial));
+  const [leaving, setLeaving] = useState(null); // 나가려고 할 때 띄우는 창. 나가게 하는 함수를 담는다
+  const [resumed, setResumed] = useState(() => !original && (hasText(initial) || !!kept));
+  const first = useRef({ d, photo, keepPhoto }).current;
   const wrong = useWrong(d);
+  const other = leaving && !original && getDraft(me.id)?.kind;
+  const replaced = other !== kind && KINDS[other] ? other : null;
   const lines = kind === 'thanks' && d.form === 'lines';
   const focusLast = useRef(false);
   const set = (change) => setD((prev) => ({ ...prev, ...change }));
@@ -81,9 +78,24 @@ function Editor({ kind, original, sermon, farms, initial }) {
   const audiences = Object.entries(AUDIENCE).filter(([key]) => key !== 'farm' || !me.is_dept || d.audience === 'farm');
   const openTo = choosing ? '고른 목장 사람들만 볼 수 있어요' : AUDIENCE[d.audience].note;
 
+  // 처음과 달라졌고, 새 글이면 적은 것이 있을 때만 나가기 전에 묻는다
+  const changed = photo !== first.photo || keepPhoto !== first.keepPhoto || JSON.stringify(d) !== JSON.stringify(first.d);
+  const dirty = changed && (!!original || hasText(d) || !!photo);
   useEffect(() => {
-    if (!original) localStorage.setItem(draftKey(me.id, kind), JSON.stringify(d));
-  }, [d]);
+    if (original) return;
+    if (dirty) saveWriting(me.id, { ...d, kind });
+    else dropWriting(me.id);
+  }, [d, dirty]);
+  useEffect(() => {
+    if (!dirty || busy) return undefined;
+    return holdLeaving((leave, pressed) => {
+      setOpening(false);
+      setAsking(false);
+      setPicking(null);
+      // 창이 떠 있을 때 뒤로 버튼을 누르면 창만 닫는다
+      setLeaving((open) => (open && pressed ? null : { leave }));
+    });
+  }, [dirty, busy]);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
 
   // 붙이는 단추가 화면 아래에 있으니, 방금 붙인 것이 화면 밖이면 보이는 곳까지 옮긴다
@@ -100,7 +112,7 @@ function Editor({ kind, original, sermon, farms, initial }) {
     try {
       const blob = await api.shrink(file);
       added.current = '#write .pv';
-      setPhoto({ blob, url: URL.createObjectURL(blob) });
+      setPhoto(pictured(blob));
     } catch {
       say('이 사진은 열 수 없어요');
     }
@@ -127,14 +139,39 @@ function Editor({ kind, original, sermon, farms, initial }) {
     if (entered) nextLine(i, items);
   };
   function startOver() {
-    const was = d;
+    const draft = getDraft(me.id);
     setResumed(false);
     setD({ ...BLANK, form: d.form });
-    say('쓰던 글을 비웠어요', { label: '되돌리기', run: () => setD(was) });
+    setPhoto(null);
+    dropDraft(me.id);
+    say('쓰던 글을 비웠어요', { label: '되돌리기', run: () => { setD(d); setPhoto(pictured(photo?.blob)); if (draft) saveDraft(me.id, draft); } });
   }
 
-  function submit(e) {
-    e.preventDefault();
+  // 나가려고 할 때 띄운 창의 단추들
+  const closeLeaving = () => flushSync(() => setLeaving(null));
+  function post() {
+    closeLeaving(); // 창이 닫히며 옮기는 초점이 빠뜨린 칸으로 가는 초점을 빼앗지 않게 먼저 닫는다
+    if (complete()) save();
+  }
+  async function keep() {
+    const draft = { ...d, kind };
+    const image = photo && await api.toDataUrl(photo.blob).catch(() => null);
+    const whole = (!photo || !!image) && saveDraft(me.id, { ...draft, photo: image });
+    if (!whole && !saveDraft(me.id, draft)) {
+      closeLeaving();
+      return wrong.fail('휴대폰의 저장 공간이 모자라 임시 저장하지 못했어요');
+    }
+    leave();
+    return say(whole ? '임시 저장했어요. 다음에 이어서 쓸 수 있어요.' : '사진은 빼고 임시 저장했어요');
+  }
+  function leave() {
+    if (!original) dropWriting(me.id);
+    setLeaving(null);
+    leaving.leave(original ? `post-${original.id}` : kind);
+  }
+
+  // 올릴 수 있게 다 적었는지. 아니면 빠뜨린 칸을 알린다
+  function complete() {
     if (kind === 'morning' && !d.body.trim()) return wrong.fail('묵상을 적어주세요', 'body');
     if (lines && !d.items.some((x) => x.trim())) return wrong.fail('감사한 일을 한 가지 이상 적어주세요', 'one-0');
     if (kind === 'thanks' && !lines && !d.body.trim()) return wrong.fail('감사한 일을 적어주세요', 'body');
@@ -142,9 +179,15 @@ function Editor({ kind, original, sermon, farms, initial }) {
     if (kind === 'comm' && !d.body.trim() && !photo && !keepPhoto) return wrong.fail('나눌 이야기를 적어주세요', 'body');
     if (homeless) return wrong.fail('내 정보에서 공동체와 목장을 먼저 정해주세요. 또는 공개 범위를 바꿔주세요.');
     if (choosing && !d.farm) return wrong.fail('공개할 목장을 골라주세요', 'openfarm');
+    return true;
+  }
+
+  function submit(e) {
+    e.preventDefault();
+    if (!complete()) return undefined;
     // 묵상과 감사일기는 실수로 올리지 않게 한 번 묻는다
     if (!original && ['morning', 'thanks'].includes(kind)) return setAsking(true);
-    save();
+    return save();
   }
 
   async function save() {
@@ -158,7 +201,8 @@ function Editor({ kind, original, sermon, farms, initial }) {
         say('저장했어요');
         back(`post-${original.id}`);
       } else {
-        localStorage.removeItem(draftKey(me.id, kind));
+        dropWriting(me.id);
+        if (getDraft(me.id)?.kind === kind) dropDraft(me.id);
         const list = sermon ? `board-${sermon.id}` : kind;
         forget(list);
         if (sermon) forget('morning');
@@ -207,7 +251,7 @@ function Editor({ kind, original, sermon, farms, initial }) {
       {sermon && hasSermonText(sermon) && <SermonPeek sermon={sermon} />}
       <main className="compose">
         <form id="write" onSubmit={submit} onKeyDown={enterMoves}>
-          {resumed && <Resume onReset={startOver}>전에 쓰던 글이에요</Resume>}
+          {resumed && <Resume onReset={startOver}>임시 저장한 글이에요</Resume>}
           {sermon && !hasSermonText(sermon) && <p className="t">{sermonName(sermon.preached_on)}</p>}
           {kind === 'comm' && (
             <div className="gs">{heading('제목', '제목 (선택)', true)}{area('나눌 이야기', '모임 식구들과 나누고 싶은 이야기를 적어보세요', true)}</div>
@@ -271,6 +315,15 @@ function Editor({ kind, original, sermon, farms, initial }) {
         </Sheet>
       )}
       {asking && <Confirm label={`${kind === 'morning' ? '묵상을' : '감사일기를'} 올릴까요? ${openTo}`} note={openTo} ok="올리기" no="계속 쓰기" careful onOk={save} onClose={() => setAsking(false)}>{kind === 'morning' ? '묵상을' : '감사일기를'} 올릴까요?</Confirm>}
+      {leaving && (
+        <Sheet label={original ? '고친 내용을 저장할까요?' : '쓰던 글을 어떻게 할까요?'} onClose={() => setLeaving(null)}>
+          <p>{original ? '고친 내용을 저장할까요?' : '쓰던 글을 어떻게 할까요?'}{!original && ['morning', 'thanks'].includes(kind) && <span className="t">게시하면 {openTo}</span>}{replaced && <span className="t">임시 저장하면 전에 저장한 {KINDS[replaced].name} 글은 지워져요</span>}</p>
+          <button type="button" className="btn" onClick={post}>{original ? '저장' : '게시'}</button>
+          {!original && <button type="button" className="btn soft" onClick={keep}>임시 저장</button>}
+          <button type="button" className="btn g" onClick={leave}>저장하지 않고 나가기</button>
+          <button type="button" className="btn g" data-safe onClick={() => setLeaving(null)}>취소</button>
+        </Sheet>
+      )}
       {picking && (
         <DecoSheet only={picking} sticker={d.sticker} used={[...d.cards, ...(d.sticker ? [d.sticker] : [])]}
           owned={original ? [...original.cards, ...(original.sticker ? [original.sticker] : [])] : []} onPick={pickItem} onClose={() => setPicking(null)} />
