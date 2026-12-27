@@ -80,6 +80,15 @@ export async function shrink(file) {
   return blob;
 }
 
+// 사진을 글자로 바꿔 휴대폰에 적어 두고, 다시 사진으로 되돌린다
+export const toDataUrl = (blob) => new Promise((done, fail) => {
+  const reader = new FileReader();
+  reader.onload = () => done(reader.result);
+  reader.onerror = () => fail(reader.error);
+  reader.readAsDataURL(blob);
+});
+export const fromDataUrl = (url) => new Blob([Uint8Array.from(atob(base64(url)), (c) => c.charCodeAt(0))], { type: 'image/jpeg' });
+
 // 프로필 사진. 가운데를 256px 정사각형으로 잘라 data: 주소로 돌려준다
 export async function face(file) {
   const canvas = await redraw(file, (w, h) => ({ width: 256, height: 256, scale: 256 / Math.min(w, h) }));
