@@ -36,14 +36,9 @@ function todo(data) {
 
 function Ways({ data }) {
   const ways = todo(data);
-  const rest = ways.reduce((n, w) => n + (w.left < Infinity ? w.left * w.amount : 0), 0);
   return (
     <>
-      <h2 className="sect">모으는 방법</h2>
-      <div className="quota" style={{ '--at': `${(Math.max(0, data.earned) / (Math.max(0, data.earned) + rest || 1)) * 100}%` }}>
-        <p><span>오늘 <b>{data.earned}개</b> 받았어요</span><span>{rest ? <><b>{rest}개</b> 더 받을 수 있어요</> : '오늘 몫을 모두 받았어요'}</span></p>
-        <i />
-      </div>
+      <div className="wayhead"><h2 className="sect">모으는 방법</h2>{data.earned > 0 && <span className="t">오늘 <b>{data.earned}개</b> 받았어요</span>}</div>
       {ways.map((w) => (w.left > 0 ? (
         <button className="deed" key={w.key} onClick={() => go(WAYS[w.key]?.to ?? 'morning')}>
           <span className="orb"><Icon name={iconOf(w.key)} size={22} /></span>
