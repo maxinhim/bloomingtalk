@@ -23,6 +23,16 @@ export async function earn(q, user, rule, day = null) {
   return r.amount;
 }
 
+// 다른 사람 글에 누른 좋아요와 붙인 스티커의 몫. 받은 만큼을 likes나 post_stickers의 paid에 적어 두고, 되돌릴 때 그만큼 뺀다
+export async function react(q, user, rule) {
+  const { name, amount } = RULES[rule];
+  await record(q, user, amount, name, rule);
+  return amount;
+}
+// 내역에서 받은 것과 함께 묶이도록 빠지는 것도 같은 rule로 적는다
+export const unreact = (q, user, rule, paid, note) => paid > 0 && record(q, user, -paid, note, rule);
+export const STICKER_BACK = '붙인 스티커가 돌아옴';
+
 // 연속 기록은 글이 아니라 달란트를 받은 날로 세어, 나중에 글을 지워도 끊기지 않는다.
 // day를 주면 그날까지의 연속 기록이다
 export async function streakOf(q, user, kind, day = null) {
@@ -68,11 +78,17 @@ export async function dress(q, user, old, { sticker, cards }) {
   return { sticker: isSticker(sticker) && await take(q, user, sticker) ? sticker : null, cards: kept };
 }
 
-// 글을 지우기 전에 붙어 있던 것을 붙인 사람에게 돌려준다
-export const refund = (q, where, params) => q.run(
-  `insert into inventory (user_id, item, qty)
-   select author_id, i, count(*) from (
-     select p.author_id, unnest(p.cards || case when p.sticker is null then '{}'::text[] else array[p.sticker] end) as i from posts p where ${where}
-     union all select k.user_id, k.item from post_stickers k join posts p on p.id = k.post_id where ${where}
-   ) x group by author_id, i order by author_id, i
-   on conflict (user_id, item) do update set qty = inventory.qty + excluded.qty`, params);
+// 글을 지우기 전에 붙어 있던 것을 붙인 사람에게 돌려주고, 붙여서 받은 달란트는 도로 뺀다
+export async function refund(q, where, params) {
+  await q.run(`select 1 from posts p where ${where} order by p.id for update`, params); // 그사이 새 스티커가 붙지 않게
+  await q.run(`insert into inventory (user_id, item, qty)
+    select author_id, i, count(*) from (
+      select p.author_id, unnest(p.cards || case when p.sticker is null then '{}'::text[] else array[p.sticker] end) as i from posts p where ${where}
+      union all select k.user_id, k.item from post_stickers k join posts p on p.id = k.post_id where ${where}
+    ) x group by author_id, i order by author_id, i
+    on conflict (user_id, item) do update set qty = inventory.qty + excluded.qty`, params);
+  // 내역에서 횟수를 셀 수 있게 스티커마다 한 줄씩 적는다
+  const paid = await q.rows(`select k.user_id, k.paid from post_stickers k join posts p on p.id = k.post_id
+    where (${where}) and k.paid > 0 order by k.user_id, k.id`, params);
+  for (const x of paid) await unreact(q, x.user_id, 'sticker', x.paid, STICKER_BACK);
+}

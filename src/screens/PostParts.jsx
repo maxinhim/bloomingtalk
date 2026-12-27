@@ -72,7 +72,7 @@ export function PostAuthor({ post, about, inProfile, onDeleted, onDecorated }) {
 }
 
 export function PostActions({ post, onChange, onTalk }) {
-  const { say } = useApp();
+  const { say, refreshBadges } = useApp();
   const [busy, setBusy] = useState(false);
   const [sheet, setSheet] = useState(null);
   const stuck = stickersOf(post);
@@ -84,6 +84,7 @@ export function PostActions({ post, onChange, onTalk }) {
     onChange({ liked: on, like_count: post.like_count + (on ? 1 : -1) });
     try {
       await api.setLike(post.id, on);
+      if (!post.mine) refreshBadges();
     } catch (e) {
       onChange({ liked: post.liked, like_count: post.like_count });
       say(errorText(e));
