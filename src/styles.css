@@ -864,14 +864,15 @@ header h1 .to{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsi
 .medal{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:radial-gradient(closest-side,var(--in) 84%,#0000 87%),conic-gradient(var(--ring) var(--done),var(--tint) 0)}
 .medal.morning{--ring:#e2a21b;--in:#fff9e6}
 .medal.thanks{--ring:#e0708f;--in:#fff1f4}
-.medal :is(img,svg){width:68%;height:68%;object-fit:contain}
+.medal img{width:74%;height:74%;object-fit:contain}
 .medal.none{background:var(--fill)}
-.medal.none svg{opacity:.35;filter:grayscale(1)}
+.medal.none img{opacity:.35;filter:grayscale(1)}
 .medals{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin:14px 0}
-.medals>*{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r16);background:var(--fill);text-align:left;line-height:1.35}
+.medals>*{display:flex;align-items:center;gap:8px;padding:10px;border-radius:var(--r16);background:var(--fill);text-align:left;line-height:1.35}
 .medals .t{font-size:var(--f13)}
-.medals b{display:block;color:var(--text);font-size:var(--f15);font-weight:700}
+.medals b{display:block;color:var(--text);font-size:var(--f14);font-weight:700}
 .medals.big>*{flex-direction:column;padding:18px 8px 16px;text-align:center}
+.medals.big b{font-size:var(--f16)}
 .medals.big .medal{width:104px;height:104px}
 .streak{display:grid;gap:14px;justify-items:center;padding:8px 0;text-align:center}
 .streak p{color:var(--text);font-size:var(--f18);font-weight:700}

@@ -46,7 +46,7 @@ export default function Streak() {
             <div className="list">{MEDALS.map((m) => (
               <div className="rule" key={m.id}>
                 <div className="duo">{Object.keys(MEDAL_KINDS).map((kind) => <MedalArt key={kind} kind={kind} count={m.from + (m.steps ?? 1) - 1} />)}</div>
-                <span>{m.name}<span className="t">{range(m)}</span></span>
+                <span>{Object.values(m.names).join(' · ')}<span className="t">{range(m)}</span></span>
               </div>
             ))}</div>
             <h2 className="sect">알아두기</h2>
@@ -64,13 +64,13 @@ export default function Streak() {
 
 // 묵상이나 감사일기를 올릴 때마다 뜨는 메달 안내
 export function Cheer({ grown: { kind, written, streak, earned }, onClose }) {
-  const { name, fresh, step } = medalAt(written);
+  const { name, fresh, step } = medalAt(kind, written);
   const label = MEDAL_KINDS[kind];
-  const title = !fresh ? `${label} ${written}번째 글이에요!` : step > 1 ? `${label} 메달이 ${name}로 자랐어요!` : `${label} ${name} 메달을 받았어요!`;
+  const title = !fresh ? `${label} ${written}번째 글이에요!` : step > 1 ? `${name}로 자랐어요!` : `${name} 메달을 받았어요!`;
   return (
     <Sheet label={title} onClose={onClose}>
       <div className="cheer"><MedalArt kind={kind} count={written} /></div>
-      <p>{title}<span className="t">{progress(written)}
+      <p>{title}<span className="t">{progress(kind, written).join(' · ')}
         {earned > 0 && <><br />{streak.grew && streak.count > 1 && `${streak.count}일 연속! `}달란트 {earned}개를 받았어요</>}</span></p>
       <button className="btn" onClick={onClose}>좋아요</button>
     </Sheet>
