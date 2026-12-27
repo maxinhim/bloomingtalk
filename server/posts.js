@@ -4,7 +4,7 @@ import { purgePhotos } from './photo.js';
 import { isSticker, MAX_STICKERS, RULES } from '../shared/shop.js';
 import { MEDAL_KINDS } from '../shared/medal.js';
 import { STREAK_KINDS } from '../shared/streak.js';
-import { dress, earn, lock, payStreak, react, refund, STICKER_BACK, store, streakOf, take, TODAY, unreact } from './wallet.js';
+import { dress, earn, lock, payStreak, react, refund, STICKER_BACK, store, streakOf, take, takeBack, TODAY, unreact } from './wallet.js';
 
 const KINDS = ['morning', 'thanks', 'share', 'comm'];
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -23,7 +23,9 @@ export const AFF_NAME = `nullif(btrim(concat_ws(' ', concat_ws('-', c.name,
 const SELECT = `select p.id, p.kind, p.title, p.ref, p.body, p.items, p.place, p.contact, p.author_id, p.photo_id, p.sticker, p.cards, p.share_status,
     case when p.is_private then 'me' else coalesce(t.type, 'all') end as audience,
     case when p.author_id = $1 then p.audience_id end as audience_id, p.sermon_id, p.group_id, p.created_at,
-    case when p.day <> (p.created_at at time zone 'Asia/Seoul')::date then p.day end as day, p.author_id = $1 as mine, u.name as author, u.avatar, ${AFF_NAME},
+    case when p.day <> (p.created_at at time zone 'Asia/Seoul')::date then p.day end as day,
+    case when p.author_id = $1 and not exists (select 1 from posts o where o.author_id = $1 and o.kind = p.kind and o.day = p.day and o.id <> p.id) then p.paid else 0 end as paid,
+    p.author_id = $1 as mine, u.name as author, u.avatar, ${AFF_NAME},
     s.preached_on, g.name as group_name,
     (select count(*) from likes l where l.post_id = p.id) as like_count,
     exists (select 1 from likes l where l.post_id = p.id and l.user_id = $1) as liked,
@@ -129,11 +131,11 @@ export async function savePost(a, me) {
       if (kind in STREAK_KINDS) f.day = await readDay(q, a.day);
       const names = Object.keys(f);
       postId = (await q.one(`insert into posts (${names.join(', ')}) values (${names.map((_, i) => `$${i + 1}`).join(', ')}) returning id`, Object.values(f))).id;
-      const before = kind in STREAK_KINDS && await streakOf(q, me.id, kind, f.day);
       earned = await earn(q, me.id, kind, f.day);
-      if (before) {
-        const streak = earned ? await payStreak(q, me.id, kind, before, f.day) : { count: before.count, grew: false, bonus: 0 };
+      if (kind in STREAK_KINDS) {
+        const streak = earned ? await payStreak(q, me.id, kind, f.day) : { count: (await streakOf(q, me.id, kind, f.day)).count, grew: false, bonus: 0 };
         earned += streak.bonus;
+        await q.run('update posts set paid = $2 where id = $1', [postId, earned]);
         grown = { kind, streak, written: (await medalsOf(q, me.id))[kind] };
       }
     }
@@ -148,10 +150,11 @@ export async function savePost(a, me) {
   return result;
 }
 
-// where에 맞는 글을 사진까지 지우고, 붙어 있던 것은 붙인 사람에게 돌려준다
+// where에 맞는 글을 사진까지 지우고, 붙어 있던 것은 붙인 사람에게 돌려준다. 그 글로 받은 달란트는 도로 뺀다
 export async function dropPosts(q, where, params) {
   await refund(q, where, params);
-  const rows = await q.rows(`delete from posts p where ${where} returning photo_id`, params);
+  const rows = await q.rows(`delete from posts p where ${where} returning photo_id, author_id, kind, day, paid`, params);
+  for (const r of rows) if (r.paid) await takeBack(q, r);
   const ids = rows.map((r) => r.photo_id).filter(Boolean);
   if (ids.length) await q.run('delete from photos where id = any($1::uuid[])', [ids]);
   return ids;

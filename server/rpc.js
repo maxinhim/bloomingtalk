@@ -63,7 +63,7 @@ async function talent(_a, u) {
   const [{ talent: total }, log, done, { earned }, morning, thanks] = await Promise.all([
     db.one('select talent from users where id = $1', [u.id]),
     talentLog({}, u),
-    db.rows(`select rule, count(*) as n from ledger where user_id = $1 and rule is not null and day = ${TODAY} group by rule`, [u.id]),
+    db.rows(`select rule, sum(sign(amount))::int as n from ledger where user_id = $1 and rule is not null and day = ${TODAY} group by rule`, [u.id]),
     db.one(`select coalesce(sum(amount), 0) as earned from ledger where user_id = $1 and rule is not null and day = ${TODAY}`, [u.id]),
     streakOf(db, u.id, 'morning'), streakOf(db, u.id, 'thanks'),
   ]);
