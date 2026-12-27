@@ -2,6 +2,9 @@ import { dangerouslyDeleteByTag } from '@vercel/functions';
 import { db, readPhoto, tx } from './db.js';
 import { need } from './fail.js';
 
+// 그 사진이 붙은 글(p)인지. 첫 사진은 photo_id에, 나머지는 more_photos에 있다
+export const shows = (photo) => `(p.photo_id = ${photo} or p.more_photos @> array[${photo}]::uuid[])`;
+
 const MAX = 3 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
@@ -10,7 +13,7 @@ export async function uploadPhoto(request, me) {
   need(bytes.length > 3 && bytes.length <= MAX && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff, 'bad_photo');
   // 올리다 만 사진이 쌓이지 않게 하루 지난 것은 치운다
   await db.run(`delete from photos where owner_id = $1 and created_at < now() - interval '1 day'
-    and not exists (select 1 from posts where photo_id = photos.id)`, [me.id]);
+    and not exists (select 1 from posts p where ${shows('photos.id')})`, [me.id]);
   return db.one('insert into photos (owner_id, bytes) values ($1, $2) returning id', [me.id, bytes]);
 }
 
@@ -52,7 +55,7 @@ function jpeg(id, bytes, open) {
 // 공개 범위를 좁힌 글과 모임 글의 사진은 볼 수 있는 사람인지 매번 확인한다.
 export async function sendPhoto(id, getUser) {
   need(UUID.test(id ?? ''), 'gone', 404);
-  const p = await db.one('select author_id, is_private, group_id, audience_id from posts where photo_id = $1', [id]);
+  const p = await db.one(`select author_id, is_private, group_id, audience_id from posts p where ${shows('$1::uuid')}`, [id]);
   need(p, 'gone', 404);
   const open = !p.is_private && !p.group_id && !p.audience_id;
   if (!open) {

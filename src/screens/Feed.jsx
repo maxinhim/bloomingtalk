@@ -7,7 +7,7 @@ import { go } from '../lib/router.js';
 import { useSwipe } from '../lib/swipe.js';
 import { when } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
-import { Empty, Icon, Photo, ShareBadge, useApp, Wait } from '../ui.jsx';
+import { Empty, Icon, Photo, Photos, ShareBadge, useApp, Wait } from '../ui.jsx';
 import Chips from '../Chips.jsx';
 import WriteButton, { WritePrompt } from '../WriteButton.jsx';
 import AppHeader from '../AppHeader.jsx';
@@ -71,7 +71,7 @@ function Fold({ post }) {
   const [long, setLong] = useState(false);
   const [open, setOpen] = useState(() => unfolded.has(post.id));
   const cards = post.cards.filter(getItem);
-  const extras = (post.image ? 1 : 0) + cards.length;
+  const extras = post.photos.length + cards.length;
   // 한두 줄짜리 글은 빈자리가 남지 않게 가운데에 크게 보여준다
   const brief = !post.title && !post.ref && !post.items.length && !extras && post.body.length <= BRIEF && !post.body.includes('\n');
 
@@ -99,10 +99,10 @@ function Fold({ post }) {
     <div ref={box} className={`glance ${open ? '' : 'shut'} ${more ? 'more' : ''} ${brief ? 'brief-post' : ''}`}>
       <div className="open" role="link" tabIndex={0} onClick={view} onKeyDown={(e) => e.key === 'Enter' && view()}>
         <div ref={text} className="words"><PostBody post={post} /></div>
-        {open && <><Photo src={post.image} /><Cards ids={cards} /></>}
+        {open && <><Photos list={post.photos} /><Cards ids={cards} /></>}
         {!open && extras > 0 && (
           <div className="side">
-            {post.image ? <Photo src={post.image} /> : <ItemArt item={getItem(cards[0])} />}
+            {post.photos.length ? <Photo src={post.photos[0].url} /> : <ItemArt item={getItem(cards[0])} />}
             {extras > 1 && <span className="extra" aria-label={`사진과 카드 ${extras}개`}>+{extras - 1}</span>}
           </div>
         )}
@@ -246,7 +246,10 @@ function NoSermon({ boards }) {
 
 const ShareRow = ({ post }) => (
   <button className={`item ${post.share_status === 'done' ? 'over' : ''}`} onClick={() => go(`post-${post.id}`)}>
-    {post.image ? <Photo src={post.image} alt={post.title} /> : <img className="pic" src={giftImage} alt="" />}
+    <span className="cover">
+      {post.photos.length ? <Photo src={post.photos[0].url} alt={post.title} /> : <img className="pic" src={giftImage} alt="" />}
+      {post.photos.length > 1 && <span className="extra" aria-label={`사진 ${post.photos.length}장`}>+{post.photos.length - 1}</span>}
+    </span>
     <div>
       <div className="top"><Heading title={post.title} /><ShareBadge status={post.share_status} /></div>
       {(post.body || post.place) && <p className="sum">{post.body || post.place}</p>}

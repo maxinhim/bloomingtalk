@@ -106,17 +106,20 @@ async function upload(blob) {
 
 // 글 --------------------------------------------------------------------
 
-const withImage = (p) => p && { ...p, image: p.photo_id && `/api/photo?id=${p.photo_id}` };
+// photos는 글에 붙은 사진들 { id, url }
+const withPhotos = (p) => p && { ...p, photos: p.photo_ids.map((id) => ({ id, url: `/api/photo?id=${id}` })) };
 
 export async function listPosts(query) {
   const { posts, more } = await call('posts', query);
-  return { posts: posts.map(withImage), more };
+  return { posts: posts.map(withPhotos), more };
 }
-export const getPost = async (id) => withImage(await call('post', { id }));
+export const getPost = async (id) => withPhotos(await call('post', { id }));
 
-export async function savePost({ photo, ...fields }) {
-  const photo_id = photo ? await upload(photo) : fields.photo_id;
-  return call('savePost', { ...fields, photo_id });
+// photos는 이미 올라간 사진 { id }와 새로 고른 사진 { blob }이 보일 순서대로 섞인 것
+export async function savePost({ photos, ...fields }) {
+  // 올린 번호를 적어 두어, 도중에 끊겨 다시 누르면 남은 사진만 올린다
+  const photo_ids = await Promise.all(photos.map(async (p) => { p.id ??= await upload(p.blob); return p.id; }));
+  return call('savePost', { ...fields, photo_ids });
 }
 export const deletePost = (id) => call('deletePost', { id });
 export const setShareStatus = (id, status) => call('setShareStatus', { id, status });

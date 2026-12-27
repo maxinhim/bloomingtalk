@@ -4,7 +4,7 @@ import { back } from '../lib/router.js';
 import { sermonName } from '../lib/dates.js';
 import { errorText, when } from '../lib/format.js';
 import { KINDS, SHARE_STATUS } from '../lib/kinds.js';
-import { Aff, Avatar, BackHeader, Confirm, Empty, Icon, Photo, Segments, ShareBadge, To, useApp, Wait } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Confirm, Empty, Icon, Photos, PhotoSlides, Segments, ShareBadge, To, useApp, Wait } from '../ui.jsx';
 import { Cards } from '../Items.jsx';
 import { openDeal } from './Chat.jsx';
 import { Heading, PostActions, PostAuthor, PostBody } from './PostParts.jsx';
@@ -93,7 +93,7 @@ export default function Post({ id, tab }) {
       <main>
         <Wait ready failed={failed} onRetry={load} />
         <article className={share ? 'ware' : ''}>
-          {share && <Photo src={post.image} alt={post.title} />}
+          {share && <PhotoSlides list={post.photos} alt={post.title} />}
           <PostAuthor post={post} about={post.preached_on && sermonName(post.preached_on)} onDeleted={() => back(fallback)} onDecorated={load} />
           {share && (
             <>
@@ -101,7 +101,7 @@ export default function Post({ id, tab }) {
               <div className="meta">{!post.mine && <ShareBadge status={post.share_status} />}{post.place && <span>{post.place}</span>}</div>
             </>
           )}
-          <div className="open read"><PostBody post={post} />{!share && <Photo src={post.image} />}</div>
+          <div className="open read"><PostBody post={post} />{!share && <Photos list={post.photos} />}</div>
           {share && post.contact && <Contact text={post.contact} />}
           <Cards ids={post.cards} />
           {share && post.mine && (

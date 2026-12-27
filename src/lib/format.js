@@ -43,6 +43,7 @@ const MESSAGES = {
   sticker_full: '이 글에는 스티커가 5개 모두 붙어 있어요',
   too_many_cards: '한 글에 6개까지 붙일 수 있어요',
   bad_photo: '이 사진은 올릴 수 없어요',
+  too_many_photos: '사진이 너무 많아요. 몇 장을 빼고 다시 올려주세요.',
   bad_day: '글 날짜는 오늘이나 어제로만 정할 수 있어요',
   photo_gone: '사진을 다시 골라주세요',
   ride_closed: '신청이 마감되었어요',
