@@ -492,6 +492,36 @@ main.chat>*{animation:none}
 .rule span{flex:1}
 .rule b{color:var(--brand);font-weight:600;font-variant-numeric:tabular-nums}
 .rule b.m{color:var(--sub)}
+/* 내 달란트: 모으는 방법과 내역 */
+.quota{padding:2px 0 10px}
+.quota p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;color:var(--sub);font-size:var(--f14)}
+.quota b{color:var(--ink);font-weight:600}
+.quota i{display:block;height:8px;margin-top:6px;border-radius:var(--pill);background:var(--fill);overflow:hidden}
+.quota i::before{content:"";display:block;width:var(--at);height:100%;border-radius:inherit;background:var(--brand);transition:width .5s var(--ease)}
+.deed{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:9px 0;text-align:left;line-height:1.4}
+.deed>span:nth-child(2){flex:1}
+.deed>span b{display:block;color:var(--text);font-size:var(--f16);font-weight:600}
+.deed .t{font-size:var(--f14)}
+.deed>svg{margin-left:-6px;color:var(--mute)}
+.deed .orb{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--tint);color:var(--brand)}
+.deed .orb.out{background:var(--fill);color:var(--sub)}
+.orb .stk{width:30px;height:30px}
+.deed .get{display:flex;align-items:center;gap:4px;flex:none;padding:5px 11px 5px 8px;border-radius:var(--pill);background:var(--goldbg);color:var(--gold);font-size:var(--f15);font-weight:700;font-variant-numeric:tabular-nums}
+.get img{width:16px;height:16px}
+.deed .did{display:flex;align-items:center;gap:3px;flex:none;color:var(--mute);font-size:var(--f14);font-weight:500}
+.deed.done .orb{background:var(--fill);color:var(--mute)}
+.deed.done>span b{color:var(--sub);font-weight:500}
+.deed.more{margin-top:8px;padding:10px 14px;border-radius:var(--r16);background:var(--fill)}
+.deed.more .orb{background:var(--pop)}
+.deed.more>svg{margin:0}
+.loghead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;margin:20px -16px 0;padding:14px 16px 0;border-top:8px solid var(--fill)}
+.loghead .sect{padding:8px 0}
+.loghead .seg{padding:3px;border-radius:var(--r12)}
+.loghead .seg button{position:relative;min-height:34px;padding:0 13px;border-radius:10px;font-size:var(--f14);white-space:nowrap}
+.loghead .seg button::after{content:"";position:absolute;inset:-7px 0}
+.logday h3{margin:0;padding:14px 0 2px;color:var(--mute);font-size:var(--f14);font-weight:500}
+.logday .sum{flex:none;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.logday .sum.in{color:var(--brand)}
 .rows{margin:0 -16px;border-top:8px solid var(--fill);background:var(--card)}
 .sect+.rows{border-top:1px solid var(--rule)}
 .rows button{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:0 16px;text-align:left}
