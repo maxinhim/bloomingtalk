@@ -13,11 +13,12 @@ const record = async (q, user, amount, note, rule = null, day = null) => {
   await q.run(`insert into ledger (user_id, amount, note, rule, day) values ($1, $2, $3, $4, coalesce($5::date, ${TODAY}))`, [user, amount, note, rule, day]);
 };
 
+// 글을 지워 도로 뺀 것은 받은 횟수에서 빠져, 같은 날짜로 다시 쓰면 다시 받는다
 export async function earn(q, user, rule, day = null) {
   const r = RULES[rule];
   if (!r) return 0;
   await lock(q, user);
-  const { n } = await q.one(`select count(*) as n from ledger where user_id = $1 and rule = $2 and day = coalesce($3::date, ${TODAY})`, [user, rule, day]);
+  const { n } = await q.one(`select coalesce(sum(sign(amount)), 0)::int as n from ledger where user_id = $1 and rule = $2 and day = coalesce($3::date, ${TODAY})`, [user, rule, day]);
   if (n >= r.daily) return 0;
   await record(q, user, r.amount, r.name, rule, day);
   return r.amount;
@@ -35,20 +36,30 @@ export const STICKER_BACK = '붙인 스티커가 돌아옴';
 
 // 연속 기록은 글이 아니라 달란트를 받은 날로 세어, 나중에 글을 지워도 끊기지 않는다.
 // day를 주면 그날까지의 연속 기록이다
-export async function streakOf(q, user, kind, day = null) {
-  const { today, days } = await q.one(`select t.today, array(select distinct day::text from ledger where user_id = $1 and rule = $2 and day <= t.today) as days
+const daysOf = (q, user, kind, day) => q.one(`select t.today, array(select distinct day::text from ledger where user_id = $1 and rule = $2 and day <= t.today) as days
     from (select coalesce($3::date, ${TODAY}) as today) t`, [user, kind, day]);
+export async function streakOf(q, user, kind, day = null) {
+  const { today, days } = await daysOf(q, user, kind, day);
   return readStreak(days, today);
 }
 
 // 묵상이나 감사일기로 달란트를 받은 뒤에 부른다. 이 글로 그 종류의 날수가 늘었을 때만, 그래서 종류마다 하루에 한 번만 연속 보너스를 준다. 주말 글에는 주지 않는다.
-// before는 쓰기 전의 연속 기록, day는 글의 날짜다
-export async function payStreak(q, user, kind, before, day) {
-  const { count, weekend } = await streakOf(q, user, kind, day);
-  const grew = count > before.count;
+// day는 글의 날짜다. 그날을 뺀 기록과 견주므로, 글을 지우고 다시 써도 처음과 같은 보너스를 준다
+export async function payStreak(q, user, kind, day) {
+  const { today, days } = await daysOf(q, user, kind, day);
+  const { count, weekend } = readStreak(days, today);
+  const grew = count > readStreak(days.filter((d) => d !== today), today).count;
   const bonus = grew && !weekend ? bonusAt(count) : 0;
   if (bonus) await record(q, user, bonus, `${STREAK_KINDS[kind]} ${count}일 연속 보너스`, 'streak', day);
   return { count, grew, bonus };
+}
+
+// 묵상이나 감사일기를 지운 뒤에 부른다. 같은 날짜에 쓴 다른 글이 남아 있으면 그 글이 받은 것으로 넘기고, 없으면 도로 뺀다
+export async function takeBack(q, { author_id, kind, day, paid }) {
+  await lock(q, author_id);
+  const moved = await q.run(`update posts set paid = $4 where id = (
+    select id from posts where author_id = $1 and kind = $2 and day = $3 order by id limit 1)`, [author_id, kind, day, paid]);
+  if (!moved) await record(q, author_id, -paid, `${STREAK_KINDS[kind]} 글 삭제`, kind, day);
 }
 
 export const store = (q, user, items) => q.run(

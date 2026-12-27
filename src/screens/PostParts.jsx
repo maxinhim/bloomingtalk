@@ -30,7 +30,7 @@ export function PostBody({ post }) {
 
 // about은 시간 뒤에 덧붙일 말(묵상이 올라온 설교). inProfile이면 글마다 이름을 되풀이하지 않고 글 종류와 시간만 한 줄로 적는다
 export function PostAuthor({ post, about, inProfile, onDeleted, onDecorated }) {
-  const { me, say } = useApp();
+  const { me, say, refreshBadges } = useApp();
   const [sheet, setSheet] = useState(null);
   const name = post.author;
   const seen = `${when(post.created_at)}${post.day ? ` · ${monthDay(post.day)} 글` : ''}${{ community: ' · 공동체만', farm: ' · 목장만', me: ' · 나만 보기' }[post.audience] ?? ''}${about ? ` · ${about}` : ''}`;
@@ -39,7 +39,8 @@ export function PostAuthor({ post, about, inProfile, onDeleted, onDecorated }) {
     try {
       await api.deletePost(post.id);
       setSheet(null);
-      say('삭제했어요');
+      say(post.paid ? `삭제했어요. 달란트 ${post.paid}개가 빠졌어요` : '삭제했어요');
+      if (post.paid) refreshBadges();
       onDeleted();
     } catch (e) {
       say(errorText(e));
@@ -65,7 +66,7 @@ export function PostAuthor({ post, about, inProfile, onDeleted, onDecorated }) {
       )}
       {sheet === 'deco' && <DecoSheet key="deco" post={post} onClose={() => setSheet(null)} onDone={onDecorated} />}
       {sheet === 'delete' && (
-        <Confirm label="삭제 확인" note="댓글도 함께 지워지고 되돌릴 수 없어요" ok="삭제하기" danger onOk={remove} onClose={() => setSheet(null)}>이 글을 삭제할까요?</Confirm>
+        <Confirm label="삭제 확인" note={`댓글도 함께 지워지고 되돌릴 수 없어요.${post.paid ? ` 이 글로 받은 달란트 ${post.paid}개도 빠져요.` : ''}`} ok="삭제하기" danger onOk={remove} onClose={() => setSheet(null)}>이 글을 삭제할까요?</Confirm>
       )}
     </div>
   );
