@@ -27,7 +27,7 @@ export function ItemArt({ item, seed }) {
   if (item.type === 'sticker') return <Peeled className="stk" item={item} seed={seed} />;
   return (
     <span className={`vc ${item.type === 'postcard' ? 'pc' : ''}`}>
-      <img src={art(item.id)} alt="" />
+      <img src={art(item.art ?? item.id)} alt="" loading="lazy" />
       <span>{item.text}{item.type === 'verse' && <small>{item.name}</small>}</span>
     </span>
   );
