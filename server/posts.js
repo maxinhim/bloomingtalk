@@ -4,7 +4,7 @@ import { purgePhotos } from './photo.js';
 import { isSticker, MAX_STICKERS } from '../shared/shop.js';
 import { MEDAL_KINDS } from '../shared/medal.js';
 import { STREAK_KINDS } from '../shared/streak.js';
-import { dress, earn, lock, payStreak, refund, store, streakOf, take } from './wallet.js';
+import { dress, earn, lock, payStreak, refund, store, streakOf, take, TODAY } from './wallet.js';
 
 const KINDS = ['morning', 'thanks', 'share', 'comm'];
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -22,7 +22,8 @@ export const AFF_NAME = `nullif(btrim(concat_ws(' ', concat_ws('-', c.name,
 
 const SELECT = `select p.id, p.kind, p.title, p.ref, p.body, p.items, p.place, p.contact, p.author_id, p.photo_id, p.sticker, p.cards, p.share_status,
     case when p.is_private then 'me' else coalesce(t.type, 'all') end as audience,
-    case when p.author_id = $1 then p.audience_id end as audience_id, p.sermon_id, p.group_id, p.created_at, p.author_id = $1 as mine, u.name as author, u.avatar, ${AFF_NAME},
+    case when p.author_id = $1 then p.audience_id end as audience_id, p.sermon_id, p.group_id, p.created_at,
+    case when p.day <> (p.created_at at time zone 'Asia/Seoul')::date then p.day end as day, p.author_id = $1 as mine, u.name as author, u.avatar, ${AFF_NAME},
     s.preached_on, g.name as group_name,
     (select count(*) from likes l where l.post_id = p.id) as like_count,
     exists (select 1 from likes l where l.post_id = p.id and l.user_id = $1) as liked,
@@ -87,6 +88,13 @@ async function readAudience(q, a, old, me) {
   return { is_private: false, audience_id: gid };
 }
 
+// 묵상과 감사일기의 날짜. 밤 12시를 넘겨 올리는 글을 위해 어제까지만 고를 수 있다. 고르지 않으면 오늘이다
+async function readDay(q, day) {
+  const d = await q.one(`select ${TODAY} as today, ${TODAY} - 1 as yesterday`);
+  need(day == null || [d.today, d.yesterday].includes(day), 'bad_day');
+  return day ?? d.today;
+}
+
 export async function savePost(a, me) {
   const { result, gone } = await tx(async (q) => {
     const old = a.id ? await mustOwn(q, a.id, me) : null;
@@ -118,12 +126,13 @@ export async function savePost(a, me) {
         f.group_id = id(a.group);
         need(me.groups.includes(f.group_id), 'not_member', 403);
       }
+      if (kind in STREAK_KINDS) f.day = await readDay(q, a.day);
       const names = Object.keys(f);
       postId = (await q.one(`insert into posts (${names.join(', ')}) values (${names.map((_, i) => `$${i + 1}`).join(', ')}) returning id`, Object.values(f))).id;
-      const before = kind in STREAK_KINDS && await streakOf(q, me.id, kind);
-      earned = await earn(q, me.id, kind);
+      const before = kind in STREAK_KINDS && await streakOf(q, me.id, kind, f.day);
+      earned = await earn(q, me.id, kind, f.day);
       if (before) {
-        const streak = earned ? await payStreak(q, me.id, kind, before) : { count: before.count, grew: false, bonus: 0 };
+        const streak = earned ? await payStreak(q, me.id, kind, before, f.day) : { count: before.count, grew: false, bonus: 0 };
         earned += streak.bonus;
         grown = { kind, streak, written: (await medalsOf(q, me.id))[kind] };
       }
