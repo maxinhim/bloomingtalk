@@ -1,7 +1,7 @@
 import * as api from '../lib/api.js';
 import { RULES } from '../../shared/shop.js';
 import { MEDAL_KINDS, medalAt, MEDALS } from '../../shared/medal.js';
-import { BONUS, BONUS_MAX, bonusAt } from '../../shared/streak.js';
+import { BONUS, BONUS_MAX, bonusAt, STREAK_KINDS } from '../../shared/streak.js';
 import { BackHeader, Icon, Sheet, useLoad, Wait } from '../ui.jsx';
 import { MedalArt, MedalPair, progress } from '../Medal.jsx';
 
@@ -37,11 +37,13 @@ export default function Streak() {
           <>
             <MedalPair counts={s.medals} big />
             <h2 className="sect">연속 기록</h2>
-            <div className="streak">
-              <p><b>{s.count}</b>일 연속</p>
-              <Week week={s.week} />
-              <span className="t">{hint(s)}</span>
-            </div>
+            {Object.entries(STREAK_KINDS).map(([kind, name]) => (
+              <div className="streak" key={kind}>
+                <p>{name} <b>{s[kind].count}</b>일 연속</p>
+                <Week week={s[kind].week} />
+                <span className="t">{hint(s[kind])}</span>
+              </div>
+            ))}
             <h2 className="sect">메달 단계</h2>
             <div className="list">{MEDALS.map((m) => (
               <div className="rule" key={m.id}>
@@ -52,7 +54,8 @@ export default function Streak() {
             <h2 className="sect">알아두기</h2>
             <ul className="ways">
               <li>메달은 묵상과 감사일기를 따로 세고, 글을 쓸 때마다 자라요. 글을 지우면 그만큼 줄어요.</li>
-              <li>평일에 묵상이나 감사일기 중 하나를 쓰면 연속으로 이어져요. 하루 더 이어질 때마다 그날 첫 글의 달란트가 {BONUS}개씩, {BASE + BONUS_MAX}개까지 늘어요.</li>
+              <li>연속 기록도 따로 세요. 평일마다 묵상을 쓰면 묵상이, 감사일기를 쓰면 감사일기가 이어져요.</li>
+              <li>하루 더 이어질 때마다 그날 첫 글의 달란트가 {BONUS}개씩 늘고, 묵상과 감사일기 각각 하루 {BASE + BONUS_MAX}개까지 받아요.</li>
               <li>주말은 쉬어도 돼요. 평일에 하루를 놓쳤다면 그 주 주말에 써서 채울 수 있어요.</li>
             </ul>
           </>
@@ -71,7 +74,7 @@ export function Cheer({ grown: { kind, written, streak, earned }, onClose }) {
     <Sheet label={title} onClose={onClose}>
       <div className="cheer"><MedalArt kind={kind} count={written} /></div>
       <p>{title}<span className="t">{progress(kind, written).join(' · ')}
-        {earned > 0 && <><br />{streak.grew && streak.count > 1 && `${streak.count}일 연속! `}달란트 {earned}개를 받았어요</>}</span></p>
+        {earned > 0 && <><br />{streak.grew && streak.count > 1 && `${STREAK_KINDS[kind]} ${streak.count}일 연속! `}달란트 {earned}개를 받았어요</>}</span></p>
       <button className="btn" onClick={onClose}>좋아요</button>
     </Sheet>
   );

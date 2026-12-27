@@ -120,10 +120,10 @@ export async function savePost(a, me) {
       }
       const names = Object.keys(f);
       postId = (await q.one(`insert into posts (${names.join(', ')}) values (${names.map((_, i) => `$${i + 1}`).join(', ')}) returning id`, Object.values(f))).id;
-      const before = STREAK_KINDS.includes(kind) && await streakOf(q, me.id);
+      const before = kind in STREAK_KINDS && await streakOf(q, me.id, kind);
       earned = await earn(q, me.id, kind);
       if (before) {
-        const streak = earned ? await payStreak(q, me.id, before) : { count: before.count, grew: false, bonus: 0 };
+        const streak = earned ? await payStreak(q, me.id, kind, before) : { count: before.count, grew: false, bonus: 0 };
         earned += streak.bonus;
         grown = { kind, streak, written: (await medalsOf(q, me.id))[kind] };
       }

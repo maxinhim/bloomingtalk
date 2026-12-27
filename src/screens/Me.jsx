@@ -3,6 +3,8 @@ import * as api from '../lib/api.js';
 import { back, go } from '../lib/router.js';
 import { errorText, passwordProblem } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
+import { MEDAL_KINDS } from '../../shared/medal.js';
+import { STREAK_KINDS } from '../../shared/streak.js';
 import { isDark, setDark } from '../lib/theme.js';
 import { disablePush, enablePush, PUSH_TEXT, pushState } from '../lib/push.js';
 import { COIN } from '../Items.jsx';
@@ -39,7 +41,7 @@ export default function Me({ tab }) {
           </div>
         )}
         <div className="rows">
-          <Row to="streak" icon={<Icon name="sprout" size={24} />} end={streak && <b>{streak.count}일 연속</b>}>메달과 연속 기록</Row>
+          <Row to="streak" icon={<Icon name="sprout" size={24} />} end={streak && <span className="runs">{Object.keys(STREAK_KINDS).map((kind) => <b key={kind}>{MEDAL_KINDS[kind]} {streak[kind].count}일</b>)}</span>}>메달과 연속 기록</Row>
           <Row to="talent" icon={<img src={COIN} alt="" />} end={<b>{badges.talent}</b>}>내 달란트</Row>
           <Row to="shop" icon={<Icon name="shop" size={24} />}>달란트 상점</Row>
         </div>
