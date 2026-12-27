@@ -10,7 +10,7 @@ import { setAvatar } from './photo.js';
 import { dropPush, pushKey, savePush } from './push.js';
 import * as rides from './rides.js';
 import { RULES } from '../shared/shop.js';
-import { buy, lock, take, store } from './wallet.js';
+import { buy, lock, take, store, streakOf } from './wallet.js';
 
 const me = (_a, user) => user && { id: user.id, name: user.name, avatar: user.avatar, status: user.status, is_admin: user.is_admin, is_owner: user.is_owner, farm_id: user.farm_id, is_pastor: !!user.is_pastor, is_dept: !!user.is_dept, pastor_title: user.pastor_title, community_id: user.community_id, aff: user.aff, groups: user.groups };
 
@@ -60,6 +60,11 @@ async function talent(_a, u) {
   return { talent: total, log, today: Object.fromEntries(Object.keys(RULES).map((r) => [r, done.find((d) => d.rule === r)?.n ?? 0])) };
 }
 
+async function streak(_a, u) {
+  const [record, medals] = await Promise.all([streakOf(db, u.id), posts.medalsOf(db, u.id)]);
+  return { ...record, medals };
+}
+
 const buyItem = (a, u) => tx((q) => buy(q, u.id, a.item));
 
 const gift = (a, u) => tx(async (q) => {
@@ -76,7 +81,7 @@ const gift = (a, u) => tx(async (q) => {
 const OPEN = { me, org: groups.org, joinInfo: auth.joinInfo };
 const ACCOUNT = { signup: auth.signup, login: auth.login, logout: auth.logout };
 const MEMBER = {
-  badges, alerts, shop, talent, gift, buy: buyItem, changePassword: auth.changePassword,
+  badges, alerts, shop, talent, streak, gift, buy: buyItem, changePassword: auth.changePassword,
   posts: posts.posts, post: posts.post, savePost: posts.savePost, deletePost: posts.deletePost, setShareStatus: posts.setShareStatus,
   decorate: posts.decorate, stick: posts.stick, unstick: posts.unstick, setLike: posts.setLike, comments: posts.comments, addComment: posts.addComment, deleteComment: posts.deleteComment,
   countMine: posts.countMine, profile: posts.profile, boards: posts.boards, sermon: posts.sermon, latestSermon: posts.latestSermon,

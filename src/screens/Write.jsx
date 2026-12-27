@@ -61,7 +61,7 @@ export default function Write({ kind, id, sermonId }) {
 }
 
 function Editor({ kind, original, sermon, farms, initial }) {
-  const { me, say } = useApp();
+  const { me, say, cheer } = useApp();
   const [d, setD] = useState(initial);
   const [photo, setPhoto] = useState(null);
   const [keepPhoto, setKeepPhoto] = useState(!!original?.photo_id);
@@ -151,7 +151,7 @@ function Editor({ kind, original, sermon, farms, initial }) {
     setAsking(false);
     setBusy(true);
     try {
-      const { earned } = await api.savePost({
+      const { earned, grown } = await api.savePost({
         ...d, ...(kind === 'thanks' && (lines ? { body: '' } : { items: [] })), id: original?.id, kind, sermon: sermon?.id, photo: photo?.blob, photo_id: keepPhoto ? original?.photo_id : null,
       });
       if (original) {
@@ -162,7 +162,8 @@ function Editor({ kind, original, sermon, farms, initial }) {
         const list = sermon ? `board-${sermon.id}` : kind;
         forget(list);
         if (sermon) forget('morning');
-        say(earned ? `올렸어요. 달란트 ${earned}개를 받았어요.` : '올렸어요');
+        if (grown) cheer({ ...grown, earned, at: list });
+        else say('올렸어요');
         finish(list);
       }
     } catch (err) {

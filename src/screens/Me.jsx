@@ -7,6 +7,7 @@ import { isDark, setDark } from '../lib/theme.js';
 import { disablePush, enablePush, PUSH_TEXT, pushState } from '../lib/push.js';
 import { COIN } from '../Items.jsx';
 import { Avatar, AvatarPicker, BackHeader, ChurchLogo, Confirm, FarmPicker, Icon, Password, Segments, Sheet, SubmitBar, useApp, useLoad, useWrong } from '../ui.jsx';
+import { MedalPair } from '../Medal.jsx';
 import { peekOn, setPeek } from '../Peek.jsx';
 import { clearFeeds, showMine } from './Feed.jsx';
 
@@ -18,6 +19,7 @@ export default function Me({ tab }) {
   const { me, loadMe, say, font, setFont, badges, refreshBadges } = useApp();
   const [asking, setAsking] = useState(null);
   const { data: counts = {} } = useLoad(api.countMine);
+  const { data: streak } = useLoad(api.getStreak);
   useEffect(() => { refreshBadges(); }, []);
 
   return (
@@ -29,6 +31,7 @@ export default function Me({ tab }) {
           <div><b>{me.name}</b><span className="t">{me.aff ?? '공동체와 목장을 골라주세요'}</span></div>
           <button className="edit" onClick={() => go('me-edit')}>수정</button>
         </div>
+        {streak && <MedalPair counts={streak.medals} mine />}
         {me.is_admin && (
           <div className="rows">
             {me.is_owner && <Row to="members" icon={<Icon name="person" size={24} />} end={badges.pending > 0 && <span className="st">승인 대기 {badges.pending}명</span>}>교인 관리</Row>}
@@ -36,6 +39,7 @@ export default function Me({ tab }) {
           </div>
         )}
         <div className="rows">
+          <Row to="streak" icon={<Icon name="sprout" size={24} />} end={streak && <b>{streak.count}일 연속</b>}>메달과 연속 기록</Row>
           <Row to="talent" icon={<img src={COIN} alt="" />} end={<b>{badges.talent}</b>}>내 달란트</Row>
           <Row to="shop" icon={<Icon name="shop" size={24} />}>달란트 상점</Row>
         </div>
