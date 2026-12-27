@@ -87,7 +87,8 @@ export async function refund(q, where, params) {
       union all select k.user_id, k.item from post_stickers k join posts p on p.id = k.post_id where ${where}
     ) x group by author_id, i order by author_id, i
     on conflict (user_id, item) do update set qty = inventory.qty + excluded.qty`, params);
-  const paid = await q.rows(`select k.user_id, sum(k.paid) as amount from post_stickers k join posts p on p.id = k.post_id
-    where (${where}) and k.paid > 0 group by k.user_id order by k.user_id`, params);
-  for (const x of paid) await unreact(q, x.user_id, 'sticker', x.amount, STICKER_BACK);
+  // 내역에서 횟수를 셀 수 있게 스티커마다 한 줄씩 적는다
+  const paid = await q.rows(`select k.user_id, k.paid from post_stickers k join posts p on p.id = k.post_id
+    where (${where}) and k.paid > 0 order by k.user_id, k.id`, params);
+  for (const x of paid) await unreact(q, x.user_id, 'sticker', x.paid, STICKER_BACK);
 }
