@@ -9,7 +9,7 @@
       // 다크모드를 켠 기기에서 흰 화면이 먼저 번쩍이지 않게, 화면을 그리기 전에 적용한다 (src/lib/theme.js와 같은 값)
       if (localStorage.getItem('theme') === 'dark') {
         document.documentElement.dataset.theme = 'dark';
-        document.querySelector('[name=theme-color]').content = '#17141f';
+        document.querySelector('[name=theme-color]').content = '#000000';
         document.querySelector('[name=color-scheme]').content = 'dark';
       }
     </script>

@@ -12,10 +12,11 @@
 --ease:cubic-bezier(.22,.8,.3,1)}
 /* 다크모드. 내 정보에서 켜면 lib/theme.js가 data-theme을 단다. 색 이름은 위와 같고 값만 다르다 */
 :root[data-theme=dark]{color-scheme:dark;
---brand:#c6b0f2;--onbrand:#24133f;--tint:#2f2742;--lav:#7f6da6;--love:#ff8fa8;--warn:#43212c;--warnink:#ffa3b2;
---bg:#17141f;--page:#17141f;--card:#17141f;--ink:#e9e6f0;--sub:#b5afc3;--line:#342e42;--edge:#4d465e;--fill:#231f2d;--rule:#2b2636;--text:#f5f3f9;--mute:#a09aaf;--stage:#0d0b12;
---pop:#443a5c;--gold:#f2c879;--goldbg:#372c17;--wait:#3b2e19;--waitink:#f0c78e;--ondim:#4c3a6b;--toast:#443a5cf5;--veil:#000000a6;--off:#4d465e;
---alert:#ff7a8e;--onalert:#3a0d16;--glow1:#43345f;--glow2:#2a2339;--glow3:#3a2839;--avbg:22% 25%;--avink:60% 82%}
+/* 바탕은 완전한 검정, 그 위의 판은 색을 섞지 않은 회색. 보라는 단추와 고른 것에만 쓴다 */
+--brand:#c6b0f2;--onbrand:#24133f;--tint:#252528;--lav:#7f6da6;--love:#ff8fa8;--warn:#3d1a23;--warnink:#ffa3b2;
+--bg:#000;--page:#000;--card:#000;--ink:#e4e4e7;--sub:#b1b1b7;--line:#2c2c30;--edge:#4a4a50;--fill:#17171a;--rule:#242427;--text:#f4f4f5;--mute:#9b9ba2;--stage:#1c1c1f;
+--pop:#3c3c42;--gold:#f2c879;--goldbg:#2e2512;--wait:#33270f;--waitink:#f0c78e;--ondim:#4c3a6b;--toast:#3c3c42f5;--veil:#000000b3;--off:#4a4a50;
+--alert:#ff7a8e;--onalert:#3a0d16;--glow1:#33303c;--glow2:#1b1b1e;--glow3:#242127;--avbg:22% 25%;--avink:60% 82%}
 *{box-sizing:border-box;min-width:0}
 html,body,#root{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.7 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.011em;word-break:keep-all;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
@@ -930,13 +931,18 @@ button.rule{width:100%;text-align:left}
 [data-theme=dark] .tab:not([aria-pressed=true]){color:var(--mute)}
 /* 글자 로고와 심볼은 짙은 색 그림이라 밝기를 뒤집고 색상은 되돌린다 */
 [data-theme=dark] :is(.home img,.auth .mark){filter:invert(1) hue-rotate(180deg)}
-[data-theme=dark] main.login{background:radial-gradient(circle at 50% 22%,#3a2d57,transparent 60%)}
+[data-theme=dark] main.login{background:radial-gradient(circle at 50% 22%,#2c2243,transparent 60%)}
 /* 그림의 밝은 바탕이 둥글게 번져 보이지 않게 작은 사진처럼 둔다 */
 [data-theme=dark] .empty .art{width:132px;height:132px;margin:0 auto 18px;border-radius:var(--r16);opacity:.85;-webkit-mask:none;mask:none}
-[data-theme=dark] select.f{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23b5afc3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
-[data-theme=dark] :is(.peek .seg,.peek .point .apply){background:#17141f80}
+/* 바탕이 흰 그림(말씀카드, 선물상자, 메달)은 검정 위에서 눈부시지 않게 조금 낮춘다. 교인이 올린 사진은 그대로 둔다 */
+[data-theme=dark] :is(.vc,.pic[src*="/gift"],.medal:not(.none)){filter:brightness(.86)}
+[data-theme=dark] .medal.none img{opacity:.75;filter:grayscale(1) brightness(1.5)}
+[data-theme=dark] select.f{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23b1b1b7' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+[data-theme=dark] :is(.peek .seg,.peek .point .apply){background:#00000080}
 [data-theme=dark] [aria-checked=true] .sw::after{background:var(--onbrand)}
-[data-theme=dark] .ask.need{border-color:#575068;background:linear-gradient(180deg,#3d364d,#2f293c);box-shadow:inset 0 1px 0 #ffffff14,0 3px 0 #1d1926,0 8px 14px -4px #0009}
-[data-theme=dark] .ask.need:active{box-shadow:inset 0 1px 0 #ffffff14,0 0 0 #1d1926,0 2px 4px #0009}
-[data-theme=dark] .bubble{background:#443a5c;box-shadow:inset 0 1px 0 #ffffff1f,0 12px 26px -6px #000c}
-[data-theme=dark] .bubble::before{background:#443a5c}
+[data-theme=dark] .ask.need{border-color:#56565c;background:linear-gradient(180deg,#37373c,#29292d);box-shadow:inset 0 1px 0 #ffffff14,0 3px 0 #161618}
+[data-theme=dark] .ask.need:active{box-shadow:inset 0 1px 0 #ffffff14,0 0 0 #161618}
+[data-theme=dark] .bubble{background:var(--pop);box-shadow:inset 0 1px 0 #ffffff1f,0 12px 26px -6px #000c}
+[data-theme=dark] .bubble::before{background:var(--pop)}
+/* 검정 위에서는 그림자가 보이지 않으니, 아래에서 올라오는 창은 한 단계 밝은 판으로 띄운다 */
+[data-theme=dark] #sheet>div{--bg:#1c1c1f;--page:#1c1c1f;--card:#1c1c1f;--fill:#29292d;--tint:#313136;--line:#38383d;--pop:#4a4a51}

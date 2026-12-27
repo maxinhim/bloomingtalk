@@ -6,6 +6,6 @@ export function setDark(on) {
   localStorage.setItem('theme', on ? 'dark' : 'light');
   if (on) document.documentElement.dataset.theme = 'dark';
   else delete document.documentElement.dataset.theme;
-  document.querySelector('[name=theme-color]').content = on ? '#17141f' : '#ffffff';
+  document.querySelector('[name=theme-color]').content = on ? '#000000' : '#ffffff';
   document.querySelector('[name=color-scheme]').content = on ? 'dark' : 'only light';
 }
