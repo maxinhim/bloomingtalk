@@ -9,7 +9,8 @@ export function today() {
 }
 
 // 글의 날짜는 휴대폰이 어디에 있든 서버와 같이 한국 날짜로 정한다
-export const koreaToday = () => format(new Date(Date.now() + 9 * 3600000));
+export const koreaDay = (at) => format(new Date(new Date(at).getTime() + 9 * 3600000));
+export const koreaToday = () => koreaDay(Date.now());
 
 export function addDays(date, days) {
   const d = parse(date);
@@ -27,3 +28,10 @@ export const sermonDay = (date) => `${dayLabel(date)}${weekday(date) ? ' ' : ''}
 export const sermonName = (date) => `${date.slice(0, 4) === today().slice(0, 4) ? '' : `${date.slice(0, 4)}년 `}${sermonDay(date)}`;
 export const monthDay = (date) => `${+date.slice(5, 7)}월 ${+date.slice(8)}일`;
 const dayLabel = (date) => `${monthDay(date)} ${DAYS[weekday(date)]}`;
+// 내역을 날짜별로 묶을 때의 이름. 오늘과 어제는 말로 적는다
+export function pastDay(date) {
+  const now = koreaToday();
+  if (date === now) return '오늘';
+  if (date === addDays(now, -1)) return '어제';
+  return `${date.slice(0, 4) === now.slice(0, 4) ? '' : `${date.slice(0, 4)}년 `}${dayLabel(date)}`;
+}

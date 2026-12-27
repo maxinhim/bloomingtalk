@@ -4,8 +4,7 @@ import { back, go } from '../lib/router.js';
 import Chips from '../Chips.jsx';
 import { useSwipe } from '../lib/swipe.js';
 import { errorText, when } from '../lib/format.js';
-import { getItem, GROUPS, itemLabel, ITEMS, RULES } from '../../shared/shop.js';
-import { BONUS, BONUS_MAX } from '../../shared/streak.js';
+import { getItem, GROUPS, itemLabel, ITEMS } from '../../shared/shop.js';
 import { Aff, Avatar, BackHeader, Empty, Icon, PeopleFind, Segments, Sheet, SubmitBar, To, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 import { COIN, Goods, ItemArt, Sticker } from '../Items.jsx';
 
@@ -18,8 +17,9 @@ let lastTab = 'sticker';
 const lastGroup = { sticker: GROUPS.sticker[0], verse: GROUPS.verse[0] }; // 탭마다 마지막으로 본 갈래
 export const openBox = () => { lastTab = 'box'; go('shop'); };
 
-const Wallet = ({ label, talent, children }) => (
-  <div className="wallet"><img src={COIN} alt="" /><div><span className="t">{label}</span><b>{talent}</b></div>{children}</div>
+// 카드 어디를 눌러도 to로 간다. children은 어디로 가는지 알려주는 글자다
+export const Wallet = ({ label, talent, to, children }) => (
+  <button className="wallet" onClick={() => go(to)}><img src={COIN} alt="" /><span><span className="t">{label}</span><b>{talent}</b></span><em>{children}</em></button>
 );
 
 // 스티커는 글에 붙었을 때의 모습으로 보여준다
@@ -92,7 +92,7 @@ export default function Shop({ tab: from, to }) {
         <Wait ready={!!data} failed={failed} onRetry={load} />
         {data && (
           <>
-            <Wallet label="내 달란트" talent={data.talent}><button onClick={() => go('talent')}>모으는 방법</button></Wallet>
+            <Wallet label="내 달란트" talent={data.talent} to="talent">모으는 방법</Wallet>
             <Chips options={tabs} value={tab} onChoose={choose} />
             {GROUPS[tab] && (
               <>
@@ -164,35 +164,6 @@ function PickPost({ onClose, onPick }) {
       )}
       <button className="btn g" onClick={onClose}>닫기</button>
     </Sheet>
-  );
-}
-
-export function Talent() {
-  const { data, failed, load } = useLoad(api.getTalent);
-  const left = (key) => (RULES[key].daily ?? Infinity) - data.today[key];
-  return (
-    <>
-      <BackHeader title="내 달란트" fallback="shop" />
-      <main>
-        <Wait ready={!!data} failed={failed} onRetry={load} />
-        {data && (
-          <>
-            <Wallet label="지금 가진 달란트" talent={data.talent} />
-            <h2 className="sect">모으는 방법</h2>
-            <div className="list">{Object.entries(RULES).map(([key, r]) => (
-              <div className="rule" key={key}><span>{r.name}<span className="t">{r.hint ?? (left(key) > 0 ? `오늘 ${left(key)}번 받을 수 있어요` : '오늘은 다 받았어요')}</span></span><b className={left(key) > 0 ? '' : 'm'}>+{r.amount}</b></div>
-            ))}
-              <button className="rule" onClick={() => go('streak')}><span>연속으로 쓰기<span className="t">묵상과 감사일기 각각, 이어 쓴 날마다 {BONUS}개씩 늘어요</span></span><b>+{BONUS}~{BONUS_MAX}</b></button>
-            </div>
-            {data.log.length > 0 && <h2 className="sect">받고 쓴 내역</h2>}
-            {data.log.length > 0 && <div className="list">{data.log.map((x) => (
-              <div className="rule" key={x.id}><span>{x.note}<span className="t">{when(x.created_at)}</span></span><b className={x.amount < 0 ? 'm' : ''}>{x.amount > 0 && '+'}{x.amount}</b></div>
-            ))}</div>}
-            <p className="note">달란트는 앱 안에서만 쓰고 돈으로 사고팔 수 없어요</p>
-          </>
-        )}
-      </main>
-    </>
   );
 }
 

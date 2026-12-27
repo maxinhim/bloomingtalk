@@ -12,10 +12,11 @@
 --ease:cubic-bezier(.22,.8,.3,1)}
 /* 다크모드. 내 정보에서 켜면 lib/theme.js가 data-theme을 단다. 색 이름은 위와 같고 값만 다르다 */
 :root[data-theme=dark]{color-scheme:dark;
---brand:#c6b0f2;--onbrand:#24133f;--tint:#2f2742;--lav:#7f6da6;--love:#ff8fa8;--warn:#43212c;--warnink:#ffa3b2;
---bg:#17141f;--page:#17141f;--card:#17141f;--ink:#e9e6f0;--sub:#b5afc3;--line:#342e42;--edge:#4d465e;--fill:#231f2d;--rule:#2b2636;--text:#f5f3f9;--mute:#a09aaf;--stage:#0d0b12;
---pop:#443a5c;--gold:#f2c879;--goldbg:#372c17;--wait:#3b2e19;--waitink:#f0c78e;--ondim:#4c3a6b;--toast:#443a5cf5;--veil:#000000a6;--off:#4d465e;
---alert:#ff7a8e;--onalert:#3a0d16;--glow1:#43345f;--glow2:#2a2339;--glow3:#3a2839;--avbg:22% 25%;--avink:60% 82%}
+/* 바탕은 완전한 검정, 그 위의 판은 색을 섞지 않은 회색. 보라는 단추와 고른 것에만 쓴다 */
+--brand:#c6b0f2;--onbrand:#24133f;--tint:#252528;--lav:#7f6da6;--love:#ff8fa8;--warn:#3d1a23;--warnink:#ffa3b2;
+--bg:#000;--page:#000;--card:#000;--ink:#e4e4e7;--sub:#b1b1b7;--line:#2c2c30;--edge:#4a4a50;--fill:#17171a;--rule:#242427;--text:#f4f4f5;--mute:#9b9ba2;--stage:#1c1c1f;
+--pop:#3c3c42;--gold:#f2c879;--goldbg:#2e2512;--wait:#33270f;--waitink:#f0c78e;--ondim:#4c3a6b;--toast:#3c3c42f5;--veil:#000000b3;--off:#4a4a50;
+--alert:#ff7a8e;--onalert:#3a0d16;--glow1:#33303c;--glow2:#1b1b1e;--glow3:#242127;--avbg:22% 25%;--avink:60% 82%}
 *{box-sizing:border-box;min-width:0}
 html,body,#root{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.7 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.011em;word-break:keep-all;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
@@ -447,11 +448,12 @@ main.chat>*{animation:none}
 .purse{position:relative;isolation:isolate;display:flex;align-items:center;gap:4px;min-height:44px;padding:0 10px 0 8px;color:var(--gold);font-weight:600;font-size:var(--f13);font-variant-numeric:tabular-nums}
 .purse::before{content:"";position:absolute;inset:9px 0;border-radius:var(--pill);background:var(--goldbg);z-index:-1}
 .purse img{width:15px;height:15px;filter:saturate(.75)}
-.wallet{display:flex;align-items:center;gap:12px;background:var(--tint);border-radius:var(--r16);padding:14px 16px;margin:6px 0 4px}
+.wallet{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--tint);border-radius:var(--r16);padding:14px 16px;margin:6px 0 4px}
 .wallet img{width:40px;height:40px}
-.wallet div{flex:1;line-height:1.3}
+.wallet>span{flex:1;line-height:1.3}
 .wallet b{font-size:var(--f24);font-weight:600;font-variant-numeric:tabular-nums}
-.wallet button{min-height:44px;color:var(--brand);font-weight:600;font-size:var(--f15)}
+.wallet:active{opacity:.75}
+.wallet em{font-style:normal;color:var(--brand);font-weight:600;font-size:var(--f15)}
 .shop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:4px}
 .shop.w{grid-template-columns:repeat(2,1fr)}
 .swipe>.tabs{position:sticky;top:-4px;z-index:2;background:var(--page)}
@@ -492,6 +494,34 @@ main.chat>*{animation:none}
 .rule span{flex:1}
 .rule b{color:var(--brand);font-weight:600;font-variant-numeric:tabular-nums}
 .rule b.m{color:var(--sub)}
+/* 내 달란트: 모으는 방법과 내역 */
+.wayhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px;padding-bottom:4px}
+.wayhead .t{font-size:var(--f14)}
+.wayhead b{color:var(--brand);font-weight:600}
+.deed{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:9px 0;text-align:left;line-height:1.4}
+.deed>span:nth-child(2){flex:1}
+.deed>span b{display:block;color:var(--text);font-size:var(--f16);font-weight:600}
+.deed .t{font-size:var(--f14)}
+.deed>svg{margin-left:-6px;color:var(--mute)}
+.deed .orb{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:var(--tint);color:var(--brand)}
+.deed .orb.out{background:var(--fill);color:var(--sub)}
+.orb .stk{width:30px;height:30px}
+.deed .get{display:flex;align-items:center;gap:4px;flex:none;padding:5px 11px 5px 8px;border-radius:var(--pill);background:var(--goldbg);color:var(--gold);font-size:var(--f15);font-weight:700;font-variant-numeric:tabular-nums}
+.get img{width:16px;height:16px}
+.deed .did{display:flex;align-items:center;gap:3px;flex:none;color:var(--mute);font-size:var(--f14);font-weight:500}
+.deed.done .orb{background:var(--fill);color:var(--mute)}
+.deed.done>span b{color:var(--sub);font-weight:500}
+.deed.more{margin-top:8px;padding:10px 14px;border-radius:var(--r16);background:var(--fill)}
+.deed.more .orb{background:var(--pop)}
+.deed.more>svg{margin:0}
+.loghead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;margin:20px -16px 0;padding:14px 16px 0;border-top:8px solid var(--fill)}
+.loghead .sect{padding:8px 0}
+.loghead .seg{padding:3px;border-radius:var(--r12)}
+.loghead .seg button{position:relative;min-height:34px;padding:0 13px;border-radius:10px;font-size:var(--f14);white-space:nowrap}
+.loghead .seg button::after{content:"";position:absolute;inset:-7px 0}
+.logday h3{margin:0;padding:14px 0 2px;color:var(--mute);font-size:var(--f14);font-weight:500}
+.logday .sum{flex:none;color:var(--mute);font-weight:600;font-variant-numeric:tabular-nums}
+.logday .sum.in{color:var(--brand)}
 .rows{margin:0 -16px;border-top:8px solid var(--fill);background:var(--card)}
 .sect+.rows{border-top:1px solid var(--rule)}
 .rows button{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:0 16px;text-align:left}
@@ -901,13 +931,18 @@ button.rule{width:100%;text-align:left}
 [data-theme=dark] .tab:not([aria-pressed=true]){color:var(--mute)}
 /* 글자 로고와 심볼은 짙은 색 그림이라 밝기를 뒤집고 색상은 되돌린다 */
 [data-theme=dark] :is(.home img,.auth .mark){filter:invert(1) hue-rotate(180deg)}
-[data-theme=dark] main.login{background:radial-gradient(circle at 50% 22%,#3a2d57,transparent 60%)}
+[data-theme=dark] main.login{background:radial-gradient(circle at 50% 22%,#2c2243,transparent 60%)}
 /* 그림의 밝은 바탕이 둥글게 번져 보이지 않게 작은 사진처럼 둔다 */
 [data-theme=dark] .empty .art{width:132px;height:132px;margin:0 auto 18px;border-radius:var(--r16);opacity:.85;-webkit-mask:none;mask:none}
-[data-theme=dark] select.f{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23b5afc3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
-[data-theme=dark] :is(.peek .seg,.peek .point .apply){background:#17141f80}
+/* 바탕이 흰 그림(말씀카드, 선물상자, 메달)은 검정 위에서 눈부시지 않게 조금 낮춘다. 교인이 올린 사진은 그대로 둔다 */
+[data-theme=dark] :is(.vc,.pic[src*="/gift"],.medal:not(.none)){filter:brightness(.86)}
+[data-theme=dark] .medal.none img{opacity:.75;filter:grayscale(1) brightness(1.5)}
+[data-theme=dark] select.f{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23b1b1b7' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+[data-theme=dark] :is(.peek .seg,.peek .point .apply){background:#00000080}
 [data-theme=dark] [aria-checked=true] .sw::after{background:var(--onbrand)}
-[data-theme=dark] .ask.need{border-color:#575068;background:linear-gradient(180deg,#3d364d,#2f293c);box-shadow:inset 0 1px 0 #ffffff14,0 3px 0 #1d1926,0 8px 14px -4px #0009}
-[data-theme=dark] .ask.need:active{box-shadow:inset 0 1px 0 #ffffff14,0 0 0 #1d1926,0 2px 4px #0009}
-[data-theme=dark] .bubble{background:#443a5c;box-shadow:inset 0 1px 0 #ffffff1f,0 12px 26px -6px #000c}
-[data-theme=dark] .bubble::before{background:#443a5c}
+[data-theme=dark] .ask.need{border-color:#56565c;background:linear-gradient(180deg,#37373c,#29292d);box-shadow:inset 0 1px 0 #ffffff14,0 3px 0 #161618}
+[data-theme=dark] .ask.need:active{box-shadow:inset 0 1px 0 #ffffff14,0 0 0 #161618}
+[data-theme=dark] .bubble{background:var(--pop);box-shadow:inset 0 1px 0 #ffffff1f,0 12px 26px -6px #000c}
+[data-theme=dark] .bubble::before{background:var(--pop)}
+/* 검정 위에서는 그림자가 보이지 않으니, 아래에서 올라오는 창은 한 단계 밝은 판으로 띄운다 */
+[data-theme=dark] #sheet>div{--bg:#1c1c1f;--page:#1c1c1f;--card:#1c1c1f;--fill:#29292d;--tint:#313136;--line:#38383d;--pop:#4a4a51}

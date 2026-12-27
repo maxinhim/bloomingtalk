@@ -9,7 +9,7 @@ import * as posts from './posts.js';
 import { setAvatar } from './photo.js';
 import { dropPush, pushKey, savePush } from './push.js';
 import * as rides from './rides.js';
-import { RULES } from '../shared/shop.js';
+import { LOG_PAGE, RULES } from '../shared/shop.js';
 import { buy, lock, take, store, streakOf, TODAY } from './wallet.js';
 
 const me = (_a, user) => user && { id: user.id, name: user.name, avatar: user.avatar, status: user.status, is_admin: user.is_admin, is_owner: user.is_owner, farm_id: user.farm_id, is_pastor: !!user.is_pastor, is_dept: !!user.is_dept, pastor_title: user.pastor_title, community_id: user.community_id, aff: user.aff, groups: user.groups };
@@ -49,13 +49,25 @@ async function shop(_a, u) {
   return { talent, inventory: Object.fromEntries(inventory.map((i) => [i.item, i.qty])), gifts };
 }
 
+// 달란트 내역을 새것부터. 하루에 여러 번 받는 것(댓글 등)은 날마다 한 줄로 합쳐 times에 횟수(도로 빠진 것은 뺀다)를 적고, 받았다가 도로 빠져 0이 된 줄은 뺀다.
+// filter가 in이면 받은 것만, out이면 쓴 것만, before가 있으면 그보다 앞의 것
+const OFTEN = Object.keys(RULES).filter((r) => RULES[r].daily !== 1);
+const talentLog = ({ filter, before }, u) => db.rows(`select max(id) as id, rule, coalesce(max(note) filter (where amount > 0), max(note)) as note, sum(amount) as amount, max(created_at) as created_at,
+    sum(sign(amount))::int as times
+  from ledger where user_id = $1
+  group by rule, case when rule = any($4) then day::text else id::text end
+  having ($2::bigint is null or max(id) < $2) and case $3 when 'in' then sum(amount) > 0 when 'out' then sum(amount) < 0 else sum(amount) <> 0 end
+  order by 1 desc limit ${LOG_PAGE}`, [u.id, Number.isSafeInteger(before) ? before : null, filter ?? 'all', OFTEN]);
+
 async function talent(_a, u) {
-  const [{ talent: total }, log, done] = await Promise.all([
+  const [{ talent: total }, log, done, { earned }, morning, thanks] = await Promise.all([
     db.one('select talent from users where id = $1', [u.id]),
-    db.rows('select id, note, amount, created_at from ledger where user_id = $1 order by id desc limit 30', [u.id]),
+    talentLog({}, u),
     db.rows(`select rule, count(*) as n from ledger where user_id = $1 and rule is not null and day = ${TODAY} group by rule`, [u.id]),
+    db.one(`select coalesce(sum(amount), 0) as earned from ledger where user_id = $1 and rule is not null and day = ${TODAY}`, [u.id]),
+    streakOf(db, u.id, 'morning'), streakOf(db, u.id, 'thanks'),
   ]);
-  return { talent: total, log, today: Object.fromEntries(Object.keys(RULES).map((r) => [r, done.find((d) => d.rule === r)?.n ?? 0])) };
+  return { talent: total, log, earned, streak: { morning, thanks }, today: Object.fromEntries(Object.keys(RULES).map((r) => [r, done.find((d) => d.rule === r)?.n ?? 0])) };
 }
 
 async function streak(_a, u) {
@@ -79,7 +91,7 @@ const gift = (a, u) => tx(async (q) => {
 const OPEN = { me, org: groups.org, joinInfo: auth.joinInfo };
 const ACCOUNT = { signup: auth.signup, login: auth.login, logout: auth.logout };
 const MEMBER = {
-  badges, alerts, shop, talent, streak, gift, buy: buyItem, changePassword: auth.changePassword,
+  badges, alerts, shop, talent, talentLog, streak, gift, buy: buyItem, changePassword: auth.changePassword,
   posts: posts.posts, post: posts.post, savePost: posts.savePost, deletePost: posts.deletePost, setShareStatus: posts.setShareStatus,
   decorate: posts.decorate, stick: posts.stick, unstick: posts.unstick, setLike: posts.setLike, comments: posts.comments, addComment: posts.addComment, deleteComment: posts.deleteComment,
   countMine: posts.countMine, profile: posts.profile, boards: posts.boards, sermon: posts.sermon, latestSermon: posts.latestSermon,

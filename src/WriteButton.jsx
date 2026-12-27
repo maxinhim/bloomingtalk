@@ -1,5 +1,5 @@
 import { RULES } from '../shared/shop.js';
-import { bonusAt } from '../shared/streak.js';
+import { bonusAt, nextCount } from '../shared/streak.js';
 import * as api from './lib/api.js';
 import { go } from './lib/router.js';
 import { Avatar, Fab, Icon, useApp, useLoad } from './ui.jsx';
@@ -12,7 +12,7 @@ const PROMPTS = { morning: '어떤 말씀이 마음에 남았나요?', thanks: '
 // 오늘 쓰면 이 종류의 연속 기록이 어떻게 되는지. 이미 썼거나 이어지는 기록이 없으면 빈 글
 function streakPrompt(s) {
   if (!s || s.wroteToday) return '';
-  const next = s.weekend ? s.rescue : s.count + 1;
+  const next = nextCount(s);
   return next > 1 ? `오늘 쓰면 ${next}일 연속, 달란트 ${RULES.thanks.amount + bonusAt(next)}개예요` : '';
 }
 

@@ -156,6 +156,7 @@ export const say = (id, body) => call('say', { id, body });
 export const listAlerts = () => call('alerts');
 export const getShop = () => call('shop');
 export const getTalent = () => call('talent');
+export const getTalentLog = (filter, before) => call('talentLog', { filter, before });
 export const getStreak = () => call('streak');
 export const buy = (item) => call('buy', { item });
 export const gift = (to, item, body) => call('gift', { to, item, body });
