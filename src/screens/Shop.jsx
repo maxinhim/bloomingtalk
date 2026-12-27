@@ -169,7 +169,7 @@ function PickPost({ onClose, onPick }) {
 
 export function Talent() {
   const { data, failed, load } = useLoad(api.getTalent);
-  const left = (key) => RULES[key].daily - data.today[key];
+  const left = (key) => (RULES[key].daily ?? Infinity) - data.today[key];
   return (
     <>
       <BackHeader title="내 달란트" fallback="shop" />
@@ -180,7 +180,7 @@ export function Talent() {
             <Wallet label="지금 가진 달란트" talent={data.talent} />
             <h2 className="sect">모으는 방법</h2>
             <div className="list">{Object.entries(RULES).map(([key, r]) => (
-              <div className="rule" key={key}><span>{r.name}<span className="t">{left(key) > 0 ? `오늘 ${left(key)}번 받을 수 있어요` : '오늘은 다 받았어요'}</span></span><b className={left(key) > 0 ? '' : 'm'}>+{r.amount}</b></div>
+              <div className="rule" key={key}><span>{r.name}<span className="t">{r.hint ?? (left(key) > 0 ? `오늘 ${left(key)}번 받을 수 있어요` : '오늘은 다 받았어요')}</span></span><b className={left(key) > 0 ? '' : 'm'}>+{r.amount}</b></div>
             ))}
               <button className="rule" onClick={() => go('streak')}><span>연속으로 쓰기<span className="t">묵상과 감사일기 각각, 이어 쓴 날마다 {BONUS}개씩 늘어요</span></span><b>+{BONUS}~{BONUS_MAX}</b></button>
             </div>

@@ -1,10 +1,10 @@
 import { db, tx } from './db.js';
 import { need } from './fail.js';
 import { purgePhotos } from './photo.js';
-import { isSticker, MAX_STICKERS } from '../shared/shop.js';
+import { isSticker, MAX_STICKERS, RULES } from '../shared/shop.js';
 import { MEDAL_KINDS } from '../shared/medal.js';
 import { STREAK_KINDS } from '../shared/streak.js';
-import { dress, earn, lock, payStreak, refund, store, streakOf, take, TODAY } from './wallet.js';
+import { dress, earn, lock, payStreak, react, refund, STICKER_BACK, store, streakOf, take, TODAY, unreact } from './wallet.js';
 
 const KINDS = ['morning', 'thanks', 'share', 'comm'];
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -174,7 +174,7 @@ export async function setShareStatus(a, me) {
 // 교인들이 붙인 스티커의 수
 const stuck = async (q, postId) => (await q.one('select count(*) as n from post_stickers where post_id = $1', [postId])).n;
 
-// 볼 수 있는 글이면 누구의 글에나 내 보관함의 스티커를 붙인다
+// 볼 수 있는 글이면 누구의 글에나 내 보관함의 스티커를 붙인다. 다른 사람 글이면 달란트를 조금 돌려받는다
 export const stick = (a, me) => tx(async (q) => {
   need(isSticker(a.item));
   const { id: postId } = await mustSee(q, a.id, me);
@@ -183,11 +183,13 @@ export const stick = (a, me) => tx(async (q) => {
   need(await stuck(q, p.id) + (p.sticker ? 1 : 0) < MAX_STICKERS, 'sticker_full');
   await lock(q, me.id);
   need(await take(q, me.id, a.item), 'no_item');
-  await q.run('insert into post_stickers (post_id, user_id, item) values ($1, $2, $3)', [p.id, me.id, a.item]);
+  const earned = p.author_id === me.id ? 0 : await react(q, me.id, 'sticker');
+  await q.run('insert into post_stickers (post_id, user_id, item, paid) values ($1, $2, $3, $4)', [p.id, me.id, a.item, earned]);
   if (p.author_id !== me.id) await q.run("insert into notifications (user_id, actor_id, post_id, kind, item) values ($1, $2, $3, 'sticker', $4)", [p.author_id, me.id, p.id, a.item]);
+  return { earned };
 });
 
-// 붙인 사람과 글쓴이가 뗄 수 있고, 뗀 것은 붙인 사람의 보관함으로 돌아간다. sticker가 0이면 글을 쓸 때 붙인 것이다
+// 붙인 사람과 글쓴이가 뗄 수 있고, 뗀 것은 붙인 사람의 보관함으로 돌아가며 붙여서 받은 달란트는 빠진다. sticker가 0이면 글을 쓸 때 붙인 것이다
 export const unstick = (a, me) => tx(async (q) => {
   const p = await mustSee(q, a.id, me);
   const own = p.author_id === me.id;
@@ -195,11 +197,14 @@ export const unstick = (a, me) => tx(async (q) => {
     const old = own && await q.one('select sticker from posts where id = $1 for update', [p.id]);
     need(old?.sticker, 'gone', 404);
     await q.run('update posts set sticker = null where id = $1', [p.id]);
-    return void await store(q, me.id, [old.sticker]);
+    await store(q, me.id, [old.sticker]);
+    return { lost: 0 };
   }
-  const s = await q.one('delete from post_stickers where id = $1 and post_id = $2 and (user_id = $3 or $4) returning user_id, item', [id(a.sticker), p.id, me.id, own]);
+  const s = await q.one('delete from post_stickers where id = $1 and post_id = $2 and (user_id = $3 or $4) returning user_id, item, paid', [id(a.sticker), p.id, me.id, own]);
   need(s, 'gone', 404);
   await store(q, s.user_id, [s.item]);
+  await unreact(q, s.user_id, 'sticker', s.paid, STICKER_BACK);
+  return { lost: s.paid };
 });
 
 // 이미 올린 글에 스티커나 카드를 붙이거나 스티커를 뗀다
@@ -214,11 +219,16 @@ export const decorate = (a, me) => tx(async (q) => {
   await q.run('update posts set sticker = $2, cards = $3 where id = $1', [p.id, got.sticker, got.cards]);
 });
 
+// 다른 사람 글에 누르면 달란트를 받고, 해제하면 그만큼 도로 빠진다
 export const setLike = (a, me) => tx(async (q) => {
   const p = await mustSee(q, a.id, me);
-  if (!a.on) return void await q.run('delete from likes where post_id = $1 and user_id = $2', [p.id, me.id]);
-  const added = await q.run('insert into likes values ($1, $2) on conflict do nothing', [p.id, me.id]);
+  if (!a.on) {
+    const old = await q.one('delete from likes where post_id = $1 and user_id = $2 returning paid', [p.id, me.id]);
+    return void (old && await unreact(q, me.id, 'like', old.paid, '좋아요 해제'));
+  }
+  const added = await q.run('insert into likes (post_id, user_id, paid) values ($1, $2, $3) on conflict do nothing', [p.id, me.id, p.author_id === me.id ? 0 : RULES.like.amount]);
   if (!added || p.author_id === me.id) return;
+  await react(q, me.id, 'like');
   await q.run(`insert into notifications (user_id, actor_id, post_id, kind) select $1, $2, $3, 'like'
     where not exists (select 1 from notifications where post_id = $3 and actor_id = $2 and kind = 'like')`, [p.author_id, me.id, p.id]);
 });

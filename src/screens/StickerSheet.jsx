@@ -8,7 +8,7 @@ import { Goods, ItemArt, stickersOf } from '../Items.jsx';
 
 // 올라온 글의 스티커. list는 누가 무엇을 붙였는지, pick은 내 보관함에서 골라 붙이기, drop은 남이 붙인 것을 뗄지 묻기
 export default function StickerSheet({ post, start, onChange, onClose }) {
-  const { say } = useApp();
+  const { say, refreshBadges } = useApp();
   const stuck = stickersOf(post);
   const full = stuck.length >= MAX_STICKERS;
   const [step, setStep] = useState(full ? 'list' : start);
@@ -23,8 +23,8 @@ export default function StickerSheet({ post, start, onChange, onClose }) {
     if (busy) return;
     setBusy(true);
     try {
-      await action();
-      say(done);
+      say(done(await action()));
+      refreshBadges();
     } catch (e) {
       say(errorText(e));
     }
@@ -32,8 +32,8 @@ export default function StickerSheet({ post, start, onChange, onClose }) {
     onClose();
     if (next) onChange({ sticker: next.sticker, stickers: next.stickers });
   }
-  const attach = (item) => run(() => api.stick(post.id, item.id), `${objectOf(itemLabel(item))} 붙였어요`);
-  const drop = (s) => run(() => api.unstick(post.id, s.id), s.mine ? '떼어서 보관함에 넣었어요' : `떼어서 ${s.name}님에게 돌려줬어요`);
+  const attach = (item) => run(() => api.stick(post.id, item.id), ({ earned }) => (earned ? `스티커를 붙이고 달란트 ${earned}개를 돌려받았어요` : `${objectOf(itemLabel(item))} 붙였어요`));
+  const drop = (s) => run(() => api.unstick(post.id, s.id), ({ lost }) => (s.mine ? `떼어서 보관함에 넣었어요${lost ? `. 달란트 ${lost}개가 빠졌어요` : ''}` : `떼어서 ${s.name}님에게 돌려줬어요`));
 
   if (step === 'drop') {
     return (
