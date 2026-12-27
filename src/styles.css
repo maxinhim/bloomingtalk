@@ -447,11 +447,12 @@ main.chat>*{animation:none}
 .purse{position:relative;isolation:isolate;display:flex;align-items:center;gap:4px;min-height:44px;padding:0 10px 0 8px;color:var(--gold);font-weight:600;font-size:var(--f13);font-variant-numeric:tabular-nums}
 .purse::before{content:"";position:absolute;inset:9px 0;border-radius:var(--pill);background:var(--goldbg);z-index:-1}
 .purse img{width:15px;height:15px;filter:saturate(.75)}
-.wallet{display:flex;align-items:center;gap:12px;background:var(--tint);border-radius:var(--r16);padding:14px 16px;margin:6px 0 4px}
+.wallet{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--tint);border-radius:var(--r16);padding:14px 16px;margin:6px 0 4px}
 .wallet img{width:40px;height:40px}
-.wallet div{flex:1;line-height:1.3}
+.wallet>span{flex:1;line-height:1.3}
 .wallet b{font-size:var(--f24);font-weight:600;font-variant-numeric:tabular-nums}
-.wallet button{min-height:44px;color:var(--brand);font-weight:600;font-size:var(--f15)}
+.wallet:active{opacity:.75}
+.wallet em{font-style:normal;color:var(--brand);font-weight:600;font-size:var(--f15)}
 .shop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:4px}
 .shop.w{grid-template-columns:repeat(2,1fr)}
 .swipe>.tabs{position:sticky;top:-4px;z-index:2;background:var(--page)}

@@ -136,7 +136,7 @@ export default function Talent() {
         <Wait ready={!!data} failed={failed} onRetry={load} />
         {data && (
           <>
-            <Wallet label="지금 가진 달란트" talent={data.talent}><button onClick={() => go('shop')}>상점 가기</button></Wallet>
+            <Wallet label="지금 가진 달란트" talent={data.talent} to="shop">상점 가기</Wallet>
             <Ways data={data} />
             <History first={data.log} />
             <p className="note">달란트는 앱 안에서만 쓰고 돈으로 사고팔 수 없어요</p>

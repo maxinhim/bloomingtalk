@@ -17,8 +17,9 @@ let lastTab = 'sticker';
 const lastGroup = { sticker: GROUPS.sticker[0], verse: GROUPS.verse[0] }; // 탭마다 마지막으로 본 갈래
 export const openBox = () => { lastTab = 'box'; go('shop'); };
 
-export const Wallet = ({ label, talent, children }) => (
-  <div className="wallet"><img src={COIN} alt="" /><div><span className="t">{label}</span><b>{talent}</b></div>{children}</div>
+// 카드 어디를 눌러도 to로 간다. children은 어디로 가는지 알려주는 글자다
+export const Wallet = ({ label, talent, to, children }) => (
+  <button className="wallet" onClick={() => go(to)}><img src={COIN} alt="" /><span><span className="t">{label}</span><b>{talent}</b></span><em>{children}</em></button>
 );
 
 // 스티커는 글에 붙었을 때의 모습으로 보여준다
@@ -91,7 +92,7 @@ export default function Shop({ tab: from, to }) {
         <Wait ready={!!data} failed={failed} onRetry={load} />
         {data && (
           <>
-            <Wallet label="내 달란트" talent={data.talent}><button onClick={() => go('talent')}>모으는 방법</button></Wallet>
+            <Wallet label="내 달란트" talent={data.talent} to="talent">모으는 방법</Wallet>
             <Chips options={tabs} value={tab} onChoose={choose} />
             {GROUPS[tab] && (
               <>
