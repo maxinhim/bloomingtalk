@@ -61,8 +61,8 @@ async function talent(_a, u) {
 }
 
 async function streak(_a, u) {
-  const [record, medals] = await Promise.all([streakOf(db, u.id), posts.medalsOf(db, u.id)]);
-  return { ...record, medals };
+  const [morning, thanks, medals] = await Promise.all([streakOf(db, u.id, 'morning'), streakOf(db, u.id, 'thanks'), posts.medalsOf(db, u.id)]);
+  return { morning, thanks, medals };
 }
 
 const buyItem = (a, u) => tx((q) => buy(q, u.id, a.item));

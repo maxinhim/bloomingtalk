@@ -23,19 +23,19 @@ export async function earn(q, user, rule) {
 }
 
 // 연속 기록은 글이 아니라 달란트를 받은 날로 세어, 나중에 글을 지워도 끊기지 않는다
-export async function streakOf(q, user) {
+export async function streakOf(q, user, kind) {
   const { today, days } = await q.one(`select (now() at time zone 'Asia/Seoul')::date as today,
-    array(select distinct (created_at at time zone 'Asia/Seoul')::date::text from ledger where user_id = $1 and rule = any($2)) as days`, [user, STREAK_KINDS]);
+    array(select distinct (created_at at time zone 'Asia/Seoul')::date::text from ledger where user_id = $1 and rule = $2) as days`, [user, kind]);
   return readStreak(days, today);
 }
 
-// 묵상이나 감사일기로 달란트를 받은 뒤에 부른다. 이 글로 날수가 늘었을 때만, 그래서 하루에 한 번만 연속 보너스를 준다.
+// 묵상이나 감사일기로 달란트를 받은 뒤에 부른다. 이 글로 그 종류의 날수가 늘었을 때만, 그래서 종류마다 하루에 한 번만 연속 보너스를 준다.
 // before는 쓰기 전의 연속 기록이다
-export async function payStreak(q, user, before) {
-  const { count } = await streakOf(q, user);
+export async function payStreak(q, user, kind, before) {
+  const { count } = await streakOf(q, user, kind);
   const grew = count > before.count;
   const bonus = grew ? bonusAt(count) : 0;
-  if (bonus) await record(q, user, bonus, `${count}일 연속 보너스`, 'streak');
+  if (bonus) await record(q, user, bonus, `${STREAK_KINDS[kind]} ${count}일 연속 보너스`, 'streak');
   return { count, grew, bonus };
 }
 

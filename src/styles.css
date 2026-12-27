@@ -875,9 +875,13 @@ header h1 .to{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsi
 .medals.big>*{flex-direction:column;padding:18px 8px 16px;text-align:center}
 .medals.big b{font-size:var(--f16)}
 .medals.big .medal{width:104px;height:104px}
-.streak{display:grid;gap:14px;justify-items:center;padding:8px 0;text-align:center}
+.streak{display:grid;gap:12px;justify-items:center;padding:18px 8px;border-radius:var(--r16);background:var(--fill);text-align:center}
+.streak+.streak{margin-top:8px}
+.streak .days i{background:var(--pop)}
+.streak .days .today i{background:none}
+.rows .runs{display:flex;flex:none;flex-wrap:wrap;justify-content:flex-end;gap:0 10px}
 .streak p{color:var(--text);font-size:var(--f18);font-weight:700}
-.streak p b{margin-right:2px;color:var(--brand);font-size:2.2rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.streak p b{margin-right:2px;color:var(--brand);font-size:1.8rem;line-height:1.1;font-variant-numeric:tabular-nums}
 .days{display:flex;justify-content:center;gap:12px}
 .days li{display:grid;justify-items:center;gap:4px;color:var(--sub);font-size:var(--f14)}
 .days i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--fill);color:var(--onbrand)}
