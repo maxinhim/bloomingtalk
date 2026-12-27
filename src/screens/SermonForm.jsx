@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
 import { readManuscript } from '../lib/manuscript.js';
 import { back, go } from '../lib/router.js';
+import { sermonName } from '../lib/dates.js';
 import { errorText } from '../lib/format.js';
 import { BackHeader, Confirm, Empty, enterMoves, FilePick, Resume, SubmitBar, useApp, useWrong, Wait } from '../ui.jsx';
 import { clearFeeds } from './Feed.jsx';
@@ -43,6 +44,7 @@ function Editor({ title, sermon, date }) {
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [taken, setTaken] = useState(null); // 같은 날짜에 이미 올라와 있는 설교
   const [resumed, setResumed] = useState(false);
   const wrong = useWrong(d);
 
@@ -87,17 +89,30 @@ function Editor({ title, sermon, date }) {
     e.preventDefault();
     if (!d.title.trim()) return wrong.fail('설교 제목을 적어주세요', 'title');
     if (!d.passage.trim()) return wrong.fail('성경 구절을 적어주세요', 'passage');
+    await save(sermon?.id);
+  }
+
+  async function save(target) {
+    setTaken(null);
     setBusy(true);
     try {
       const fields = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim()]));
-      const { id } = await api.saveSermon(sermon?.id, fields);
+      const saved = await api.saveSermon(target, fields);
+      if (!saved) {
+        setBusy(false);
+        return wrong.fail('그 사이 삭제된 설교예요. 적은 내용은 그대로 있어요.');
+      }
+      const { id } = saved;
       if (!sermon) localStorage.removeItem('draft-sermon');
       clearFeeds();
-      say(sermon ? '저장했어요' : '설교를 올렸어요');
-      if (sermon) back(`board-${id}`);
+      say(target === sermon?.id ? (sermon ? '저장했어요' : '설교를 올렸어요') : '새 내용으로 바꿨어요');
+      if (sermon && target === sermon.id) back(`board-${id}`);
       else go(`board-${id}`, { replace: true });
     } catch (err) {
-      wrong.failed(err);
+      // 설교는 날짜마다 하나다. 이미 있으면 그 설교를 새 내용으로 바꿀지 묻는다
+      const same = err.code === 'duplicate' && await api.listBoards().then((list) => list.find((b) => b.preached_on === d.preached_on), () => null);
+      if (same) setTaken(same);
+      else wrong.failed(err);
       setBusy(false);
     }
   }
@@ -141,6 +156,12 @@ function Editor({ title, sermon, date }) {
         {sermon && <button className="link" onClick={() => setAsking(true)}>설교 삭제</button>}
       </main>
       <SubmitBar form="sermon" disabled={busy || reading} note={wrong.why()}>{busy ? (sermon ? '저장하는 중' : '올리는 중') : sermon ? '저장' : '올리기'}</SubmitBar>
+      {taken && (
+        <Confirm label="바꾸기 확인" ok="새 내용으로 바꾸기" careful onOk={() => save(taken.id)} onClose={() => setTaken(null)}
+          note={`전에 올린 ‘${taken.title}’의 요약과 성경 본문은 사라지고, 나눈 묵상 글은 그대로 남아요.${sermon ? ' 지금 열어 둔 설교는 바뀌지 않아요.' : ''}`}>
+          {sermonName(taken.preached_on)}가 이미 있어요. 지금 적은 내용으로 바꿀까요?
+        </Confirm>
+      )}
       {asking && (
         <Confirm label="삭제 확인" ok="삭제하기" danger onOk={remove} onClose={() => setAsking(false)}>이 설교를 삭제할까요?</Confirm>
       )}
