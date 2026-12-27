@@ -41,12 +41,12 @@ export async function streakOf(q, user, kind, day = null) {
   return readStreak(days, today);
 }
 
-// 묵상이나 감사일기로 달란트를 받은 뒤에 부른다. 이 글로 그 종류의 날수가 늘었을 때만, 그래서 종류마다 하루에 한 번만 연속 보너스를 준다.
+// 묵상이나 감사일기로 달란트를 받은 뒤에 부른다. 이 글로 그 종류의 날수가 늘었을 때만, 그래서 종류마다 하루에 한 번만 연속 보너스를 준다. 주말 글에는 주지 않는다.
 // before는 쓰기 전의 연속 기록, day는 글의 날짜다
 export async function payStreak(q, user, kind, before, day) {
-  const { count } = await streakOf(q, user, kind, day);
+  const { count, weekend } = await streakOf(q, user, kind, day);
   const grew = count > before.count;
-  const bonus = grew ? bonusAt(count) : 0;
+  const bonus = grew && !weekend ? bonusAt(count) : 0;
   if (bonus) await record(q, user, bonus, `${STREAK_KINDS[kind]} ${count}일 연속 보너스`, 'streak', day);
   return { count, grew, bonus };
 }

@@ -1,5 +1,5 @@
 import { RULES } from '../shared/shop.js';
-import { bonusAt, nextCount } from '../shared/streak.js';
+import { nextBonus, nextCount } from '../shared/streak.js';
 import * as api from './lib/api.js';
 import { go } from './lib/router.js';
 import { Avatar, Fab, Icon, useApp, useLoad } from './ui.jsx';
@@ -13,7 +13,7 @@ const PROMPTS = { morning: '어떤 말씀이 마음에 남았나요?', thanks: '
 function streakPrompt(s) {
   if (!s || s.wroteToday) return '';
   const next = nextCount(s);
-  return next > 1 ? `오늘 쓰면 ${next}일 연속, 달란트 ${RULES.thanks.amount + bonusAt(next)}개예요` : '';
+  return next > 1 ? `오늘 쓰면 ${next}일 연속, 달란트 ${RULES.thanks.amount + nextBonus(s)}개예요` : '';
 }
 
 export function WritePrompt({ kind, at }) {

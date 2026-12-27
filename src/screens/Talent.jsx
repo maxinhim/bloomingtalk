@@ -6,7 +6,7 @@ import { clock } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
 import { go } from '../lib/router.js';
 import { itemLabel, ITEMS, LOG_PAGE, RULES } from '../../shared/shop.js';
-import { BONUS, BONUS_MAX, bonusAt, nextCount } from '../../shared/streak.js';
+import { BONUS, BONUS_MAX, nextBonus, nextCount } from '../../shared/streak.js';
 import { BackHeader, Empty, Icon, Segments, useLoad, Wait } from '../ui.jsx';
 import { COIN, ItemArt } from '../Items.jsx';
 import { Wallet } from './Shop.jsx';
@@ -25,9 +25,9 @@ const iconOf = (rule) => (rule === 'streak' ? 'flame' : WAYS[rule]?.icon ?? 'spr
 function todo(data) {
   return Object.entries(RULES).map(([key, r]) => {
     const done = data.today[key];
-    const days = data.streak[key] ? nextCount(data.streak[key]) : 0;
-    const bonus = bonusAt(days);
-    const note = bonus ? `${days}일 연속 보너스 ${bonus}개 포함`
+    const streak = data.streak[key];
+    const bonus = streak ? nextBonus(streak) : 0;
+    const note = bonus ? `${nextCount(streak)}일 연속 보너스 ${bonus}개 포함`
       : r.daily === 1 ? '하루 첫 글에 받아요'
         : r.daily ? `오늘 ${r.daily}번 중 ${done}번 받았어요` : r.hint ?? '할 때마다 받아요';
     return { key, name: r.name, amount: r.amount + bonus, note, left: r.daily ? Math.max(0, r.daily - done) : Infinity };
