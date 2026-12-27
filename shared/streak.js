@@ -9,6 +9,9 @@ export const BONUS = 5;
 export const BONUS_MAX = 40;
 export const bonusAt = (count) => Math.min(BONUS_MAX, BONUS * Math.max(0, count - 1));
 
+// 오늘 쓰면 며칠 연속이 되는지. 주말에는 놓친 하루를 채울 때만 늘어난다. s는 readStreak의 결과다
+export const nextCount = (s) => (s.weekend ? s.rescue : s.count + 1);
+
 const toNumber = (date) => Date.parse(date) / 86400000;
 const mondayOf = (n) => n - ((n + 3) % 7);
 
