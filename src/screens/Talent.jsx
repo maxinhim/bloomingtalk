@@ -16,6 +16,8 @@ const WAYS = {
   morning: { icon: KINDS.morning.icon, to: 'write-morning' },
   thanks: { icon: KINDS.thanks.icon, to: 'write-thanks' },
   comment: { icon: 'talk', to: 'morning' },
+  like: { icon: 'heart', to: 'morning' },
+  sticker: { icon: 'deco', to: 'morning' },
 };
 const iconOf = (rule) => (rule === 'streak' ? 'flame' : WAYS[rule]?.icon ?? 'sprout');
 
@@ -27,7 +29,7 @@ function todo(data) {
     const bonus = bonusAt(days);
     const note = bonus ? `${days}일 연속 보너스 ${bonus}개 포함`
       : r.daily === 1 ? '하루 첫 글에 받아요'
-        : r.daily ? `오늘 ${r.daily}번 중 ${done}번 받았어요` : '할 때마다 받아요';
+        : r.daily ? `오늘 ${r.daily}번 중 ${done}번 받았어요` : r.hint ?? '할 때마다 받아요';
     return { key, name: r.name, amount: r.amount + bonus, note, left: r.daily ? Math.max(0, r.daily - done) : Infinity };
   });
 }
@@ -82,7 +84,7 @@ function Line({ line: x }) {
   const item = BOUGHT.get(x.note);
   return (
     <div className="deed">
-      <span className={`orb ${x.amount < 0 ? 'out' : ''}`}>{item?.type === 'sticker' ? <ItemArt item={item} /> : <Icon name={x.rule ? iconOf(x.rule) : item ? 'read' : 'shop'} size={22} />}</span>
+      <span className={`orb ${x.amount < 0 ? 'out' : ''}`}>{item?.type === 'sticker' ? <ItemArt item={item} /> : <Icon name={x.rule ? iconOf(x.rule) : item ? 'read' : x.note.endsWith('구매') ? 'shop' : 'refresh'} size={22} />}</span>
       <span><b>{x.note}</b><span className="t">{x.times > 1 ? `${x.times}번 받았어요` : clock(x.created_at)}</span></span>
       <span className={`sum ${x.amount > 0 ? 'in' : ''}`}>{x.amount > 0 ? '+' : '−'}{Math.abs(x.amount)}</span>
     </div>

@@ -49,11 +49,11 @@ async function shop(_a, u) {
   return { talent, inventory: Object.fromEntries(inventory.map((i) => [i.item, i.qty])), gifts };
 }
 
-// 달란트 내역을 새것부터. 하루에 여러 번 받는 것(댓글 등)은 날마다 한 줄로 합쳐 times에 받은 횟수를 적고, 받았다가 도로 빠져 0이 된 줄은 뺀다.
+// 달란트 내역을 새것부터. 하루에 여러 번 받는 것(댓글 등)은 날마다 한 줄로 합쳐 times에 횟수(도로 빠진 것은 뺀다)를 적고, 받았다가 도로 빠져 0이 된 줄은 뺀다.
 // filter가 in이면 받은 것만, out이면 쓴 것만, before가 있으면 그보다 앞의 것
 const OFTEN = Object.keys(RULES).filter((r) => RULES[r].daily !== 1);
-const talentLog = ({ filter, before }, u) => db.rows(`select max(id) as id, rule, max(note) as note, sum(amount) as amount, max(created_at) as created_at,
-    count(*) filter (where amount > 0) as times
+const talentLog = ({ filter, before }, u) => db.rows(`select max(id) as id, rule, coalesce(max(note) filter (where amount > 0), max(note)) as note, sum(amount) as amount, max(created_at) as created_at,
+    sum(sign(amount))::int as times
   from ledger where user_id = $1
   group by rule, case when rule = any($4) then day::text else id::text end
   having ($2::bigint is null or max(id) < $2) and case $3 when 'in' then sum(amount) > 0 when 'out' then sum(amount) < 0 else sum(amount) <> 0 end
