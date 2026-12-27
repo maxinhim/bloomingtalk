@@ -1,7 +1,7 @@
 import * as api from '../lib/api.js';
 import { RULES } from '../../shared/shop.js';
 import { MEDAL_KINDS, medalAt, MEDALS } from '../../shared/medal.js';
-import { BONUS, bonusAt } from '../../shared/streak.js';
+import { BONUS, BONUS_MAX, bonusAt } from '../../shared/streak.js';
 import { BackHeader, Icon, Sheet, useLoad, Wait } from '../ui.jsx';
 import { MedalArt, MedalPair, progress } from '../Medal.jsx';
 
@@ -52,7 +52,7 @@ export default function Streak() {
             <h2 className="sect">알아두기</h2>
             <ul className="ways">
               <li>메달은 묵상과 감사일기를 따로 세고, 글을 쓸 때마다 자라요. 글을 지우면 그만큼 줄어요.</li>
-              <li>평일에 묵상이나 감사일기 중 하나를 쓰면 연속으로 이어져요. 하루 더 이어질 때마다 그날 첫 글의 달란트가 {BONUS}개씩 늘어요.</li>
+              <li>평일에 묵상이나 감사일기 중 하나를 쓰면 연속으로 이어져요. 하루 더 이어질 때마다 그날 첫 글의 달란트가 {BONUS}개씩, {BASE + BONUS_MAX}개까지 늘어요.</li>
               <li>주말은 쉬어도 돼요. 평일에 하루를 놓쳤다면 그 주 주말에 써서 채울 수 있어요.</li>
             </ul>
           </>

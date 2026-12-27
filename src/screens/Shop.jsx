@@ -5,7 +5,7 @@ import Chips from '../Chips.jsx';
 import { useSwipe } from '../lib/swipe.js';
 import { errorText, when } from '../lib/format.js';
 import { getItem, GROUPS, itemLabel, ITEMS, RULES } from '../../shared/shop.js';
-import { BONUS } from '../../shared/streak.js';
+import { BONUS, BONUS_MAX } from '../../shared/streak.js';
 import { Aff, Avatar, BackHeader, Empty, Icon, PeopleFind, Segments, Sheet, SubmitBar, To, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 import { COIN, Goods, ItemArt, Sticker } from '../Items.jsx';
 
@@ -182,7 +182,7 @@ export function Talent() {
             <div className="list">{Object.entries(RULES).map(([key, r]) => (
               <div className="rule" key={key}><span>{r.name}<span className="t">{left(key) > 0 ? `오늘 ${left(key)}번 받을 수 있어요` : '오늘은 다 받았어요'}</span></span><b className={left(key) > 0 ? '' : 'm'}>+{r.amount}</b></div>
             ))}
-              <button className="rule" onClick={() => go('streak')}><span>연속으로 쓰기<span className="t">이어 쓴 날마다 {BONUS}개씩 늘어요</span></span><b>+{BONUS}, +{BONUS * 2}…</b></button>
+              <button className="rule" onClick={() => go('streak')}><span>연속으로 쓰기<span className="t">이어 쓴 날마다 {BONUS}개씩, 최대 {BONUS_MAX}개까지 늘어요</span></span><b>+{BONUS}~{BONUS_MAX}</b></button>
             </div>
             {data.log.length > 0 && <h2 className="sect">받고 쓴 내역</h2>}
             {data.log.length > 0 && <div className="list">{data.log.map((x) => (
