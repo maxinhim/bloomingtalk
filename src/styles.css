@@ -272,7 +272,7 @@ form label,.lab{display:block;font-weight:600;font-size:var(--f15);color:var(--i
 .opento{flex:none;display:flex;align-items:center;gap:3px;min-height:44px;padding:0 8px;color:var(--sub);font-size:var(--f15);font-weight:500;white-space:nowrap}
 .forms{margin-bottom:10px}
 .forms .seg{width:fit-content;padding:3px;border-radius:var(--r12)}
-.forms .seg button{position:relative;min-height:36px;padding:0 14px;border-radius:10px;font-size:var(--f15)}
+.forms .seg button{position:relative;white-space:nowrap;min-height:36px;padding:0 14px;border-radius:10px;font-size:var(--f15)}
 .forms .seg button::after{content:"";position:absolute;inset:-7px 0}
 .tools{flex:none;display:flex;gap:2px;margin-left:-6px}
 .tools>*{display:grid;justify-items:center;align-content:center;gap:2px;min-width:50px;min-height:54px;margin:0;padding:0 4px;border-radius:var(--r12);color:var(--sub);font-size:var(--f13);font-weight:500;line-height:1.4;white-space:nowrap;cursor:pointer}

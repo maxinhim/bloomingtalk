@@ -10,7 +10,7 @@ import { setAvatar } from './photo.js';
 import { dropPush, pushKey, savePush } from './push.js';
 import * as rides from './rides.js';
 import { RULES } from '../shared/shop.js';
-import { buy, lock, take, store, streakOf } from './wallet.js';
+import { buy, lock, take, store, streakOf, TODAY } from './wallet.js';
 
 const me = (_a, user) => user && { id: user.id, name: user.name, avatar: user.avatar, status: user.status, is_admin: user.is_admin, is_owner: user.is_owner, farm_id: user.farm_id, is_pastor: !!user.is_pastor, is_dept: !!user.is_dept, pastor_title: user.pastor_title, community_id: user.community_id, aff: user.aff, groups: user.groups };
 
@@ -38,8 +38,6 @@ async function alerts(_a, u) {
   return rows;
 }
 
-const today = "(created_at at time zone 'Asia/Seoul')::date = (now() at time zone 'Asia/Seoul')::date";
-
 async function shop(_a, u) {
   const [{ talent }, inventory, gifts] = await Promise.all([
     db.one('select talent from users where id = $1', [u.id]),
@@ -55,7 +53,7 @@ async function talent(_a, u) {
   const [{ talent: total }, log, done] = await Promise.all([
     db.one('select talent from users where id = $1', [u.id]),
     db.rows('select id, note, amount, created_at from ledger where user_id = $1 order by id desc limit 30', [u.id]),
-    db.rows(`select rule, count(*) as n from ledger where user_id = $1 and rule is not null and ${today} group by rule`, [u.id]),
+    db.rows(`select rule, count(*) as n from ledger where user_id = $1 and rule is not null and day = ${TODAY} group by rule`, [u.id]),
   ]);
   return { talent: total, log, today: Object.fromEntries(Object.keys(RULES).map((r) => [r, done.find((d) => d.rule === r)?.n ?? 0])) };
 }

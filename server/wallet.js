@@ -2,40 +2,42 @@ import { getItem, isSticker, itemLabel, MAX_CARDS, RULES } from '../shared/shop.
 import { bonusAt, readStreak, STREAK_KINDS } from '../shared/streak.js';
 import { need } from './fail.js';
 
-const TODAY = "(created_at at time zone 'Asia/Seoul')::date = (now() at time zone 'Asia/Seoul')::date";
+export const TODAY = "(now() at time zone 'Asia/Seoul')::date";
 
 // 같은 사람의 달란트와 보관함을 동시에 바꾸지 못하게 줄을 세운다
 export const lock = (q, user) => q.one('select talent from users where id = $1 for update', [user]);
 
-const record = async (q, user, amount, note, rule = null) => {
+// day는 어느 날의 몫인지. 없으면 오늘이다
+const record = async (q, user, amount, note, rule = null, day = null) => {
   await q.run('update users set talent = talent + $2 where id = $1', [user, amount]);
-  await q.run('insert into ledger (user_id, amount, note, rule) values ($1, $2, $3, $4)', [user, amount, note, rule]);
+  await q.run(`insert into ledger (user_id, amount, note, rule, day) values ($1, $2, $3, $4, coalesce($5::date, ${TODAY}))`, [user, amount, note, rule, day]);
 };
 
-export async function earn(q, user, rule) {
+export async function earn(q, user, rule, day = null) {
   const r = RULES[rule];
   if (!r) return 0;
   await lock(q, user);
-  const { n } = await q.one(`select count(*) as n from ledger where user_id = $1 and rule = $2 and ${TODAY}`, [user, rule]);
+  const { n } = await q.one(`select count(*) as n from ledger where user_id = $1 and rule = $2 and day = coalesce($3::date, ${TODAY})`, [user, rule, day]);
   if (n >= r.daily) return 0;
-  await record(q, user, r.amount, r.name, rule);
+  await record(q, user, r.amount, r.name, rule, day);
   return r.amount;
 }
 
-// 연속 기록은 글이 아니라 달란트를 받은 날로 세어, 나중에 글을 지워도 끊기지 않는다
-export async function streakOf(q, user, kind) {
-  const { today, days } = await q.one(`select (now() at time zone 'Asia/Seoul')::date as today,
-    array(select distinct (created_at at time zone 'Asia/Seoul')::date::text from ledger where user_id = $1 and rule = $2) as days`, [user, kind]);
+// 연속 기록은 글이 아니라 달란트를 받은 날로 세어, 나중에 글을 지워도 끊기지 않는다.
+// day를 주면 그날까지의 연속 기록이다
+export async function streakOf(q, user, kind, day = null) {
+  const { today, days } = await q.one(`select t.today, array(select distinct day::text from ledger where user_id = $1 and rule = $2 and day <= t.today) as days
+    from (select coalesce($3::date, ${TODAY}) as today) t`, [user, kind, day]);
   return readStreak(days, today);
 }
 
 // 묵상이나 감사일기로 달란트를 받은 뒤에 부른다. 이 글로 그 종류의 날수가 늘었을 때만, 그래서 종류마다 하루에 한 번만 연속 보너스를 준다.
-// before는 쓰기 전의 연속 기록이다
-export async function payStreak(q, user, kind, before) {
-  const { count } = await streakOf(q, user, kind);
+// before는 쓰기 전의 연속 기록, day는 글의 날짜다
+export async function payStreak(q, user, kind, before, day) {
+  const { count } = await streakOf(q, user, kind, day);
   const grew = count > before.count;
   const bonus = grew ? bonusAt(count) : 0;
-  if (bonus) await record(q, user, bonus, `${STREAK_KINDS[kind]} ${count}일 연속 보너스`, 'streak');
+  if (bonus) await record(q, user, bonus, `${STREAK_KINDS[kind]} ${count}일 연속 보너스`, 'streak', day);
   return { count, grew, bonus };
 }
 

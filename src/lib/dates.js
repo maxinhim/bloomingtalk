@@ -8,6 +8,9 @@ export function today() {
   return format(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())));
 }
 
+// 글의 날짜는 휴대폰이 어디에 있든 서버와 같이 한국 날짜로 정한다
+export const koreaToday = () => format(new Date(Date.now() + 9 * 3600000));
+
 export function addDays(date, days) {
   const d = parse(date);
   d.setUTCDate(d.getUTCDate() + days);

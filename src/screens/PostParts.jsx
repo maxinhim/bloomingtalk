@@ -2,6 +2,7 @@ import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { errorText, when } from '../lib/format.js';
+import { monthDay } from '../lib/dates.js';
 import { KINDS } from '../lib/kinds.js';
 import { Avatar, Confirm, Icon, Sheet, To, useApp } from '../ui.jsx';
 import { Stickers, stickersOf } from '../Items.jsx';
@@ -32,7 +33,7 @@ export function PostAuthor({ post, about, inProfile, onDeleted, onDecorated }) {
   const { me, say } = useApp();
   const [sheet, setSheet] = useState(null);
   const name = post.author;
-  const seen = `${when(post.created_at)}${{ community: ' · 공동체만', farm: ' · 목장만', me: ' · 나만 보기' }[post.audience] ?? ''}${about ? ` · ${about}` : ''}`;
+  const seen = `${when(post.created_at)}${post.day ? ` · ${monthDay(post.day)} 글` : ''}${{ community: ' · 공동체만', farm: ' · 목장만', me: ' · 나만 보기' }[post.audience] ?? ''}${about ? ` · ${about}` : ''}`;
 
   async function remove() {
     try {

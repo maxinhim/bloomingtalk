@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import * as api from '../lib/api.js';
 import { dropDraft, dropWriting, getDraft, hasText, openDraft, saveDraft, saveWriting } from '../lib/draft.js';
 import { back, finish, holdLeaving } from '../lib/router.js';
-import { sermonName } from '../lib/dates.js';
+import { addDays, koreaToday, monthDay, sermonName } from '../lib/dates.js';
 import { AUDIENCE, KINDS } from '../lib/kinds.js';
 import { BackHeader, Confirm, Empty, enterMoves, Icon, Photo, Resume, Segments, Sheet, SubmitBar, Wait, farmName, realFarms, useApp, useWrong } from '../ui.jsx';
 import { forget } from './Feed.jsx';
@@ -58,6 +58,7 @@ function Editor({ kind, original, sermon, farms, initial, kept }) {
   const [d, setD] = useState(initial);
   const [photo, setPhoto] = useState(() => (kept ? pictured(api.fromDataUrl(kept)) : null));
   const [keepPhoto, setKeepPhoto] = useState(!!original?.photo_id);
+  const [picked, setDay] = useState(koreaToday);
   const [picking, setPicking] = useState(null);
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(false);
@@ -76,6 +77,11 @@ function Editor({ kind, original, sermon, farms, initial, kept }) {
   const homeless = ['community', 'farm'].includes(d.audience) && !me.community_id && d.audience !== original?.audience;
   const choosing = d.audience === 'farm' && !!farms;
   const audiences = Object.entries(AUDIENCE).filter(([key]) => key !== 'farm' || !me.is_dept || d.audience === 'farm');
+  // 묵상과 감사일기가 어느 날의 글인지. 밤 12시를 넘겨 쓰는 동안에도 처음 연 날짜를 지키고, 이틀이 지나면 오늘로 바꾼다
+  const dated = !original && ['morning', 'thanks'].includes(kind);
+  const now = koreaToday();
+  const days = [[now, '오늘'], [addDays(now, -1), '어제']];
+  const day = days.some(([date]) => date === picked) ? picked : now;
   const openTo = choosing ? '고른 목장 사람들만 볼 수 있어요' : AUDIENCE[d.audience].note;
 
   // 처음과 달라졌고, 새 글이면 적은 것이 있을 때만 나가기 전에 묻는다
@@ -186,7 +192,7 @@ function Editor({ kind, original, sermon, farms, initial, kept }) {
     e.preventDefault();
     if (!complete()) return undefined;
     // 묵상과 감사일기는 실수로 올리지 않게 한 번 묻는다
-    if (!original && ['morning', 'thanks'].includes(kind)) return setAsking(true);
+    if (dated) return setAsking(true);
     return save();
   }
 
@@ -195,7 +201,7 @@ function Editor({ kind, original, sermon, farms, initial, kept }) {
     setBusy(true);
     try {
       const { earned, grown } = await api.savePost({
-        ...d, ...(kind === 'thanks' && (lines ? { body: '' } : { items: [] })), id: original?.id, kind, sermon: sermon?.id, photo: photo?.blob, photo_id: keepPhoto ? original?.photo_id : null,
+        ...d, ...(kind === 'thanks' && (lines ? { body: '' } : { items: [] })), id: original?.id, kind, ...(dated && { day }), sermon: sermon?.id, photo: photo?.blob, photo_id: keepPhoto ? original?.photo_id : null,
       });
       if (original) {
         say('저장했어요');
@@ -253,6 +259,7 @@ function Editor({ kind, original, sermon, farms, initial, kept }) {
         <form id="write" onSubmit={submit} onKeyDown={enterMoves}>
           {resumed && <Resume onReset={startOver}>임시 저장한 글이에요</Resume>}
           {sermon && !hasSermonText(sermon) && <p className="t">{sermonName(sermon.preached_on)}</p>}
+          {dated && <div className="forms" role="group" aria-label="글 날짜"><Segments options={days.map(([date, name]) => [date, `${name} ${monthDay(date)}`])} value={day} onChange={setDay} /></div>}
           {kind === 'comm' && (
             <div className="gs">{heading('제목', '제목 (선택)', true)}{area('나눌 이야기', '모임 식구들과 나누고 싶은 이야기를 적어보세요', true)}</div>
           )}
@@ -314,7 +321,7 @@ function Editor({ kind, original, sermon, farms, initial, kept }) {
           <button type="button" className="btn g" onClick={() => setOpening(false)}>닫기</button>
         </Sheet>
       )}
-      {asking && <Confirm label={`${kind === 'morning' ? '묵상을' : '감사일기를'} 올릴까요? ${openTo}`} note={openTo} ok="올리기" no="계속 쓰기" careful onOk={save} onClose={() => setAsking(false)}>{kind === 'morning' ? '묵상을' : '감사일기를'} 올릴까요?</Confirm>}
+      {asking && <Confirm label={`${kind === 'morning' ? '묵상을' : '감사일기를'} 올릴까요? ${monthDay(day)} 글, ${openTo}`} note={`${monthDay(day)} 글 · ${openTo}`} ok="올리기" no="계속 쓰기" careful onOk={save} onClose={() => setAsking(false)}>{kind === 'morning' ? '묵상을' : '감사일기를'} 올릴까요?</Confirm>}
       {leaving && (
         <Sheet label={original ? '고친 내용을 저장할까요?' : '쓰던 글을 어떻게 할까요?'} onClose={() => setLeaving(null)}>
           <p>{original ? '고친 내용을 저장할까요?' : '쓰던 글을 어떻게 할까요?'}{!original && ['morning', 'thanks'].includes(kind) && <span className="t">게시하면 {openTo}</span>}{replaced && <span className="t">임시 저장하면 전에 저장한 {KINDS[replaced].name} 글은 지워져요</span>}</p>
