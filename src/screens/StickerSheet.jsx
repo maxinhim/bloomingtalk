@@ -50,7 +50,7 @@ export default function StickerSheet({ post, start, onChange, onClose }) {
         <p>붙은 스티커 {stuck.length}개{full && <span className="t">한 글에 {MAX_STICKERS}개까지 붙일 수 있어요</span>}</p>
         <div>{stuck.map((s) => (
           <div className="onpost" key={s.id}>
-            <ItemArt item={getItem(s.item)} />
+            <ItemArt item={getItem(s.item)} seed={s.seed} />
             <button className="to" onClick={() => leave(`person-${s.by}`)}>{s.name}</button>
             {(s.mine || post.mine) && <button className="link" disabled={busy} aria-label={`${s.name}님의 ${itemLabel(getItem(s.item))} 떼기`} onClick={() => { if (s.mine) return drop(s); setDropping(s); setStep('drop'); }}>떼기</button>}
           </div>
