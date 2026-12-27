@@ -14,7 +14,7 @@ const TYPES = TABS.slice(0, 3);
 const KIND_NAMES = { morning: '아침묵상', thanks: '감사일기', share: '물건나눔' };
 
 let lastTab = 'sticker';
-let lastGroup = GROUPS[0];
+const lastGroup = { sticker: GROUPS.sticker[0], verse: GROUPS.verse[0] }; // 탭마다 마지막으로 본 갈래
 export const openBox = () => { lastTab = 'box'; go('shop'); };
 
 const Wallet = ({ label, talent, children }) => (
@@ -41,7 +41,7 @@ export default function Shop({ tab: from, to }) {
   const { say } = useApp();
   const tabs = to ? TYPES : TABS; // 가진 것은 이 화면에 오기 전에 이미 보여주었다
   const [tab, setTab] = useState(to && lastTab === 'box' ? 'sticker' : lastTab);
-  const [group, setGroup] = useState(lastGroup);
+  const [group, setGroup] = useState({ ...lastGroup });
   const [sheet, setSheet] = useState(null);
   const [busy, setBusy] = useState(false);
   const { data, failed, load } = useLoad(api.getShop);
@@ -93,13 +93,13 @@ export default function Shop({ tab: from, to }) {
           <>
             <Wallet label="내 달란트" talent={data.talent}><button onClick={() => go('talent')}>모으는 방법</button></Wallet>
             <Chips options={tabs} value={tab} onChoose={choose} />
-            {tab === 'sticker' && (
+            {GROUPS[tab] && (
               <>
-                <Segments options={GROUPS.map((name) => [name, name])} value={group} onChange={(name) => { lastGroup = name; setGroup(name); }} />
-                <Goods items={ITEMS.filter((x) => x.group === group)} prices onPick={pick} />
+                <Segments options={GROUPS[tab].map((name) => [name, name])} value={group[tab]} onChange={(name) => { lastGroup[tab] = name; setGroup({ ...lastGroup }); }} />
+                <Goods items={ITEMS.filter((x) => x.type === tab && x.group === group[tab])} prices onPick={pick} />
               </>
             )}
-            {['verse', 'postcard'].includes(tab) && <Goods items={ITEMS.filter((x) => x.type === tab)} prices onPick={pick} />}
+            {tab === 'postcard' && <Goods items={ITEMS.filter((x) => x.type === tab)} prices onPick={pick} />}
             {tab === 'box' && (
               <>
                 {own.length === 0 && <Empty art="share">보관함이 비어 있어요.<br />스티커나 카드를 사면 여기에 모여요.</Empty>}

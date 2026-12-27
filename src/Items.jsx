@@ -10,7 +10,7 @@ export function ItemArt({ item }) {
   if (item.type === 'sticker') return <img className="stk" src={art(item.id)} alt={itemLabel(item)} loading="lazy" />;
   return (
     <span className={`vc ${item.type === 'postcard' ? 'pc' : ''}`}>
-      <img src={art(item.id)} alt="" />
+      <img src={art(item.art ?? item.id)} alt="" loading="lazy" />
       <span>{item.text}{item.type === 'verse' && <small>{item.name}</small>}</span>
     </span>
   );
