@@ -72,7 +72,7 @@ function Editor({ title, sermon, date }) {
     if (!found.title && !found.passage && !found.summary) return say('이 파일에서 설교 제목과 성경 구절을 찾지 못했어요. 아래에 직접 적어주세요.');
     const was = d;
     fill({ ...d, ...found });
-    say(found.summary ? '설교문에서 가져왔어요. 요약에는 대지 제목만 넣었으니 내용을 더 적어주세요.' : '설교문에서 가져왔어요. 확인하고 빈 칸을 채워주세요.', { label: '되돌리기', run: () => fill(was) });
+    say(found.summary ? '설교문에서 요약까지 채웠어요. 올리기 전에 읽어보고 다듬어주세요.' : '설교문에서 가져왔어요. 대지를 찾지 못해 요약은 비어 있으니 직접 적어주세요.', { label: '되돌리기', run: () => fill(was) });
   }
 
   function startOver() {
@@ -130,7 +130,7 @@ function Editor({ title, sermon, date }) {
       <main>
         <form id="sermon" onSubmit={submit} onKeyDown={enterMoves}>
           {resumed && <Resume onReset={startOver}>전에 쓰던 설교예요</Resume>}
-          <FilePick label="설교문 파일 고르기" hint="제목, 성경 본문, 대지를 가져와요. PDF보다 한글(HWP)이 더 정확해요" busy={reading} onBusy={setReading} onPick={pick} />
+          <FilePick label="설교문 파일 고르기" hint="제목과 성경 본문, 설교 요약을 채워요. PDF보다 한글(HWP)이 더 정확해요" busy={reading} onBusy={setReading} onPick={pick} />
           {field('preached_on', '주일 날짜', { type: 'date', required: true })}
           {field('title', '설교 제목', { maxLength: 100, placeholder: '예: 함께 걷는 길' })}
           {field('subtitle', '부제 (선택)', { maxLength: 100 })}
