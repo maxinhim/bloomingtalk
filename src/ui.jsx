@@ -15,6 +15,7 @@ export const AppContext = createContext(null);
 export const useApp = () => useContext(AppContext);
 
 const PATHS = {
+  sprout: <path d="M12 20.5V11M12 13c0-4-2.8-6.5-8-6.5 0 4.3 2.8 6.5 8 6.5zM12 11c0-3.8 2.8-6.5 8-6.5 0 4.2-2.8 6.5-8 6.5zM7 20.5h10" />,
   sun: <path d="M12 3v2M4.6 6.6 6 8M19.4 6.6 18 8M2 15h3M19 15h3M2 19h20M7 15a5 5 0 0 1 10 0" />,
   book: <path d="M5 3h13a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5zM5 3v18M12 15.5l-2.8-2.8a1.8 1.8 0 0 1 2.8-2.2 1.8 1.8 0 0 1 2.8 2.2z" />,
   gift: <path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8S11 3 8 3a2.5 2.5 0 0 0 0 5zM12 8s1-5 4-5a2.5 2.5 0 0 1 0 5z" />,

@@ -182,7 +182,7 @@ export function Talent() {
             <div className="list">{Object.entries(RULES).map(([key, r]) => (
               <div className="rule" key={key}><span>{r.name}<span className="t">{left(key) > 0 ? `오늘 ${left(key)}번 받을 수 있어요` : '오늘은 다 받았어요'}</span></span><b className={left(key) > 0 ? '' : 'm'}>+{r.amount}</b></div>
             ))}
-              <button className="rule" onClick={() => go('streak')}><span>평일 {BONUS.every}일 이어 쓰기<span className="t">연속 기록과 메달 보기</span></span><b>+{BONUS.amount}</b></button>
+              <button className="rule" onClick={() => go('streak')}><span>연속으로 쓰기<span className="t">이어 쓴 날마다 {BONUS}개씩 늘어요</span></span><b>+{BONUS}, +{BONUS * 2}…</b></button>
             </div>
             {data.log.length > 0 && <h2 className="sect">받고 쓴 내역</h2>}
             {data.log.length > 0 && <div className="list">{data.log.map((x) => (

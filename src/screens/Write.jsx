@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { shouldCheer } from '../../shared/streak.js';
 import * as api from '../lib/api.js';
 import { back, finish } from '../lib/router.js';
 import { sermonName } from '../lib/dates.js';
@@ -152,7 +151,7 @@ function Editor({ kind, original, sermon, farms, initial }) {
     setAsking(false);
     setBusy(true);
     try {
-      const { earned, streak } = await api.savePost({
+      const { earned, grown } = await api.savePost({
         ...d, ...(kind === 'thanks' && (lines ? { body: '' } : { items: [] })), id: original?.id, kind, sermon: sermon?.id, photo: photo?.blob, photo_id: keepPhoto ? original?.photo_id : null,
       });
       if (original) {
@@ -163,8 +162,8 @@ function Editor({ kind, original, sermon, farms, initial }) {
         const list = sermon ? `board-${sermon.id}` : kind;
         forget(list);
         if (sermon) forget('morning');
-        if (streak && shouldCheer(streak)) cheer({ ...streak, earned: earned + streak.bonus, at: list });
-        else say(`${streak?.grew ? `${streak.count}일 연속! ` : '올렸어요. '}${earned ? `달란트 ${earned}개를 받았어요.` : ''}`.trim());
+        if (grown) cheer({ ...grown, earned, at: list });
+        else say('올렸어요');
         finish(list);
       }
     } catch (err) {

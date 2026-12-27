@@ -60,7 +60,10 @@ async function talent(_a, u) {
   return { talent: total, log, today: Object.fromEntries(Object.keys(RULES).map((r) => [r, done.find((d) => d.rule === r)?.n ?? 0])) };
 }
 
-const streak = (_a, u) => streakOf(db, u.id);
+async function streak(_a, u) {
+  const [record, medals] = await Promise.all([streakOf(db, u.id), posts.medalsOf(db, u.id)]);
+  return { ...record, medals };
+}
 
 const buyItem = (a, u) => tx((q) => buy(q, u.id, a.item));
 

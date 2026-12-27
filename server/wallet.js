@@ -1,5 +1,5 @@
 import { getItem, isSticker, itemLabel, MAX_CARDS, RULES } from '../shared/shop.js';
-import { BONUS, medalsOf, readStreak, STREAK_KINDS } from '../shared/streak.js';
+import { bonusAt, readStreak, STREAK_KINDS } from '../shared/streak.js';
 import { need } from './fail.js';
 
 const TODAY = "(created_at at time zone 'Asia/Seoul')::date = (now() at time zone 'Asia/Seoul')::date";
@@ -29,23 +29,14 @@ export async function streakOf(q, user) {
   return readStreak(days, today);
 }
 
-// 묵상이나 감사일기로 달란트를 받은 뒤에 부른다. 5일마다 한 번, 메달마다 처음 한 번만 보너스를 준다.
-// before는 쓰기 전의 연속 기록이고, grew는 이 글로 날수가 늘었는지다
+// 묵상이나 감사일기로 달란트를 받은 뒤에 부른다. 이 글로 날수가 늘었을 때만, 그래서 하루에 한 번만 연속 보너스를 준다.
+// before는 쓰기 전의 연속 기록이다
 export async function payStreak(q, user, before) {
-  const streak = await streakOf(q, user);
-  if (streak.count <= before.count) return { ...streak, grew: false, bonus: 0, medal: null };
-  const paid = await q.rows(`select rule, (created_at at time zone 'Asia/Seoul')::date >= $2::date as in_run from ledger
-    where user_id = $1 and (rule = 'streak' or rule like 'medal-%')`, [user, streak.start]);
-  let bonus = 0;
-  const give = async (amount, note, rule) => {
-    await record(q, user, amount, note, rule);
-    bonus += amount;
-  };
-  const times = paid.filter((p) => p.rule === 'streak' && p.in_run).length;
-  for (let days = (times + 1) * BONUS.every; days <= streak.count; days += BONUS.every) await give(BONUS.amount, `${days}일 연속 보너스`, 'streak');
-  const medals = medalsOf(streak.best).filter((m) => !paid.some((p) => p.rule === `medal-${m.id}`));
-  for (const m of medals) await give(m.amount, `${m.name} 메달`, `medal-${m.id}`);
-  return { ...streak, grew: true, bonus, medal: medals.at(-1)?.id ?? null };
+  const { count } = await streakOf(q, user);
+  const grew = count > before.count;
+  const bonus = grew ? bonusAt(count) : 0;
+  if (bonus) await record(q, user, bonus, `${count}일 연속 보너스`, 'streak');
+  return { count, grew, bonus };
 }
 
 export const store = (q, user, items) => q.run(

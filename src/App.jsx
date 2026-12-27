@@ -117,7 +117,7 @@ export default function App() {
     <AppContext.Provider value={ctx}>
       <div id="app">
         {screen}
-        {id && cheering?.at === route && <Cheer streak={cheering} onClose={() => cheer(null)} />}
+        {id && cheering?.at === route && <Cheer grown={cheering} onClose={() => cheer(null)} />}
         <div className="toasts" role="status">
           {toast && <div id="toast" onClick={() => setToast(null)}><span>{toast.text}</span>{toast.action && <button onClick={toast.action.run}>{toast.action.label}</button>}</div>}
         </div>
