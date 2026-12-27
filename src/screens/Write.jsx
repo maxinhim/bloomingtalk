@@ -253,7 +253,7 @@ function Editor({ kind, original, sermon, farms, initial }) {
         <div className="tools">
           {kind !== 'share' && picker('사진')}
           <button type="button" aria-label="스티커 붙이기" onClick={() => setPicking('sticker')}><Icon name="deco" size={22} />스티커</button>
-          <button type="button" aria-label="글 아래에 말씀카드나 엽서 붙이기" onClick={() => setPicking('card')}><Icon name="read" size={22} />말씀카드</button>
+          <button type="button" aria-label="글 아래에 말씀카드 붙이기" onClick={() => setPicking('card')}><Icon name="read" size={22} />말씀카드</button>
         </div>
       )}>{busy ? (original ? '저장하는 중' : '올리는 중') : original ? '저장' : '올리기'}</SubmitBar>
       {opening && (

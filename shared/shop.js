@@ -6,7 +6,8 @@ export const RULES = {
   comment: { name: '댓글 쓰기', amount: 2, daily: 10 },
 };
 
-const postcard = (id, name, text) => ({ id, type: 'postcard', name, price: 20, text });
+// 엽서는 더 팔지 않는다. 이미 산 것과 글에 붙은 것은 그대로 보이고 쓸 수 있다
+const postcard = (id, name, text) => ({ id, type: 'postcard', name, price: 20, text, retired: true });
 
 // 종류별 스티커: [그림 이름, 이름, 가격]. 그림은 src/assets/items에 있다
 const STICKERS = {

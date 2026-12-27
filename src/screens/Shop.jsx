@@ -9,8 +9,9 @@ import { BONUS, BONUS_MAX } from '../../shared/streak.js';
 import { Aff, Avatar, BackHeader, Empty, Icon, PeopleFind, Segments, Sheet, SubmitBar, To, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 import { COIN, Goods, ItemArt, Sticker } from '../Items.jsx';
 
-const TABS = [['sticker', '스티커'], ['verse', '말씀카드'], ['postcard', '엽서'], ['box', '보관함']];
-const TYPES = TABS.slice(0, 3);
+const TABS = [['sticker', '스티커'], ['verse', '말씀카드'], ['box', '보관함']];
+const TYPES = TABS.slice(0, 2);
+const OWNED = [...TYPES, ['postcard', '엽서']]; // 엽서는 팔지 않지만 전에 산 것은 보관함에 남아 있다
 const KIND_NAMES = { morning: '아침묵상', thanks: '감사일기', share: '물건나눔' };
 
 let lastTab = 'sticker';
@@ -99,11 +100,10 @@ export default function Shop({ tab: from, to }) {
                 <Goods items={ITEMS.filter((x) => x.type === tab && x.group === group[tab])} prices onPick={pick} />
               </>
             )}
-            {tab === 'postcard' && <Goods items={ITEMS.filter((x) => x.type === tab)} prices onPick={pick} />}
             {tab === 'box' && (
               <>
                 {own.length === 0 && <Empty art="share">보관함이 비어 있어요.<br />스티커나 카드를 사면 여기에 모여요.</Empty>}
-                {TYPES.map(([type, name]) => {
+                {OWNED.map(([type, name]) => {
                   const items = own.filter((x) => x.type === type);
                   return items.length > 0 && <section key={type}><h2 className="sect">{name}</h2><Goods items={items} counts={data.inventory} onPick={(x) => setSheet({ item: x, step: 'own' })} /></section>;
                 })}

@@ -47,7 +47,7 @@ export const take = (q, user, item) => q.run('update inventory set qty = qty - 1
 
 export async function buy(q, user, id) {
   const item = getItem(id);
-  need(item);
+  need(item && !item.retired);
   const { talent } = await lock(q, user);
   need(talent >= item.price, 'poor');
   await record(q, user, -item.price, `${itemLabel(item)} 구매`);
