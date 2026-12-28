@@ -126,6 +126,27 @@ export const ShareBadge = ({ status }) => (
 
 export const Photo = ({ src, alt = '첨부 사진' }) => (src ? <img className="pic" src={src} alt={alt} loading="lazy" /> : null);
 
+// 글에 붙은 사진들을 차례로 보여준다
+export const Photos = ({ list, alt = '첨부 사진' }) => list.map((p, i) => <Photo key={p.id} src={p.url} alt={list.length > 1 ? `${alt} ${i + 1}` : alt} />);
+
+// 옆으로 넘겨 보는 사진들. 마우스를 쓰는 화면에는 넘기는 단추도 보인다
+export function PhotoSlides({ list, alt }) {
+  const strip = useRef(null);
+  const [at, setAt] = useState(0);
+  if (list.length < 2) return <Photos list={list} alt={alt} />;
+  const move = (step) => strip.current.scrollBy({ left: step * strip.current.clientWidth, behavior: 'smooth' });
+  return (
+    <div className="slides">
+      <div ref={strip} tabIndex={0} role="group" aria-label={`사진 ${list.length}장`} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
+        <Photos list={list} alt={alt} />
+      </div>
+      {at > 0 && <button type="button" aria-label="이전 사진" onClick={() => move(-1)}><Icon name="back" size={22} /></button>}
+      {at < list.length - 1 && <button type="button" className="next" aria-label="다음 사진" onClick={() => move(1)}><Icon name="next" size={22} /></button>}
+      <span className="extra" aria-hidden="true">{at + 1}/{list.length}</span>
+    </div>
+  );
+}
+
 // 나눔 물건의 작은 사진. 사진이 없거나 지워진 글이면 선물 그림을 보여준다
 export const Thumb = ({ src, children }) => {
   const [broken, setBroken] = useState(null);

@@ -89,12 +89,12 @@ export default function MyPage() {
 const LOCKS = { community: '공동체만', farm: '목장만', me: '나만 보기' };
 function Tile({ post: p }) {
   const [broken, setBroken] = useState(false);
-  const photo = p.image && !broken;
+  const photo = !broken && p.photos[0]?.url;
   const title = p.title || p.ref;
   const text = p.items.length ? p.items.join('\n') : p.body;
   return (
     <button className={`tile ${p.kind} ${photo ? 'pictured' : ''}`} onClick={() => go(`post-${p.id}`)}>
-      {photo && <img src={p.image} alt="" loading="lazy" onError={() => setBroken(true)} />}
+      {photo && <img src={photo} alt="" loading="lazy" onError={() => setBroken(true)} />}
       <span className="top">
         <span className="kind">{KINDS[p.kind].name}</span>
         {LOCKS[p.audience] && <span className="lock" role="img" aria-label={LOCKS[p.audience]}><Icon name="lock" size={15} /></span>}

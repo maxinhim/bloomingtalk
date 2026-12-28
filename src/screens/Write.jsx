@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { MAX_PHOTOS } from '../../shared/photo.js';
 import * as api from '../lib/api.js';
-import { dropDraft, dropWriting, getDraft, hasText, openDraft, saveDraft, saveWriting } from '../lib/draft.js';
+import { draftPhotos, dropDraft, dropWriting, getDraft, hasText, openDraft, saveDraft, saveWriting } from '../lib/draft.js';
 import { back, finish, holdLeaving } from '../lib/router.js';
 import { addDays, koreaToday, monthDay, sermonName } from '../lib/dates.js';
 import { AUDIENCE, KINDS } from '../lib/kinds.js';
@@ -43,29 +44,30 @@ export default function Write({ kind, id, sermonId }) {
   }
   const { original, sermon, farms } = ready;
   if (!id) {
-    const { kind: _, photo, ...saved } = draft ?? {};
-    return <Editor kind={kind} sermon={sermon} farms={farms} initial={{ ...BLANK, ...saved, ref: '' }} kept={photo} />;
+    const { kind: _, photo: _old, photos: _photos, ...saved } = draft ?? {};
+    return <Editor kind={kind} sermon={sermon} farms={farms} initial={{ ...BLANK, ...saved, ref: '' }} kept={draftPhotos(draft)} />;
   }
   const { ref, body, items, title, place, contact, audience, sticker, cards } = original;
   return <Editor kind={original.kind} original={original} sermon={sermon} farms={farms} initial={{ ref, body, form: items.length ? 'lines' : 'free', items: items.length ? items : BLANK.items, title, place, contact, audience, farm: audience === 'farm' ? original.audience_id : null, sticker, cards }} />;
 }
 
-const pictured = (blob) => blob && { blob, url: URL.createObjectURL(blob) };
+const pictured = (blob) => ({ blob, url: URL.createObjectURL(blob) });
 
-// kept는 임시 저장한 글에 있던 사진
-function Editor({ kind, original, sermon, farms, initial, kept }) {
+// kept는 임시 저장한 글에 있던 사진들
+function Editor({ kind, original, sermon, farms, initial, kept = [] }) {
   const { me, say, cheer } = useApp();
   const [d, setD] = useState(initial);
-  const [photo, setPhoto] = useState(() => (kept ? pictured(api.fromDataUrl(kept)) : null));
-  const [keepPhoto, setKeepPhoto] = useState(!!original?.photo_id);
+  // 보일 순서대로. 이미 올라간 사진은 { id, url }, 새로 고른 사진은 { blob, url }
+  const [photos, setPhotos] = useState(() => original?.photos ?? kept.map((x) => pictured(api.fromDataUrl(x))));
+  const [adding, setAdding] = useState(false); // 고른 사진을 줄이는 중
   const [picked, setDay] = useState(koreaToday);
   const [picking, setPicking] = useState(null);
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(false);
   const [asking, setAsking] = useState(false);
   const [leaving, setLeaving] = useState(null); // 나가려고 할 때 띄우는 창. 나가게 하는 함수를 담는다
-  const [resumed, setResumed] = useState(() => !original && (hasText(initial) || !!kept));
-  const first = useRef({ d, photo, keepPhoto }).current;
+  const [resumed, setResumed] = useState(() => !original && (hasText(initial) || kept.length > 0));
+  const first = useRef({ d, photos }).current;
   const wrong = useWrong(d);
   const other = leaving && !original && getDraft(me.id)?.kind;
   const replaced = other !== kind && KINDS[other] ? other : null;
@@ -85,8 +87,8 @@ function Editor({ kind, original, sermon, farms, initial, kept }) {
   const openTo = choosing ? '고른 목장 사람들만 볼 수 있어요' : AUDIENCE[d.audience].note;
 
   // 처음과 달라졌고, 새 글이면 적은 것이 있을 때만 나가기 전에 묻는다
-  const changed = photo !== first.photo || keepPhoto !== first.keepPhoto || JSON.stringify(d) !== JSON.stringify(first.d);
-  const dirty = changed && (!!original || hasText(d) || !!photo);
+  const changed = photos.length !== first.photos.length || photos.some((p, i) => p !== first.photos[i]) || JSON.stringify(d) !== JSON.stringify(first.d);
+  const dirty = changed && (!!original || hasText(d) || photos.length > 0);
   useEffect(() => {
     if (original) return;
     if (dirty) saveWriting(me.id, { ...d, kind });
@@ -102,26 +104,34 @@ function Editor({ kind, original, sermon, farms, initial, kept }) {
       setLeaving((open) => (open && pressed ? null : { leave }));
     });
   }, [dirty, busy]);
-  useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
+  // 뺀 사진도 '되돌리기'로 살릴 수 있으니 화면을 떠날 때 한꺼번에 치운다
+  const seen = useRef(new Set()).current;
+  photos.forEach((p) => p.blob && seen.add(p.url));
+  useEffect(() => () => seen.forEach((url) => URL.revokeObjectURL(url)), []);
 
   // 붙이는 단추가 화면 아래에 있으니, 방금 붙인 것이 화면 밖이면 보이는 곳까지 옮긴다
   const added = useRef(null);
   useEffect(() => {
     if (added.current) document.querySelector(added.current)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     added.current = null;
-  }, [d, photo]);
+  }, [d, photos]);
 
   async function pick(e) {
-    const file = e.target.files[0];
+    const files = [...e.target.files];
     e.target.value = '';
-    if (!file) return;
-    try {
-      const blob = await api.shrink(file);
-      added.current = '#write .pv';
-      setPhoto(pictured(blob));
-    } catch {
-      say('이 사진은 열 수 없어요');
+    if (!files.length || adding) return;
+    const room = files.slice(0, MAX_PHOTOS - photos.length);
+    const blobs = [];
+    setAdding(true);
+    // 휴대폰의 메모리가 모자라지 않게 한 장씩 줄인다
+    for (const file of room) await api.shrink(file).then((blob) => blobs.push(blob), () => {});
+    setAdding(false);
+    if (blobs.length) {
+      added.current = '#write .pv:last-of-type';
+      setPhotos((prev) => [...prev, ...blobs.map(pictured)]);
     }
+    if (room.length < files.length) say(`사진은 한 글에 ${MAX_PHOTOS}장까지 넣을 수 있어요`);
+    else if (blobs.length < room.length) say(room.length > 1 ? `사진 ${room.length - blobs.length}장은 열 수 없어 뺐어요` : '이 사진은 열 수 없어요');
   }
 
   const addLine = (items) => { focusLast.current = true; set({ items: [...items, ''] }); };
@@ -148,27 +158,31 @@ function Editor({ kind, original, sermon, farms, initial, kept }) {
     const draft = getDraft(me.id);
     setResumed(false);
     setD({ ...BLANK, form: d.form });
-    setPhoto(null);
+    setPhotos([]);
     dropDraft(me.id);
-    say('쓰던 글을 비웠어요', { label: '되돌리기', run: () => { setD(d); setPhoto(pictured(photo?.blob)); if (draft) saveDraft(me.id, draft); } });
+    say('쓰던 글을 비웠어요', { label: '되돌리기', run: () => { setD(d); setPhotos(photos); if (draft) saveDraft(me.id, draft); } });
   }
 
   // 나가려고 할 때 띄운 창의 단추들
   const closeLeaving = () => flushSync(() => setLeaving(null));
+  const waitPhotos = () => { closeLeaving(); return wrong.fail('사진을 넣고 있어요. 잠시 후 다시 눌러주세요.'); };
   function post() {
     closeLeaving(); // 창이 닫히며 옮기는 초점이 빠뜨린 칸으로 가는 초점을 빼앗지 않게 먼저 닫는다
     if (complete()) save();
   }
   async function keep() {
     const draft = { ...d, kind };
-    const image = photo && await api.toDataUrl(photo.blob).catch(() => null);
-    const whole = (!photo || !!image) && saveDraft(me.id, { ...draft, photo: image });
-    if (!whole && !saveDraft(me.id, draft)) {
+    if (adding) return waitPhotos();
+    const images = (await Promise.all(photos.map((p) => api.toDataUrl(p.blob).catch(() => null)))).filter(Boolean);
+    // 저장 공간이 모자라면 뒤의 사진부터 뺀다
+    let n = images.length;
+    while (n >= 0 && !saveDraft(me.id, { ...draft, photos: images.slice(0, n) })) n -= 1;
+    if (n < 0) {
       closeLeaving();
       return wrong.fail('휴대폰의 저장 공간이 모자라 임시 저장하지 못했어요');
     }
     leave();
-    return say(whole ? '임시 저장했어요. 다음에 이어서 쓸 수 있어요.' : '사진은 빼고 임시 저장했어요');
+    return say(n === photos.length ? '임시 저장했어요. 다음에 이어서 쓸 수 있어요.' : n ? `저장 공간이 모자라 사진은 ${n}장만 임시 저장했어요` : '사진은 빼고 임시 저장했어요');
   }
   function leave() {
     if (!original) dropWriting(me.id);
@@ -178,11 +192,12 @@ function Editor({ kind, original, sermon, farms, initial, kept }) {
 
   // 올릴 수 있게 다 적었는지. 아니면 빠뜨린 칸을 알린다
   function complete() {
+    if (adding) return waitPhotos();
     if (kind === 'morning' && !d.body.trim()) return wrong.fail('묵상을 적어주세요', 'body');
     if (lines && !d.items.some((x) => x.trim())) return wrong.fail('감사한 일을 한 가지 이상 적어주세요', 'one-0');
     if (kind === 'thanks' && !lines && !d.body.trim()) return wrong.fail('감사한 일을 적어주세요', 'body');
     if (kind === 'share' && !d.title.trim()) return wrong.fail('물건 이름을 적어주세요', 'title');
-    if (kind === 'comm' && !d.body.trim() && !photo && !keepPhoto) return wrong.fail('나눌 이야기를 적어주세요', 'body');
+    if (kind === 'comm' && !d.body.trim() && !photos.length) return wrong.fail('나눌 이야기를 적어주세요', 'body');
     if (homeless) return wrong.fail('내 페이지에서 공동체와 목장을 먼저 정해주세요. 또는 공개 범위를 바꿔주세요.');
     if (choosing && !d.farm) return wrong.fail('공개할 목장을 골라주세요', 'openfarm');
     return true;
@@ -201,7 +216,7 @@ function Editor({ kind, original, sermon, farms, initial, kept }) {
     setBusy(true);
     try {
       const { earned, grown } = await api.savePost({
-        ...d, ...(kind === 'thanks' && (lines ? { body: '' } : { items: [] })), id: original?.id, kind, ...(dated && { day }), sermon: sermon?.id, photo: photo?.blob, photo_id: keepPhoto ? original?.photo_id : null,
+        ...d, ...(kind === 'thanks' && (lines ? { body: '' } : { items: [] })), id: original?.id, kind, ...(dated && { day }), sermon: sermon?.id, photos,
       });
       if (original) {
         say('저장했어요');
@@ -241,10 +256,21 @@ function Editor({ kind, original, sermon, farms, initial, kept }) {
     added.current = picking === 'sticker' ? '#write .trow' : '#write .deco';
     set(picking === 'sticker' ? { sticker: item?.id ?? null } : { cards: [...d.cards, item.id] });
   };
-  const preview = photo?.url ?? (keepPhoto ? original?.image : null);
-  const shown = preview && <div className="pv"><Photo src={preview} /><button type="button" onClick={() => { setPhoto(null); setKeepPhoto(false); }}>사진 빼기</button></div>;
+  const full = photos.length >= MAX_PHOTOS;
   const picker = (label) => (
-    <label className="photo"><Icon name="camera" size={22} />{label}<input type="file" accept="image/*" aria-label={preview ? '사진 바꾸기' : '사진 넣기'} onChange={pick} /></label>
+    <label className="photo" aria-disabled={full} onClick={(e) => { if (full) { e.preventDefault(); say(`사진은 한 글에 ${MAX_PHOTOS}장까지 넣을 수 있어요`); } }}>
+      <Icon name="camera" size={22} />{adding ? '넣는 중' : label}<input type="file" accept="image/*" multiple aria-label={`사진 넣기. ${MAX_PHOTOS}장 중 ${photos.length}장 넣음`} onChange={pick} />
+    </label>
+  );
+  const count = photos.length ? `사진 ${photos.length}/${MAX_PHOTOS}` : '사진';
+  const shown = (photos.length > 0 || kind === 'share') && (
+    <div className="shots">
+      {kind === 'share' && !full && picker(count)}
+      {photos.map((p, i) => (
+        <div key={p.url} className="pv"><Photo src={p.url} alt={`넣은 사진 ${i + 1}`} />
+          <button type="button" aria-label={`사진 ${i + 1} 빼기`} onClick={() => setPhotos(photos.filter((x) => x !== p))}><Icon name="close" size={16} /></button></div>
+      ))}
+    </div>
   );
 
   return (
@@ -286,7 +312,7 @@ function Editor({ kind, original, sermon, farms, initial, kept }) {
               </div>
             </>
           )}
-          {kind === 'share' && <>{shown}<div className="shot">{picker(preview ? '사진 바꾸기' : '사진 넣기')}</div>{heading('물건 이름', '예: 원목 의자')}{area('설명 (선택)', '물건 상태와 전달 가능한 때를 적어주세요', false, 4)}{field('place', '전달 장소 (선택)', '예: 교회 1층 로비')}{field('contact', '연락처 (선택)', '예: 010-1234-5678')}</>}
+          {kind === 'share' && <>{shown}{heading('물건 이름', '예: 원목 의자')}{area('설명 (선택)', '물건 상태와 전달 가능한 때를 적어주세요', false, 4)}{field('place', '전달 장소 (선택)', '예: 교회 1층 로비')}{field('contact', '연락처 (선택)', '예: 010-1234-5678')}</>}
           {kind !== 'share' && shown}
           <Cards ids={d.cards} onRemove={(i) => set({ cards: d.cards.filter((_, j) => j !== i) })} />
           {choosing && (
@@ -302,7 +328,7 @@ function Editor({ kind, original, sermon, farms, initial, kept }) {
       </main>
       <SubmitBar form="write" disabled={busy} note={wrong.why()} tools={(
         <div className="tools">
-          {kind !== 'share' && picker('사진')}
+          {kind !== 'share' && picker(count)}
           <button type="button" aria-label="스티커 붙이기" onClick={() => setPicking('sticker')}><Icon name="deco" size={22} />스티커</button>
           <button type="button" aria-label="글 아래에 말씀카드 붙이기" onClick={() => setPicking('card')}><Icon name="read" size={22} />말씀카드</button>
         </div>

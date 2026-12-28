@@ -1,6 +1,7 @@
 import { db, tx } from './db.js';
 import { need } from './fail.js';
-import { purgePhotos } from './photo.js';
+import { purgePhotos, shows } from './photo.js';
+import { MAX_PHOTOS } from '../shared/photo.js';
 import { isSticker, MAX_STICKERS, RULES } from '../shared/shop.js';
 import { MEDAL_KINDS } from '../shared/medal.js';
 import { STREAK_KINDS } from '../shared/streak.js';
@@ -20,7 +21,7 @@ export const AFF = 'left join groups f on f.id = u.farm_id left join groups c on
 export const AFF_NAME = `nullif(btrim(concat_ws(' ', concat_ws('-', c.name,
     case when not (f.is_dept or (f.is_pastor and u.pastor_title <> '')) then f.name end), u.pastor_title)), '') as aff`;
 
-const SELECT = `select p.id, p.kind, p.title, p.ref, p.body, p.items, p.place, p.contact, p.author_id, p.photo_id, p.sticker, p.cards, p.share_status,
+const SELECT = `select p.id, p.kind, p.title, p.ref, p.body, p.items, p.place, p.contact, p.author_id, p.photo_id, array_remove(p.photo_id || p.more_photos, null) as photo_ids, p.sticker, p.cards, p.share_status,
     case when p.is_private then 'me' else coalesce(t.type, 'all') end as audience,
     case when p.author_id = $1 then p.audience_id end as audience_id, p.sermon_id, p.group_id, p.created_at,
     case when p.day <> (p.created_at at time zone 'Asia/Seoul')::date then p.day end as day,
@@ -97,21 +98,38 @@ async function readDay(q, day) {
   return day ?? d.today;
 }
 
+const photosOf = (p) => (p ? [p.photo_id, ...p.more_photos].filter(Boolean) : []);
+
+// 글에 붙일 사진 번호들. 내가 올렸고 다른 글에 쓰지 않은 사진만 붙인다
+async function readPhotos(q, a, old, me) {
+  // 새로 고치지 않은 예전 화면은 첫 사진(photo_id)만 보낸다. 그 화면에 보이지 않는 나머지 사진은 그대로 둔다
+  const ids = a.photo_ids === undefined ? [a.photo_id, ...(old?.more_photos ?? [])].filter(Boolean) : a.photo_ids;
+  need(Array.isArray(ids) && new Set(ids).size === ids.length);
+  need(ids.length <= MAX_PHOTOS, 'too_many_photos');
+  const had = photosOf(old);
+  const added = ids.filter((x) => !had.includes(x));
+  if (added.length) {
+    const ok = await q.rows(`select id from photos where id = any($1::uuid[]) and owner_id = $2
+      and not exists (select 1 from posts p where ${shows('photos.id')}) for update`, [added, me.id]);
+    need(ok.length === added.length, 'photo_gone');
+  }
+  return ids;
+}
+
 export async function savePost(a, me) {
   const { result, gone } = await tx(async (q) => {
     const old = a.id ? await mustOwn(q, a.id, me) : null;
     const kind = old?.kind ?? a.kind;
     need(KINDS.includes(kind));
+    const photos = await readPhotos(q, a, old, me);
     const f = {
       title: text(a.title), ref: text(a.ref), body: text(a.body), place: text(a.place), contact: text(a.contact),
       items: (Array.isArray(a.items) ? a.items : []).map(text).filter(Boolean),
-      photo_id: a.photo_id || null,
+      photo_id: photos[0] ?? null,
+      more_photos: photos.slice(1),
       ...(['morning', 'thanks'].includes(kind) && await readAudience(q, a, old, me)),
     };
     need(kind !== 'comm' || f.body || f.photo_id);
-    if (f.photo_id && f.photo_id !== old?.photo_id) {
-      need(await q.one('select 1 from photos where id = $1 and owner_id = $2', [f.photo_id, me.id]), 'photo_gone');
-    }
     Object.assign(f, await dress(q, me.id, old, a));
     if (old && f.sticker && !old.sticker) need(await stuck(q, old.id) < MAX_STICKERS, 'sticker_full');
     let earned = 0;
@@ -139,12 +157,10 @@ export async function savePost(a, me) {
         grown = { kind, streak, written: (await medalsOf(q, me.id))[kind] };
       }
     }
-    let gone = [];
-    if (old?.photo_id && old.photo_id !== f.photo_id) {
-      await q.run('delete from photos where id = $1', [old.photo_id]);
-      gone = [old.photo_id];
-    } else if (old?.photo_id && (f.is_private || f.audience_id) && !old.is_private && !old.audience_id) gone = [old.photo_id];
-    return { result: { id: postId, earned, grown }, gone };
+    const removed = photosOf(old).filter((x) => !photos.includes(x));
+    if (removed.length) await q.run('delete from photos where id = any($1::uuid[])', [removed]);
+    const narrowed = old && (f.is_private || f.audience_id) && !old.is_private && !old.audience_id;
+    return { result: { id: postId, earned, grown }, gone: narrowed ? photosOf(old) : removed };
   });
   await purgePhotos(gone);
   return result;
@@ -153,9 +169,9 @@ export async function savePost(a, me) {
 // where에 맞는 글을 사진까지 지우고, 붙어 있던 것은 붙인 사람에게 돌려준다. 그 글로 받은 달란트는 도로 뺀다
 export async function dropPosts(q, where, params) {
   await refund(q, where, params);
-  const rows = await q.rows(`delete from posts p where ${where} returning photo_id, author_id, kind, day, paid`, params);
+  const rows = await q.rows(`delete from posts p where ${where} returning photo_id, more_photos, author_id, kind, day, paid`, params);
   for (const r of rows) if (r.paid) await takeBack(q, r);
-  const ids = rows.map((r) => r.photo_id).filter(Boolean);
+  const ids = rows.flatMap(photosOf);
   if (ids.length) await q.run('delete from photos where id = any($1::uuid[])', [ids]);
   return ids;
 }
