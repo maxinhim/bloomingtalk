@@ -37,8 +37,7 @@ ul{list-style:none}
 header{flex:none;display:flex;align-items:center;gap:2px;min-height:60px;padding:env(safe-area-inset-top) 12px 0 20px;background:var(--page)}
 header h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:var(--f20);font-weight:700;letter-spacing:-.025em;white-space:nowrap}
 .home button{display:flex;align-items:center;gap:9px;min-width:44px;min-height:48px}
-.home img{display:block;width:34px;height:34px}
-.home .mark{width:auto;height:46px}
+.home img{display:block;height:46px}
 main.glow,main.swipe,nav{touch-action:pan-y pinch-zoom}
 .back{margin-left:-12px}
 .ic{width:44px;height:44px;display:grid;place-items:center;position:relative;border-radius:50%}
