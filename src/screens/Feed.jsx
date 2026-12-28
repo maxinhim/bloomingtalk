@@ -20,7 +20,6 @@ import { goRegister, latestBoard, SermonCard } from './SermonWeek.jsx';
 const memory = {};
 export const forget = (key) => delete memory[key];
 export const clearFeeds = () => Object.keys(memory).forEach(forget);
-export const showMine = (kind) => { memory[kind] = { filter: 'mine', scroll: 0 }; };
 
 // 기억해 둔 것을 먼저 보여주고, 화면이 열리거나 앱으로 돌아올 때 새로 불러온다
 export const remember = (key) => { memory[key] ??= { filter: 'all', scroll: 0 }; return memory[key]; };
@@ -226,7 +225,7 @@ function NoPosts({ kind, filter }) {
   const [what, tip] = NO_POSTS[kind];
   const { me } = useApp();
   if (['community', 'farm'].includes(filter)) {
-    if (!me.farm_id) return <>아직 공동체와 목장을 고르지 않았어요<button className="btn soft" onClick={() => go('me-edit')}>내 정보에서 고르기</button></>;
+    if (!me.farm_id) return <>아직 공동체와 목장을 고르지 않았어요<button className="btn soft" onClick={() => go('me-edit')}>내 페이지에서 고르기</button></>;
     if (filter === 'farm' && !me.groups.includes(me.farm_id)) return <>담당 교역자는 목장이 따로 없어요.<br />공동체에서 함께 볼 수 있어요.</>;
     return <>우리 {filter === 'farm' ? '목장' : '공동체'} {what} 아직 없어요.<br />{tip}</>;
   }

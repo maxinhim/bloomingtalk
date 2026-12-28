@@ -46,10 +46,10 @@ export default function Org() {
     setSheet({ type: 'remove', item, count, name: community ? `${community.name} ${item.name}` : communityName(item) });
   };
 
-  if (!me.is_admin) return <><BackHeader title="공동체·목장 관리" fallback="me" /><main><Empty>관리자만 볼 수 있어요</Empty></main></>;
+  if (!me.is_admin) return <><BackHeader title="공동체·목장 관리" fallback="settings" /><main><Empty>관리자만 볼 수 있어요</Empty></main></>;
   return (
     <>
-      <BackHeader title="공동체·목장 관리" fallback="me">
+      <BackHeader title="공동체·목장 관리" fallback="settings">
         {tab === 'org' && org && <button className="edit" onClick={() => setSheet({ type: 'edit' })}><Icon name="plus" size={18} />추가</button>}
       </BackHeader>
       <main>

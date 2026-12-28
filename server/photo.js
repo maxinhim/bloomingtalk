@@ -39,6 +39,12 @@ export async function sendAvatar(id) {
   return jpeg(id, await readPhoto(id, 'avatars'), true);
 }
 
+// 투표 항목의 사진. 가입한 사람만 볼 수 있다
+export async function sendPollPhoto(id, getUser) {
+  need(UUID.test(id ?? '') && (await getUser())?.status === 'approved', 'gone', 404);
+  return jpeg(id, await readPhoto(id, 'poll_photos'), false);
+}
+
 function jpeg(id, bytes, open) {
   need(bytes, 'gone', 404);
   return new Response(bytes, {

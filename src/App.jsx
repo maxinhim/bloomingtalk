@@ -13,7 +13,8 @@ import NoticeForm from './screens/NoticeForm.jsx';
 import Post from './screens/Post.jsx';
 import Write from './screens/Write.jsx';
 import Alerts, { NewChat } from './screens/Alerts.jsx';
-import Me, { MeEdit } from './screens/Me.jsx';
+import MyPage from './screens/MyPage.jsx';
+import Settings, { MeEdit } from './screens/Settings.jsx';
 import Person from './screens/Person.jsx';
 import Members from './screens/Members.jsx';
 import Sermon from './screens/Sermon.jsx';
@@ -26,6 +27,7 @@ import Streak, { Cheer } from './screens/Streak.jsx';
 import Org from './screens/Org.jsx';
 import { Ride, RideAsk, RideForm, Rides } from './screens/Rides.jsx';
 import RidePlan from './screens/RidePlan.jsx';
+import { Poll, PollForm, Polls, PollVotes } from './screens/Polls.jsx';
 
 const FONT_SIZES = { normal: '17px', large: '19px', huge: '21px' };
 const loadFont = () => {
@@ -36,7 +38,7 @@ const loadFont = () => {
 export default function App() {
   // undefined는 확인하는 중, null은 로그인하지 않은 상태
   const [me, setMe] = useState(undefined);
-  const [badges, setBadges] = useState({ unread: 0, messages: 0, pending: 0, waiting: 0, talent: 0 });
+  const [badges, setBadges] = useState({ unread: 0, messages: 0, pending: 0, waiting: 0, polls: 0, talent: 0 });
   const [failed, setFailed] = useState(null);
   const [font, setFont] = useState(loadFont);
   const [toast, setToast] = useState(null);
@@ -127,7 +129,10 @@ export default function App() {
   );
 }
 
-const TABS = [['home', { name: '광고', icon: 'news' }], ...Object.entries(KINDS), ['rides', { name: '운행신청', icon: 'car' }]];
+const TABS = [['home', { name: '광고', icon: 'news' }], ...Object.entries(KINDS), ['mypage', { name: '내 페이지', icon: 'person' }]];
+// 광고 탭 안의 화면들. 여기에서 연 운행이나 투표도 광고 탭에 속한다
+const NEWS = ['home', 'rides', 'polls'];
+const UNDER_NEWS = ['ride', 'newride', 'editride', 'askride', 'planride', 'poll', 'votes', 'newpoll', 'editpoll', 'copypoll'];
 
 function Main() {
   const { badges } = useApp();
@@ -137,7 +142,8 @@ function Main() {
   const lastTab = useRef('home');
   if (TABS.some(([key]) => key === page)) lastTab.current = page;
   if (inMorning) lastTab.current = 'morning';
-  if (['ride', 'newride', 'editride', 'askride', 'planride'].includes(page)) lastTab.current = 'rides';
+  if (NEWS.includes(page) || UNDER_NEWS.includes(page)) lastTab.current = 'home';
+  if (page === 'settings') lastTab.current = 'mypage';
   const tab = lastTab.current;
 
   const swipe = useSwipe(TABS.map(([key]) => key), tab, go);
@@ -166,6 +172,13 @@ function Main() {
     const Screen = { ride: Ride, askride: RideAsk, planride: RidePlan }[page];
     screen = <Screen key={route} id={Number(arg)} />;
     nav = false;
+  } else if (['poll', 'votes', 'editpoll', 'copypoll'].includes(page) && arg) {
+    const id = Number(arg);
+    screen = { poll: <Poll key={route} id={id} />, votes: <PollVotes key={route} id={id} />, editpoll: <PollForm key={route} id={id} />, copypoll: <PollForm key={route} id={id} copying /> }[page];
+    nav = false;
+  } else if (page === 'newpoll') {
+    screen = <PollForm key={route} />;
+    nav = false;
   } else if (page === 'chat' && arg) {
     screen = <Chat key={route} id={Number(arg)} />;
     nav = false;
@@ -188,15 +201,17 @@ function Main() {
   } else if (page === 'me' && arg === 'edit') {
     screen = <MeEdit />;
     nav = false;
-  } else if (page === 'me' || page === 'members') {
-    screen = page === 'me' ? <Me tab={tab} /> : <Members />;
+  } else if (page === 'settings' || page === 'members') {
+    screen = page === 'settings' ? <Settings /> : <Members />;
   } else if (page === 'board' && arg) screen = <Feed key={route} kind="morning" boardId={Number(arg)} />;
   else if (page === 'sermon' && arg) screen = <Sermon key={route} id={arg} />;
   else if (page === 'alerts' || page === 'newchat') {
     screen = page === 'alerts' ? <Alerts tab={tab} messages={arg === 'message'} /> : <NewChat />;
   }
+  else if (page === 'rides') screen = <Rides />;
+  else if (page === 'polls') screen = <Polls />;
   else if (tab === 'home') screen = <Home />;
-  else if (tab === 'rides') screen = <Rides />;
+  else if (tab === 'mypage') screen = <MyPage />;
   else screen = <Feed key={tab} kind={tab} />;
 
   return (
@@ -205,9 +220,9 @@ function Main() {
       {nav && (
         <nav aria-label="주요 메뉴" {...swipe}>
           {TABS.map(([key, k]) => (
-            <button key={key} aria-current={key === (inMorning ? 'morning' : page) ? 'page' : undefined}
+            <button key={key} aria-current={key === (inMorning ? 'morning' : NEWS.includes(page) ? 'home' : page === 'settings' ? 'mypage' : page) ? 'page' : undefined}
               onClick={() => (key === page ? document.querySelector('main')?.scrollTo(0, 0) : go(key))}>
-              <i><Icon name={k.icon} size={26} />{key === 'rides' && badges.waiting > 0 && <span className="dot" aria-label={`배정할 인원 ${badges.waiting}명`}>{badges.waiting > 99 ? '99+' : badges.waiting}</span>}</i>{k.name}
+              <i><Icon name={k.icon} size={26} />{key === 'home' && badges.waiting > 0 && <span className="dot" aria-label={`배정할 인원 ${badges.waiting}명`}>{badges.waiting > 99 ? '99+' : badges.waiting}</span>}</i>{k.name}
             </button>
           ))}
         </nav>

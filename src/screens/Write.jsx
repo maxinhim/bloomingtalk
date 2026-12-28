@@ -198,7 +198,7 @@ function Editor({ kind, original, sermon, farms, initial, kept = [] }) {
     if (kind === 'thanks' && !lines && !d.body.trim()) return wrong.fail('감사한 일을 적어주세요', 'body');
     if (kind === 'share' && !d.title.trim()) return wrong.fail('물건 이름을 적어주세요', 'title');
     if (kind === 'comm' && !d.body.trim() && !photos.length) return wrong.fail('나눌 이야기를 적어주세요', 'body');
-    if (homeless) return wrong.fail('내 정보에서 공동체와 목장을 먼저 정해주세요. 또는 공개 범위를 바꿔주세요.');
+    if (homeless) return wrong.fail('내 페이지에서 공동체와 목장을 먼저 정해주세요. 또는 공개 범위를 바꿔주세요.');
     if (choosing && !d.farm) return wrong.fail('공개할 목장을 골라주세요', 'openfarm');
     return true;
   }
@@ -323,7 +323,7 @@ function Editor({ kind, original, sermon, farms, initial, kept = [] }) {
             </select>
           )}
           {wrong.why('openfarm')}
-          {homeless && <p className="t hint">내 정보에서 공동체와 목장을 먼저 정해주세요</p>}
+          {homeless && <p className="t hint">내 페이지에서 공동체와 목장을 먼저 정해주세요</p>}
         </form>
       </main>
       <SubmitBar form="write" disabled={busy} note={wrong.why()} tools={(
