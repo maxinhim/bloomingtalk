@@ -1,7 +1,7 @@
 :root{color-scheme:only light;font-size:16px;
 /* 앱 아이콘의 남보라. 바탕에는 같은 계열의 옅은 색을 쓴다 */
 --brand:#46286b;--onbrand:#fff;--tint:#ece8f4;--lav:#b5a6cf;--love:#c8375a;--warn:#fdeef0;--warnink:#b3263e;
---bg:#fff;--page:#fff;--card:#fff;--ink:#1e212f;--sub:#4b5563;--line:#e7e4ee;--edge:#cbc4da;--fill:#f4f5f7;--rule:#efeff4;--text:#111827;--mute:#6b7280;--stage:#e4e0ec;--tile:#f5f3f9;
+--bg:#fff;--page:#fff;--card:#fff;--ink:#1e212f;--sub:#4b5563;--line:#e7e4ee;--edge:#cbc4da;--fill:#f4f5f7;--rule:#efeff4;--text:#111827;--mute:#6b7280;--stage:#e4e0ec;--tile:#f5f3f9;--morning:#b86e00;--thanks:#d1436b;--share:#1f8071;
 /* 떠 있는 조각(말풍선, 고른 칸), 달란트, 예약중, 진한 판 위의 옅은 글씨 */
 --pop:#fff;--gold:#92400e;--goldbg:#fffbeb;--wait:#fdf4e6;--waitink:#8d5a12;--ondim:#ddd3ee;--toast:#2b2435f0;--veil:#241a3352;--off:#d6cfdf;
 /* 글자 크기(보통일 때 px)와 둥근 모서리는 여기 있는 것만 쓴다. 본문은 1rem(17px) */
@@ -14,7 +14,7 @@
 :root[data-theme=dark]{color-scheme:dark;
 /* 바탕은 완전한 검정, 그 위의 판은 색을 섞지 않은 회색. 보라는 단추와 고른 것에만 쓴다 */
 --brand:#c6b0f2;--onbrand:#24133f;--tint:#252528;--lav:#7f6da6;--love:#ff8fa8;--warn:#3d1a23;--warnink:#ffa3b2;
---bg:#000;--page:#000;--card:#000;--ink:#e4e4e7;--sub:#b1b1b7;--line:#2c2c30;--edge:#4a4a50;--fill:#17171a;--rule:#242427;--text:#f4f4f5;--mute:#9b9ba2;--stage:#1c1c1f;--tile:#1c1c1f;
+--bg:#000;--page:#000;--card:#000;--ink:#e4e4e7;--sub:#b1b1b7;--line:#2c2c30;--edge:#4a4a50;--fill:#17171a;--rule:#242427;--text:#f4f4f5;--mute:#9b9ba2;--stage:#1c1c1f;--tile:#1c1c1f;--morning:#f5bf5b;--thanks:#ff94ae;--share:#6fd3c0;
 --pop:#3c3c42;--gold:#f2c879;--goldbg:#2e2512;--wait:#33270f;--waitink:#f0c78e;--ondim:#4c3a6b;--toast:#3c3c42f5;--veil:#000000b3;--off:#4a4a50;
 --alert:#ff7a8e;--onalert:#3a0d16;--glow1:#33303c;--glow2:#1b1b1e;--glow3:#242127;--avbg:22% 25%;--avink:60% 82%}
 *{box-sizing:border-box;min-width:0}
@@ -883,7 +883,9 @@ nav .dot{top:-5px;right:auto;left:16px;font-style:normal;letter-spacing:0}
 .tile .top,.tile .foot,.tile .foot span{display:flex;align-items:center;gap:4px}
 .tile .top{min-height:22px;color:var(--sub);font-size:var(--f13);font-weight:600}
 .tile .kind{display:flex;flex:1;align-items:center;gap:5px;white-space:nowrap}
-.tile .kind svg{color:var(--brand)}
+.tile .kind svg{color:var(--morning)}
+.tile.thanks .kind svg{color:var(--thanks)}
+.tile.share .kind svg{color:var(--share)}
 .tile .say{flex:1;min-height:0;overflow:hidden;line-height:1.5}
 .tile .say>*{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
 .tile .say b{-webkit-line-clamp:2;color:var(--text);font-size:var(--f16);font-weight:700;letter-spacing:-.03em;line-height:1.4}
@@ -897,7 +899,7 @@ nav .dot{top:-5px;right:auto;left:16px;font-style:normal;letter-spacing:0}
 .tile.pictured{background:var(--fill)}
 .tile.pictured::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(#0009,#0000 34%,#0000 38%,#000000c4)}
 .tile.pictured>:not(img){z-index:2}
-.tile.pictured :is(.top,.kind svg,.say,.say b,.foot){color:#fff}
+.tile.pictured :is(.top,.top .kind svg,.say,.say b,.foot){color:#fff}
 .tile.pictured .say{display:flex;flex-direction:column;justify-content:flex-end}
 .tile.pictured .say>*{flex:none}
 .tile.pictured .say span{-webkit-line-clamp:2}

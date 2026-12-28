@@ -85,7 +85,7 @@ export default function MyPage() {
   );
 }
 
-// 글 하나의 미리보기. 사진이 있으면 사진을 가득 채우고, 없으면 옅은 바탕 하나에 글을 크게 보여준다. 종류는 작은 아이콘으로 구별한다
+// 글 하나의 미리보기. 사진이 있으면 사진을 가득 채우고, 없으면 옅은 바탕 하나에 글을 크게 보여준다. 종류는 작은 아이콘의 모양과 색으로 구별한다
 const LOCKS = { community: '공동체만', farm: '목장만', me: '나만 보기' };
 function Tile({ post: p }) {
   const [broken, setBroken] = useState(false);
@@ -93,7 +93,7 @@ function Tile({ post: p }) {
   const title = p.title || p.ref;
   const text = p.items.length ? p.items.join('\n') : p.body;
   return (
-    <button className={`tile ${photo ? 'pictured' : ''}`} onClick={() => go(`post-${p.id}`)}>
+    <button className={`tile ${p.kind} ${photo ? 'pictured' : ''}`} onClick={() => go(`post-${p.id}`)}>
       {photo && <img src={photo} alt="" loading="lazy" onError={() => setBroken(true)} />}
       <span className="top">
         <span className="kind"><Icon name={KINDS[p.kind].icon} size={16} />{KINDS[p.kind].name}</span>
