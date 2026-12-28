@@ -194,6 +194,9 @@ header .edit{margin-right:6px}
 .when span+span::before{content:"";width:4px;height:4px;margin:0 5px 0 8px;border-radius:50%;background:var(--lav)}
 .when .time{color:var(--brand);font-weight:600}
 .inquiry{display:flex;align-items:center;gap:6px;width:fit-content;max-width:100%;margin-top:10px;padding:6px 12px;border-radius:var(--r6);background:var(--tint);color:var(--brand);font-size:var(--f12);font-weight:600;line-height:1.4}
+.news a.inquiry{position:relative;font-weight:600;white-space:normal}
+a.inquiry::after{content:"";position:absolute;inset:-8px 0}
+a.inquiry:active{opacity:.6}
 .inquiry a{display:inline-block;margin:-13px 0;padding:13px 0;font-weight:600}
 .news .lead{color:var(--brand);font-size:var(--f14);font-weight:600}
 .brief{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}

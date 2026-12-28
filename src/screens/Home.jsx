@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
-import { splitContact, splitLead } from '../lib/notices.js';
+import { PHONE, phoneFor, splitContact, splitLead, telOf } from '../lib/notices.js';
 import { monthDay, sundayOf, today } from '../lib/dates.js';
 import { DateBox, Empty, Fab, Icon, Sheet, useApp, Wait } from '../ui.jsx';
 import AppHeader from '../AppHeader.jsx';
@@ -34,12 +34,17 @@ function toEvent(item, week) {
   return { ...item, date, until: date, contact, lead: lead.join(' · ').replace(/\.$/, ''), body: parts.join('') };
 }
 
-const PHONE = /(0\d{1,2}-\d{3,4}-\d{4})/;
-const withCalls = (text) => text.split(PHONE).map((x, i) => (i % 2 ? <a key={i} href={`tel:${x}`}>{x}</a> : x));
+const withCalls = (text) => text.split(PHONE).map((x, i) => (i % 2 ? <a key={i} href={telOf(x)}>{x}</a> : x));
 const Body = ({ children }) => (children ? <p>{withCalls(children)}</p> : null);
 
+// 번호를 알면 단추 전체가 전화 걸기가 된다
+function Inquiry({ contact, tel }) {
+  const words = (who) => <><Icon name="phone" size={14} /><span>{contact.label}: {who}</span></>;
+  return tel ? <a className="inquiry" href={tel}>{words(contact.who)}</a> : <span className="inquiry">{words(withCalls(contact.who))}</span>;
+}
+
 // 두 줄까지만 보여주고, 넘치면 '더 보기'로 펼친다
-function Brief({ children, contact }) {
+function Brief({ children, contact, tel }) {
   const box = useRef(null);
   const [long, setLong] = useState(false);
   const [open, setOpen] = useState(false);
@@ -56,7 +61,7 @@ function Brief({ children, contact }) {
     <>
       {children && <p ref={box} className={open ? '' : 'brief'}>{withCalls(children)}</p>}
       {long && <button className="unfold" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? '접기' : '더 보기'}<Icon name="down" size={14} /></button>}
-      {contact && <span className="inquiry"><Icon name="phone" size={14} /><span>{contact.label}: {withCalls(contact.who)}</span></span>}
+      {contact && <Inquiry contact={contact} tel={tel} />}
     </>
   );
 }
@@ -80,7 +85,7 @@ function Event({ event: e }) {
       <div>
         <h3>{e.title}{isToday && <span className="st">오늘</span>}</h3>
         {e.lead && <Lead>{e.lead}</Lead>}
-        <Brief contact={e.contact}>{e.body}</Brief>
+        <Brief contact={e.contact} tel={e.contact && phoneFor(e.contact, `${e.lead}\n${e.body}`)}>{e.body}</Brief>
       </div>
     </li>
   );
