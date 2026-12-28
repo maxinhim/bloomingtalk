@@ -275,11 +275,6 @@ export async function profile(a, me) {
   return person && { ...person, medals, counts: Object.fromEntries(rows.map((r) => [r.kind, r.n])) };
 }
 
-export async function countMine(_a, me) {
-  const rows = await db.rows('select kind, count(*) as n from posts where author_id = $1 and (group_id is null or group_id = any($2::bigint[])) group by kind', [me.id, me.groups]);
-  return Object.fromEntries(KINDS.map((k) => [k, rows.find((r) => r.kind === k)?.n ?? 0]));
-}
-
 // 주일설교 ------------------------------------------------------
 
 export const boards = () => db.rows(`select id, preached_on, title, subtitle, passage, summary <> '' or scripture <> '' as has_text from sermons order by preached_on desc`);

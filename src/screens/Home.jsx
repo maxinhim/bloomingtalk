@@ -5,6 +5,7 @@ import { PHONE, phoneFor, splitContact, splitLead, telOf } from '../lib/notices.
 import { monthDay, sundayOf, today } from '../lib/dates.js';
 import { DateBox, Empty, Fab, Icon, Sheet, useApp, Wait } from '../ui.jsx';
 import AppHeader from '../AppHeader.jsx';
+import NewsTabs, { useNewsSwipe } from '../NewsTabs.jsx';
 import Pull from '../Pull.jsx';
 import { remember, useRemembered } from './Feed.jsx';
 
@@ -117,6 +118,7 @@ export default function Home() {
     return { notice: await api.getNotice() };
   }, [refreshBadges]);
   const { data, failed, load, main } = useRemembered('home', 'all', fetch);
+  const swipe = useNewsSwipe('home');
   const notice = data?.notice;
   const all = notice?.items.map((item) => toEvent(item, notice.week) ?? item) ?? [];
   const events = all.filter((x) => x.date).sort((a, b) => a.date.localeCompare(b.date));
@@ -126,7 +128,8 @@ export default function Home() {
     <>
       <AppHeader tab="home" title="사톡" />
       <Pull onRefresh={load} />
-      <main {...main}>
+      <main {...main} {...swipe}>
+        <NewsTabs value="home" />
         <Wait ready={data} failed={failed} onRetry={load} />
         {data && (
           <div className="hometop">

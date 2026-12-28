@@ -2,65 +2,49 @@ import { useEffect, useState } from 'react';
 import * as api from '../lib/api.js';
 import { back, go } from '../lib/router.js';
 import { errorText, passwordProblem } from '../lib/format.js';
-import { KINDS } from '../lib/kinds.js';
-import { MEDAL_KINDS } from '../../shared/medal.js';
-import { STREAK_KINDS } from '../../shared/streak.js';
 import { isDark, setDark } from '../lib/theme.js';
 import { disablePush, enablePush, PUSH_TEXT, pushState } from '../lib/push.js';
-import { COIN } from '../Items.jsx';
 import { Avatar, AvatarPicker, BackHeader, ChurchLogo, Confirm, FarmPicker, Icon, Password, Segments, Sheet, SubmitBar, useApp, useLoad, useWrong } from '../ui.jsx';
-import { MedalPair } from '../Medal.jsx';
 import { peekOn, setPeek } from '../Peek.jsx';
-import { clearFeeds, showMine } from './Feed.jsx';
+import { clearFeeds } from './Feed.jsx';
 
 const Row = ({ to, icon, children, end }) => (
   <button onClick={() => go(to)}>{icon}<span>{children}</span>{end}<Icon name="next" size={18} /></button>
 );
 
-export default function Me({ tab }) {
+// 내 페이지의 톱니바퀴로 여는 설정
+export default function Settings() {
   const { me, loadMe, say, font, setFont, badges, refreshBadges } = useApp();
   const [asking, setAsking] = useState(null);
-  const { data: counts = {} } = useLoad(api.countMine);
-  const { data: streak } = useLoad(api.getStreak);
   useEffect(() => { refreshBadges(); }, []);
 
   return (
     <>
-      <BackHeader title="내 정보" fallback={tab} />
+      <BackHeader title="설정" fallback="mypage" />
       <main>
-        <div className="card profile">
-          <Avatar name={me.name} photo={me.avatar} size="m" />
-          <div><b>{me.name}</b><span className="t">{me.aff ?? '공동체와 목장을 골라주세요'}</span></div>
-          <button className="edit" onClick={() => go('me-edit')}>수정</button>
-        </div>
-        {streak && <MedalPair counts={streak.medals} mine />}
-        {me.is_admin && (
-          <div className="rows">
-            {me.is_owner && <Row to="members" icon={<Icon name="person" size={24} />} end={badges.pending > 0 && <span className="st">승인 대기 {badges.pending}명</span>}>교인 관리</Row>}
-            <Row to="org" icon={<Icon name="people" size={24} />}>공동체·목장 관리</Row>
-          </div>
-        )}
+        <h2 className="sect">계정</h2>
         <div className="rows">
-          <Row to="streak" icon={<Icon name="sprout" size={24} />} end={streak && <span className="runs">{Object.keys(STREAK_KINDS).map((kind) => <b key={kind}>{MEDAL_KINDS[kind]} {streak[kind].count}일</b>)}</span>}>메달과 연속 기록</Row>
-          <Row to="talent" icon={<img src={COIN} alt="" />} end={<b>{badges.talent}</b>}>내 달란트</Row>
-          <Row to="shop" icon={<Icon name="shop" size={24} />}>달란트 상점</Row>
+          <Row to="me-edit" icon={<Avatar name={me.name} photo={me.avatar} size="s" />}>프로필 수정</Row>
+          <button onClick={() => setAsking('password')}><Icon name="lock" size={24} /><span>비밀번호 바꾸기</span><Icon name="next" size={18} /></button>
         </div>
-        <h2 className="sect">내가 쓴 글</h2>
-        <div className="cnt">
-          {Object.entries(KINDS).map(([key, k]) => (
-            <button key={key} onClick={() => { showMine(key); go(key); }}><b>{counts[key] ?? '-'}</b>{k.name}</button>
-          ))}
-        </div>
+        {me.is_admin && (
+          <>
+            <h2 className="sect">관리</h2>
+            <div className="rows">
+              {me.is_owner && <Row to="members" icon={<Icon name="person" size={24} />} end={badges.pending > 0 && <span className="st">승인 대기 {badges.pending}명</span>}>교인 관리</Row>}
+              <Row to="org" icon={<Icon name="people" size={24} />}>공동체·목장 관리</Row>
+            </div>
+          </>
+        )}
         <h2 className="sect">글자 크기</h2>
         <Segments options={[['normal', '보통'], ['large', '크게'], ['huge', '아주 크게']]} value={font} onChange={setFont} />
-        <h2 className="sect">설정</h2>
+        <h2 className="sect">화면과 알림</h2>
         <div className="rows">
           <DarkSwitch />
           <PushSwitch />
           <PeekSwitch />
-          <button onClick={() => setAsking('password')}><span>비밀번호 바꾸기</span><Icon name="next" size={18} /></button>
-          <button onClick={() => setAsking('logout')}><span>로그아웃</span></button>
         </div>
+        <button className="link" onClick={() => setAsking('logout')}>로그아웃</button>
         <ChurchLogo className="church" />
       </main>
       {asking === 'password' && <PasswordSheet onClose={() => setAsking(null)} />}
@@ -175,7 +159,7 @@ export function MeEdit() {
       clearFeeds();
       await loadMe();
       say('저장했어요');
-      back('me');
+      back('mypage');
     } catch (err) {
       wrong.failed(err);
       setBusy(false);
@@ -184,7 +168,7 @@ export function MeEdit() {
 
   return (
     <>
-      <BackHeader title="내 정보 수정" fallback="me" />
+      <BackHeader title="프로필 수정" fallback="mypage" />
       <main>
         <form className="me" id="me" onSubmit={save}>
           <AvatarPicker name={me.name} photo={me.avatar} onPick={changePhoto} />

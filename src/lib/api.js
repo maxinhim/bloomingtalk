@@ -42,7 +42,6 @@ export const logout = () => call('logout');
 export const saveMe = (name, farm) => call('saveMe', { name, farm });
 export const changePassword = (current, next) => call('changePassword', { current, next });
 export const badges = () => call('badges');
-export const countMine = () => call('countMine');
 
 // 사진 -------------------------------------------------------------------
 
@@ -180,6 +179,27 @@ export const seatAsk = (fields) => call('seatAsk', fields);
 export const oldPlans = (id) => call('oldPlans', { id });
 export const rideBook = () => call('rideBook');
 export const dropRideBook = (kind, id) => call('dropRideBook', { kind, id });
+
+// 투표
+export const listPolls = () => call('polls');
+export const getPoll = (id) => call('poll', { id });
+export const pollMissing = (id) => call('pollMissing', { id });
+export const vote = (id, options) => call('vote', { id, options });
+export const addPollOption = (id, label) => call('addPollOption', { id, label });
+export const closePoll = (id) => call('closePoll', { id });
+export const deletePoll = (id) => call('deletePoll', { id });
+// 항목의 photo는 새로 고른 사진의 data: 주소, null이면 사진을 뺀다. 적지 않으면 그대로 둔다
+export const savePoll = ({ options, ...fields }) => call('savePoll', { ...fields, options: options.map(({ photo, ...o }) => ({ ...o, image: photo && base64(photo) })) });
+export const pollPhotoUrl = (id) => `/api/photo?poll=${id}`;
+
+// 투표 항목의 사진. 긴 변 640px로 줄이고, 여러 장을 한 번에 보낼 수 있게 크기를 맞춘다
+export async function pollPhoto(file) {
+  const canvas = await redraw(file, (w, h) => {
+    const scale = Math.min(1, 640 / Math.max(w, h));
+    return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)), scale };
+  });
+  return [0.8, 0.6, 0.4, 0.2].map((quality) => canvas.toDataURL('image/jpeg', quality)).find((url) => url.length < 200000);
+}
 
 // 1:1 채팅과 휴대폰 알림
 export async function getInbox() {

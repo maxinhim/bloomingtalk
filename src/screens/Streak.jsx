@@ -30,7 +30,7 @@ export default function Streak() {
   const { data: s, failed, load } = useLoad(api.getStreak);
   return (
     <>
-      <BackHeader title="메달과 연속 기록" fallback="me" />
+      <BackHeader title="메달과 연속 기록" fallback="mypage" />
       <main>
         <Wait ready={!!s} failed={failed} onRetry={load} />
         {s && (

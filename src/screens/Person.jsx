@@ -58,7 +58,7 @@ export default function Person({ id, tab }) {
               <h2>{person.name}</h2>
               {person.aff && <span className="t">{person.aff}</span>}
               <MedalPair counts={person.medals} mine={person.me} />
-              {person.me && <div className="reach"><button className="btn soft" onClick={() => go('me')}>내 정보</button></div>}
+              {person.me && <div className="reach"><button className="btn soft" onClick={() => go('mypage')}>내 페이지로 가기</button></div>}
               {!person.me && !person.active && <span className="t">지금은 선물이나 채팅을 할 수 없어요</span>}
               {!person.me && person.active && (
                 <div className="reach">

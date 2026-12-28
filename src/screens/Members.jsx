@@ -99,7 +99,7 @@ export default function Members() {
 
   return (
     <>
-      <BackHeader title="교인 관리" fallback="me" />
+      <BackHeader title="교인 관리" fallback="settings" />
       <main>
         {!me.is_owner && <Empty>대표 관리자만 볼 수 있어요</Empty>}
         {me.is_owner && <Wait ready={members} failed={failed} onRetry={load} />}
@@ -137,7 +137,7 @@ export default function Members() {
       )}
       {asking?.step === 'password' && (
         <Sheet key="password" label="새 비밀번호" onClose={() => setAsking(null)}>
-          <p>새 비밀번호를 {asking.member.name}님에게 알려주세요<span className="t">이 창을 닫으면 다시 볼 수 없어요. 로그인한 뒤 내 정보에서 바꿀 수 있어요.</span></p>
+          <p>새 비밀번호를 {asking.member.name}님에게 알려주세요<span className="t">이 창을 닫으면 다시 볼 수 없어요. 로그인한 뒤 설정에서 바꿀 수 있어요.</span></p>
           <div className="secret">{asking.password}</div>
           <button className="btn" onClick={() => setAsking(null)}>확인</button>
         </Sheet>

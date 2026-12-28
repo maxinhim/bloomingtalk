@@ -17,15 +17,18 @@ const TEXT = {
   ride_ask: (a) => `님이 ${a.ride} ${a.item}`,
   ride_plan: (a) => ` ${a.item}`,
   ride_off: () => ' 운행이 취소되었어요',
+  poll_new: () => ' 투표가 올라왔어요',
+  poll_end: (a) => ` ${a.item}`,
 };
 export const alertText = (a) => TEXT[a.kind]?.(a) ?? '님의 새 소식이 있어요';
-// 운행 소식은 보낸 관리자 대신 어떤 운행인지를 앞세운다
-export const alertSubject = (a) => ({ ride_plan: a.ride, ride_off: a.item }[a.kind] ?? a.actor);
+// 운행과 투표 소식은 보낸 관리자 대신 어떤 운행이나 투표인지를 앞세운다
+export const alertSubject = (a) => ({ ride_plan: a.ride, ride_off: a.item, poll_new: a.poll, poll_end: a.poll }[a.kind] ?? a.actor);
 export const openAlert = (a) => {
   if (a.kind === 'gift') openBox();
   else if (a.kind === 'apply') go(`people-${a.group_id}`);
   else if (a.kind === 'accept') go(`chat-${a.group_id}`);
   else if (a.kind === 'ride_off') go('rides');
   else if (a.ride_id) go(`ride-${a.ride_id}`);
+  else if (a.poll_id) go(`poll-${a.poll_id}`);
   else go(`post-${a.post_id}`);
 };

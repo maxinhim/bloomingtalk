@@ -6,6 +6,7 @@ import { clearNote, onPush } from '../lib/push.js';
 import { back, go } from '../lib/router.js';
 import { allStops, findStop, korTime, planText, samePlace } from '../../shared/ride.js';
 import AppHeader from '../AppHeader.jsx';
+import NewsTabs, { useNewsSwipe } from '../NewsTabs.jsx';
 import Pull from '../Pull.jsx';
 import { Aff, BackHeader, Confirm, DateBox, Empty, enterMoves, Fab, Icon, Sheet, SubmitBar, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 import { PushCard } from './Alerts.jsx';
@@ -54,17 +55,19 @@ const NeedBar = ({ people, title, sub, act, onClick }) => (
   </button>
 );
 
-// 운행신청 탭: 오늘부터의 운행을 날짜순으로 보여준다
+// 광고 탭의 운행신청: 오늘부터의 운행을 날짜순으로 보여준다
 export function Rides() {
   const { me, refreshBadges } = useApp();
   remember('rides');
   const fetch = useCallback(() => { refreshBadges(); return api.listRides(); }, [refreshBadges]);
   const { data: rides, failed, load, main } = useRemembered('rides', 'all', fetch);
+  const swipe = useNewsSwipe('rides');
   return (
     <>
-      <AppHeader tab="rides" title="운행신청" />
+      <AppHeader tab="home" title="운행신청" />
       <Pull onRefresh={load} />
-      <main {...main}>
+      <main {...main} {...swipe}>
+        <NewsTabs value="rides" />
         <Wait ready={rides} failed={failed} onRetry={load} />
         {rides?.length === 0 && <div className="empty"><Icon name="car" size={40} />아직 올라온 차량 운행이 없어요.<br />{me.is_admin ? '아래 운행 등록에서 신청을 받을 수 있어요.' : '운행이 올라오면 여기에서 신청할 수 있어요.'}</div>}
         {rides?.map((r) => (
@@ -448,7 +451,7 @@ export function RideForm({ id }) {
             </div>
             <label htmlFor="ridenote">안내 (선택)</label>
             <textarea className="f" id="ridenote" rows={3} maxLength={500} placeholder="예: 토요일 저녁까지 신청해주세요" value={d.note} onChange={set('note')} />
-            <p className="note">{id ? '고치면 신청한 사람에게 알림이 가요' : '올리면 운행신청 탭에 나와요. 시간표는 신청을 보고 나서 만들 수 있어요.'}</p>
+            <p className="note">{id ? '고치면 신청한 사람에게 알림이 가요' : '올리면 광고 탭의 운행신청에 나와요. 시간표는 신청을 보고 나서 만들 수 있어요.'}</p>
           </form>
         )}
       </main>
