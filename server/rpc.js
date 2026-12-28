@@ -5,6 +5,7 @@ import { direct, inbox, person, NEWEST, sayDirect, UNREAD } from './direct.js';
 import { Fail, need } from './fail.js';
 import * as groups from './groups.js';
 import * as notices from './notices.js';
+import * as polls from './polls.js';
 import * as posts from './posts.js';
 import { setAvatar } from './photo.js';
 import { dropPush, pushKey, savePush } from './push.js';
@@ -14,21 +15,23 @@ import { buy, lock, take, store, streakOf, TODAY } from './wallet.js';
 
 const me = (_a, user) => user && { id: user.id, name: user.name, avatar: user.avatar, status: user.status, is_admin: user.is_admin, is_owner: user.is_owner, farm_id: user.farm_id, is_pastor: !!user.is_pastor, is_dept: !!user.is_dept, pastor_title: user.pastor_title, community_id: user.community_id, aff: user.aff, groups: user.groups };
 
-const ALERT = `select n.id, n.kind, n.item, n.is_read, n.created_at, n.post_id, n.group_id, n.ride_id, r.title as ride, a.name as actor, a.avatar, p.kind as post_kind, g.name as group_name
-    from notifications n join users a on a.id = n.actor_id left join posts p on p.id = n.post_id left join groups g on g.id = n.group_id left join rides r on r.id = n.ride_id
+const ALERT = `select n.id, n.kind, n.item, n.is_read, n.created_at, n.post_id, n.group_id, n.ride_id, r.title as ride, n.poll_id, v.title as poll, a.name as actor, a.avatar, p.kind as post_kind, g.name as group_name
+    from notifications n join users a on a.id = n.actor_id left join posts p on p.id = n.post_id left join groups g on g.id = n.group_id left join rides r on r.id = n.ride_id left join polls v on v.id = n.poll_id
     where n.user_id = $1 and (p.id is null or ${posts.VISIBLE})`;
 
-// 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트, 승인 대기(대표 관리자), 차량 배정을 기다리는 인원(관리자).
+// 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트, 승인 대기(대표 관리자), 차량 배정을 기다리는 인원(관리자), 아직 하지 않은 투표.
 // news는 아직 보지 않은 것 가운데 종류마다 가장 나중 것 하나다
 async function badges(_a, u) {
-  const { activity, room, direct: talk, deal: item, ...counts } = await db.one(`select talent,
+  const { activity, room, direct: talk, deal: item, due, ...counts } = await db.one(`select talent,
     (select count(*) from notifications where user_id = $1 and not is_read) as unread, ${UNREAD} as messages,
     case when $3 then (select count(*) from users where status = 'pending') else 0 end as pending,
     case when $4 then (select coalesce(sum(a.people), 0) from ride_asks a join rides r on r.id = a.ride_id
       where a.stop is null and r.day >= (now() at time zone 'Asia/Seoul')::date) else 0 end as waiting,
+    ${polls.UNVOTED} as polls, ${polls.DUE} as due,
     (select row_to_json(x) from (${ALERT} and not n.is_read order by n.id desc limit 1) x) as activity,
     ${NEWEST}
   from users where id = $1`, [u.id, u.groups, u.is_owner, u.is_admin]);
+  if (due) await polls.tellDue().catch((e) => console.error('poll', e.message));
   return { ...counts, news: { activity, room, direct: talk, deal: item } };
 }
 
@@ -99,10 +102,12 @@ const MEMBER = {
   applyClub: groups.applyClub, leaveClub: groups.leaveClub, answerClub: groups.answerClub, chat: groups.chat, say: groups.say, saveMe: groups.saveMe, setAvatar,
   inbox, person, direct, sayDirect, openDeal, deal, dealChat, sayDeal, pushKey, savePush, dropPush, notice: notices.notice,
   rides: rides.rides, ride: rides.ride, askRide: rides.askRide, dropRideAsk: rides.dropRideAsk, drive: rides.drive, dropDrive: rides.dropDrive,
+  polls: polls.polls, poll: polls.poll, vote: polls.vote, addPollOption: polls.addPollOption,
 };
 const ADMIN = {
   saveNotice: notices.saveNotice,
   saveRide: rides.saveRide, setRideOpen: rides.setRideOpen, deleteRide: rides.deleteRide, savePlan: rides.savePlan, seatAsk: rides.seatAsk, oldPlans: rides.oldPlans, rideBook: rides.rideBook, dropRideBook: rides.dropRideBook,
+  savePoll: polls.savePoll, closePoll: polls.closePoll, deletePoll: polls.deletePoll, pollMissing: polls.pollMissing,
   saveSermon: posts.saveSermon, deleteSermon: posts.deleteSermon, saveOrg: groups.saveOrg, deleteOrg: groups.deleteOrg, importData: groups.importData,
   members: groups.members, moveMember: groups.moveMember,
 };

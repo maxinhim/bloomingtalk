@@ -11,7 +11,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TODAY = "(now() at time zone 'Asia/Seoul')::date";
 const dayText = (day) => `${+day.slice(5, 7)}월 ${+day.slice(8)}일`;
 
-// 운행신청 탭: 오늘부터의 운행과 내 신청. 신청한 사람의 수는 관리자에게만 보인다
+// 광고 탭의 운행신청: 오늘부터의 운행과 내 신청. 신청한 사람의 수는 관리자에게만 보인다
 export async function rides(_a, me) {
   const rows = await db.rows(`select r.id, r.title, r.day, r.starts, r.is_open, r.version, r.cars, a.place, a.stop, d.car as drives,
       array(select car from ride_drivers where ride_id = r.id) as taken, n.asks, n.people, n.waiting

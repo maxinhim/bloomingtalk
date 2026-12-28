@@ -1,7 +1,7 @@
 import icon from './assets/icon.webp';
 import mark from './assets/mark.webp';
 import morning from './assets/titles/morning.webp';
-import rides from './assets/titles/rides.webp';
+import mypage from './assets/titles/mypage.webp';
 import share from './assets/titles/share.webp';
 import thanks from './assets/titles/thanks.webp';
 import { go } from './lib/router.js';
@@ -10,7 +10,7 @@ import Peek from './Peek.jsx';
 import { COIN } from './Items.jsx';
 
 // 화면 이름을 글자 로고로 그린 그림
-const TITLES = { morning, thanks, share, rides };
+const TITLES = { morning, thanks, share, mypage };
 
 // 다섯 탭의 머리글. 메인 화면은 앱 아이콘만, 다른 탭은 심볼과 글자 로고를 보여주고, 누르면 메인 화면으로 간다
 export default function AppHeader({ tab, title }) {

@@ -169,6 +169,7 @@ article .who div span:not(.av){white-space:nowrap;overflow:hidden;text-overflow:
 
 /* 메인 화면: 이번 주 교회 광고 */
 .hometop{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 -16px;padding:8px 16px 14px;border-bottom:1px solid var(--rule)}
+.tabs+.hometop{padding-top:16px}
 .hometop h2{color:var(--text);font-size:var(--f20);font-weight:700;letter-spacing:-.035em;line-height:1.35}
 .hometop .t{flex:none;color:var(--mute);font-size:var(--f13)}
 .edit{display:flex;justify-content:center;align-items:center;gap:5px;flex:none;min-height:44px;padding:0 15px 0 12px;border-radius:var(--pill);background:var(--card);border:1px solid var(--edge);color:var(--brand);font-weight:600;font-size:var(--f15)}
@@ -845,6 +846,65 @@ nav .dot{top:-5px;right:auto;left:16px;font-style:normal;letter-spacing:0}
 .car .needs{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 4px;text-align:left}
 .car .needs span{flex:1}
 .car>.t{padding:0 4px 10px;line-height:1.45}
+
+/* 각종투표 */
+.tab .un{margin-left:5px}
+.pollrow{display:flex;align-items:center;gap:12px;width:calc(100% + 32px);margin:0 -16px;padding:16px;border-bottom:1px solid var(--rule);text-align:left;line-height:1.5}
+.pollrow>span{flex:1}
+.pollrow>span>*{display:block}
+.pollrow .states{display:flex;flex-wrap:wrap;gap:6px}
+.pollrow b{margin:6px 0 2px;color:var(--text);font-weight:700;letter-spacing:-.03em;line-height:1.4}
+.pollrow small{color:var(--mute);font-size:var(--f13)}
+.pollrow .best{color:var(--brand);font-size:var(--f14);font-weight:600}
+.pollrow i{flex:none;padding:10px 13px;border-radius:var(--r12);background:var(--brand);color:var(--onbrand);font-size:var(--f14);font-style:normal;font-weight:600}
+.pollrow i.done{background:var(--tint);color:var(--brand)}
+.pollrow.over b{color:var(--sub)}
+.ballot{display:grid;gap:8px}
+.choice{display:flex;align-items:center;gap:8px;min-height:64px;padding-right:14px;border:1px solid var(--edge);border-radius:var(--r16);background:var(--card)}
+.choice.on{border-color:var(--brand);background:var(--tint)}
+.choice .main{flex:1;display:flex;align-items:center;gap:12px;align-self:stretch;padding:12px 0 12px 16px;text-align:left}
+.choice .what{flex:1;line-height:1.4}
+.choice b{display:block;font-weight:600}
+.choice b .st{margin-left:6px;vertical-align:1px}
+.choice.on .st{background:var(--card)}
+.gauge{display:block;height:6px;margin-top:8px;border-radius:var(--pill);background:var(--fill);overflow:hidden}
+.choice.on .gauge{background:var(--card)}
+.gauge span{display:block;height:100%;border-radius:inherit;background:var(--lav);transition:width .4s var(--ease)}
+.on .gauge span,.best .gauge span{background:var(--brand)}
+.tick{flex:none;display:grid;place-items:center;width:24px;height:24px;border:1.5px solid var(--edge);border-radius:50%;color:var(--onbrand)}
+.tick.box{border-radius:var(--r6)}
+.on .tick{border-color:var(--brand);background:var(--brand)}
+.choice.on svg{animation:none;fill:none}
+.choice .n{flex:none;display:flex;align-items:center;gap:1px;min-width:44px;min-height:44px;justify-content:flex-end;color:var(--sub);font-size:var(--f14);font-weight:600;font-variant-numeric:tabular-nums}
+.choice.on,.choice.on .main{color:var(--ink)}
+.choice .shot,.opt .shot{position:relative;flex:none;width:48px;height:48px}
+.choice .shot img,.opt .shot img{display:block;width:100%;height:100%;border-radius:var(--r12);object-fit:cover}
+.opt .shot svg{position:absolute;top:-5px;right:-5px;width:20px;height:20px;padding:3px;border-radius:50%;background:var(--ink);color:var(--card)}
+.pollpic{display:block;width:100%;max-height:60vh;border-radius:var(--r16);object-fit:contain;background:var(--fill)}
+.ballot+.btn.add{margin-top:8px}
+.addopt{margin-top:8px}
+.addopt .btn{width:auto;padding:0 18px}
+#sheet .voters{margin:0;border:0;max-height:50vh;overflow-y:auto}
+.votes .sect small{color:var(--brand);font-size:var(--f14)}
+.opts,.pollform .seg+.cal{margin-top:10px}
+.opt{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:8px}
+.opt .f{flex:1;width:auto}
+.opt .f:read-only{background:var(--fill);color:var(--sub)}
+.opt .ic{margin:0;color:var(--sub)}
+.opt .err{flex:1 0 100%;margin:0}
+.pollform .rows{border-top:1px solid var(--rule)}
+.pollform .rows .pair{padding:4px 16px 14px}
+.pollform .rows .err{flex:1 0 100%;margin:0}
+.cal{padding:6px 8px 12px;border:1px solid var(--edge);border-radius:var(--r16)}
+.calhead{display:flex;align-items:center;justify-content:space-between}
+.calhead b{font-weight:600}
+.calhead .ic:disabled{visibility:hidden}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center;gap:2px 0}
+.calgrid small{color:var(--mute);font-size:var(--f13)}
+.calgrid button{width:44px;max-width:100%;height:44px;border-radius:var(--r12);font-variant-numeric:tabular-nums}
+.calgrid button:disabled{color:var(--edge)}
+.calgrid [aria-pressed=true]{background:var(--brand);color:var(--onbrand);font-weight:700}
+.cal .t{padding:8px 8px 0;line-height:1.5}
 
 /* 종의 새 알림 표시와 미리보기 말풍선 */
 .dot.new{top:9px;right:10px;min-width:0;width:9px;height:9px;padding:0;border-radius:50%}

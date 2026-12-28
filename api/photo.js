@@ -1,6 +1,6 @@
 import { currentUser, readToken } from '../server/auth.js';
 import { need } from '../server/fail.js';
-import { sendAvatar, sendPhoto, uploadPhoto } from '../server/photo.js';
+import { sendAvatar, sendPhoto, sendPollPhoto, uploadPhoto } from '../server/photo.js';
 import { sameOrigin } from '../server/rpc.js';
 
 const user = (request) => currentUser(readToken(request));
@@ -16,6 +16,7 @@ const guard = (work) => async (request) => {
 
 export const GET = guard((request) => {
   const query = new URL(request.url, 'http://x').searchParams;
+  if (query.has('poll')) return sendPollPhoto(query.get('poll'), () => user(request));
   return query.has('avatar') ? sendAvatar(query.get('avatar')) : sendPhoto(query.get('id'), () => user(request));
 });
 
