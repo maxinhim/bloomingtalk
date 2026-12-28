@@ -10,7 +10,7 @@
 /* 새 소식을 알리는 빨강, 설교 카드의 번지는 빛, 이름표 바탕과 글자의 명도 */
 --alert:#e0364f;--onalert:#fff;--glow1:#e3d8f5;--glow2:#f6f1fb;--glow3:#fbeef3;--avbg:46% 91%;--avink:42% 34%;
 --ease:cubic-bezier(.22,.8,.3,1)}
-/* 다크모드. 내 정보에서 켜면 lib/theme.js가 data-theme을 단다. 색 이름은 위와 같고 값만 다르다 */
+/* 다크모드. 설정에서 켜면 lib/theme.js가 data-theme을 단다. 색 이름은 위와 같고 값만 다르다 */
 :root[data-theme=dark]{color-scheme:dark;
 /* 바탕은 완전한 검정, 그 위의 판은 색을 섞지 않은 회색. 보라는 단추와 고른 것에만 쓴다 */
 --brand:#c6b0f2;--onbrand:#24133f;--tint:#252528;--lav:#7f6da6;--love:#ff8fa8;--warn:#3d1a23;--warnink:#ffa3b2;
@@ -38,7 +38,6 @@ header{flex:none;display:flex;align-items:center;gap:2px;min-height:60px;padding
 header h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:var(--f20);font-weight:700;letter-spacing:-.025em;white-space:nowrap}
 .home button{display:flex;align-items:center;gap:9px;min-width:44px;min-height:48px}
 .home img{display:block;width:34px;height:34px}
-.home .title{width:auto}
 .home .mark{width:auto;height:46px}
 main.glow,main.swipe,nav{touch-action:pan-y pinch-zoom}
 .back{margin-left:-12px}
@@ -306,7 +305,7 @@ form>.f+.f,.trow+.f{margin-top:10px}
 .profile>div{flex:1;line-height:1.4}
 .profile b{font-size:var(--f22);font-weight:700;letter-spacing:-.03em}
 
-/* 알림, 내 정보, 교인 관리 */
+/* 알림, 설정, 교인 관리 */
 .al{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:14px 0;line-height:1.5;font-size:var(--f16)}
 .al b{font-weight:600}
 .al.chosen .link{flex:none;width:auto;min-height:44px;margin:0;padding:0 8px;color:var(--brand);font-weight:600}
@@ -528,6 +527,7 @@ main.chat>*{animation:none}
 .rows button{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:0 16px;text-align:left}
 .rows img{width:24px;height:24px}
 .rows span{flex:1}
+.rows .av{flex:none}
 .rows b{font-weight:600;color:var(--brand)}
 .got{background:var(--fill);border-radius:var(--r16);padding:12px 16px;margin-bottom:8px;font-size:var(--f16);line-height:1.5}
 .got b{font-weight:600}
@@ -847,6 +847,49 @@ nav .dot{top:-5px;right:auto;left:16px;font-style:normal;letter-spacing:0}
 .car .needs span{flex:1}
 .car>.t{padding:0 4px 10px;line-height:1.45}
 
+/* 내 페이지 */
+.myself{display:flex;align-items:center;gap:14px;padding:14px 0 18px}
+.myself>div{flex:1;line-height:1.4}
+.myself .av.l{width:72px;height:72px}
+.myself h2{color:var(--text);font-size:var(--f22);font-weight:700;letter-spacing:-.03em}
+.myself .t{font-size:var(--f14)}
+.myself .edit{padding:0 14px;font-size:var(--f14)}
+.stats{display:flex}
+.stats button{flex:1;min-height:58px;color:var(--mute);font-size:var(--f13);line-height:1.45}
+.stats button+button{border-left:1px solid var(--line)}
+.stats b{display:block;color:var(--text);font-size:var(--f20);font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.wall{min-height:100%;margin:0 -16px;padding:0 16px;border-top:8px solid var(--fill)}
+.wall>h2{padding:18px 0 4px;color:var(--text);font-size:var(--f18);font-weight:700;letter-spacing:-.03em}
+.wall>h2 small{margin-left:3px;color:var(--brand);font-size:inherit}
+.wall .tab{padding:0 8px}
+/* 글 미리보기. 두 줄로 나란히, 인스타그램 프로필과 같은 4:5 비율 */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:14px}
+.tile{--tone:#7a5a00;--from:#fff8e1;--to:#ffefc4;position:relative;display:flex;flex-direction:column;gap:8px;aspect-ratio:4/5;padding:14px;overflow:hidden;border-radius:var(--r16);background:linear-gradient(160deg,var(--from),var(--to));color:var(--ink);text-align:left;transition:transform .15s}
+.tile:active{transform:scale(.98)}
+.tile.thanks{--tone:#a3335a;--from:#fff3f5;--to:#ffe0e8}
+.tile.share{--tone:#5b3a8c;--from:#f6f1fd;--to:#e6daf8}
+.tile>*{position:relative}
+.tile .top,.tile .foot,.tile .foot span{display:flex;align-items:center;gap:4px}
+.tile .top{min-height:22px;color:var(--tone);font-size:var(--f13);font-weight:700}
+.tile .kind{flex:1;white-space:nowrap}
+.tile .say{flex:1;min-height:0;overflow:hidden;line-height:1.5}
+.tile .say>*{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.tile .say b{-webkit-line-clamp:2;color:var(--text);font-size:var(--f16);font-weight:700;letter-spacing:-.03em;line-height:1.4}
+.tile .say span{-webkit-line-clamp:4;font-size:var(--f14);white-space:pre-line}
+.tile .say b+span{-webkit-line-clamp:3;margin-top:4px}
+.tile .foot{gap:8px;color:var(--sub);font-size:var(--f12);white-space:nowrap}
+.tile .foot span{gap:3px}
+.tile .foot span:first-child{flex:1}
+.tile>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile.pictured{background:var(--fill)}
+.tile.pictured::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(#0009,#0000 34%,#0000 38%,#000000c4)}
+.tile.pictured>:not(img){z-index:2}
+.tile.pictured :is(.top,.say,.say b,.foot){color:#fff}
+.tile.pictured .say{display:flex;flex-direction:column;justify-content:flex-end}
+.tile.pictured .say>*{flex:none}
+.tile.pictured .say span{-webkit-line-clamp:2}
+.tile.pictured .say b+span{display:none}
+
 /* 각종투표 */
 .tab .un{margin-left:5px}
 .pollrow{display:flex;align-items:center;gap:12px;width:calc(100% + 32px);margin:0 -16px;padding:16px;border-bottom:1px solid var(--rule);text-align:left;line-height:1.5}
@@ -996,6 +1039,9 @@ button.rule{width:100%;text-align:left}
 [data-theme=dark] .empty .art{width:132px;height:132px;margin:0 auto 18px;border-radius:var(--r16);opacity:.85;-webkit-mask:none;mask:none}
 /* 바탕이 흰 그림(말씀카드, 선물상자, 메달)은 검정 위에서 눈부시지 않게 조금 낮춘다. 교인이 올린 사진은 그대로 둔다 */
 [data-theme=dark] :is(.vc,.pic[src*="/gift"],.medal:not(.none)){filter:brightness(.86)}
+[data-theme=dark] .tile{--tone:#f2c879;--from:#2b2414;--to:#1f1b12}
+[data-theme=dark] .tile.thanks{--tone:#ffa3b8;--from:#301a22;--to:#22151a}
+[data-theme=dark] .tile.share{--tone:#c6b0f2;--from:#271f38;--to:#1c1828}
 [data-theme=dark] .medal.none img{opacity:.75;filter:grayscale(1) brightness(1.5)}
 [data-theme=dark] select.f{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23b1b1b7' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
 [data-theme=dark] :is(.peek .seg,.peek .point .apply){background:#00000080}

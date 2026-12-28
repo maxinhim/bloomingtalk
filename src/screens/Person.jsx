@@ -2,7 +2,6 @@ import { useCallback, useRef, useState } from 'react';
 import * as api from '../lib/api.js';
 import { go, isReturn } from '../lib/router.js';
 import { KINDS } from '../lib/kinds.js';
-import AppHeader from '../AppHeader.jsx';
 import { Avatar, BackHeader, Empty, Icon, Wait } from '../ui.jsx';
 import { MedalPair } from '../Medal.jsx';
 import Pull from '../Pull.jsx';
@@ -11,13 +10,12 @@ import { GiftSheet } from './Groups.jsx';
 
 const FILTERS = [['all', '전체'], ...Object.entries(KINDS).map(([key, k]) => [key, k.name])];
 
-// own이면 '내 페이지' 탭으로 연 내 프로필이다.
 // 한 사람의 프로필: 선물과 채팅, 그리고 그 사람이 쓴 글 가운데 내가 볼 수 있는 글
-export default function Person({ id, tab, own }) {
-  const key = own ? 'mypage' : `person-${id}`;
+export default function Person({ id, tab }) {
+  const key = `person-${id}`;
   // 글이나 채팅을 보고 돌아오면 보던 종류와 자리 그대로, 이름을 새로 누르면 맨 위부터 보여준다
   const [filter, setFilter] = useState(() => {
-    if (!own && !isReturn()) forget(key);
+    if (!isReturn()) forget(key);
     return remember(key).filter;
   });
   const [giving, setGiving] = useState(false);
@@ -48,7 +46,7 @@ export default function Person({ id, tab, own }) {
 
   return (
     <>
-      {own ? <AppHeader tab="mypage" title="내 페이지" /> : <BackHeader title="프로필" fallback={tab} />}
+      <BackHeader title="프로필" fallback={tab} />
       <Pull onRefresh={load} />
       <main {...main}>
         <Wait ready={!!data} failed={failed} onRetry={load} />
@@ -60,7 +58,7 @@ export default function Person({ id, tab, own }) {
               <h2>{person.name}</h2>
               {person.aff && <span className="t">{person.aff}</span>}
               <MedalPair counts={person.medals} mine={person.me} />
-              {person.me && <div className="reach"><button className="btn soft" onClick={() => go('me')}>내 정보</button></div>}
+              {person.me && <div className="reach"><button className="btn soft" onClick={() => go('mypage')}>내 페이지로 가기</button></div>}
               {!person.me && !person.active && <span className="t">지금은 선물이나 채팅을 할 수 없어요</span>}
               {!person.me && person.active && (
                 <div className="reach">

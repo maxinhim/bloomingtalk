@@ -42,7 +42,6 @@ export const logout = () => call('logout');
 export const saveMe = (name, farm) => call('saveMe', { name, farm });
 export const changePassword = (current, next) => call('changePassword', { current, next });
 export const badges = () => call('badges');
-export const countMine = () => call('countMine');
 
 // 사진 -------------------------------------------------------------------
 
