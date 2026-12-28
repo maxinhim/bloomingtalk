@@ -1,4 +1,3 @@
-import icon from './assets/icon.webp';
 import mark from './assets/mark.webp';
 import { go } from './lib/router.js';
 import { Avatar, Icon, useApp } from './ui.jsx';
@@ -16,7 +15,7 @@ export default function AppHeader({ tab, title }) {
   };
   return (
     <header>
-      <h1 className="home"><button onClick={goHome} aria-label={`${title}, 메인 화면으로`}>{tab === 'home' ? <img className="mark" src={mark} alt="" /> : <img src={icon} alt="" />}</button></h1>
+      <h1 className="home"><button onClick={goHome} aria-label={`${title}, 메인 화면으로`}><img src={mark} alt="" /></button></h1>
       <button className="purse" onClick={() => go('shop')} aria-label={`달란트 ${badges.talent}개, 상점 열기`}><img src={COIN} alt="" />{badges.talent}</button>
       <button className="ic" onClick={() => go(badges.messages && !badges.unread ? 'alerts-message' : 'alerts')} aria-label={news ? `알림 ${news}개` : '알림'}>
         <Icon name="bell" size={25} />{news > 0 && <span className="dot new" />}
