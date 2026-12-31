@@ -1,0 +1,128 @@
+// 말씀의숲. 사랑이톡 안의 iframe에서 도는 화면이고, 여기에서 시작한다
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+import '@fontsource/gowun-batang/400.css';
+import '@fontsource/gowun-batang/700.css';
+import '@fontsource/gaegu/700.css';
+import '@fontsource/poor-story/400.css';
+import '@fontsource/nanum-pen-script/400.css';
+import './style.css';
+import { A } from './actions.js';
+import { boardNews } from './board.js';
+import { rainSoon } from './chapel.js';
+import { ready } from './church.js';
+import { $, app } from './dom.js';
+import { hello } from './dress.js';
+import { drawAll } from './forest.js';
+import { host } from './host.js';
+import { frame, stop } from './loop.js';
+import { scene, setScene } from './scene.js';
+import { sound } from './sound.js';
+import { away, S, show } from './state.js';
+import { load, net, onNews, push, visit } from './sync.js';
+import { th } from './thumbs.js';
+import { cv, settleUp } from './touch.js';
+import { stopTour } from './tour.js';
+import { ui } from './ui-state.js';
+import { closeCard, closeSheet, draw, toast, view } from './ui.js';
+import { drawMe } from './walk.js';
+import * as W from './world.js';
+
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+// 시작하지 못한 까닭과 나갈 길을 함께 보여 준다
+function fail(text, again) {
+  $('#load').innerHTML = `<p>${text}</p><div class="btns col">${
+    again ? '<button class="btn" data-a="again">다시 시도</button>' : ''
+  }<button class="btn lite" data-a="out">돌아가기</button></div>`;
+}
+
+// 숲을 열었을 때와 다시 돌아왔을 때 전할 소식
+function news() {
+  if (away) return;
+  rainSoon();
+  const names = [...new Set(net.helps.map((h) => h.name))];
+  if (names.length) toast(`<b>${names[0]}님</b>${names.length > 1 ? ` 외 ${names.length - 1}명` : ''}이 밭에 물을 주었어요`, th.can());
+  boardNews();
+}
+
+async function start() {
+  // 주소로 바로 들어왔으면 사랑이톡의 말씀의숲으로 보낸다
+  if (!host) return location.replace('/#forest');
+  let guest;
+  try {
+    [, guest] = await Promise.all([load(true), host.visit && visit(host.visit), Promise.race([ready, wait(2500)])]);
+  } catch (e) {
+    return fail(host.errorText(e), true);
+  }
+  try {
+    setScene(W.init(cv));
+    const fit = () => W.resize(app.clientWidth, app.clientHeight);
+    fit();
+    new ResizeObserver(fit).observe(app);
+    guest ? show(...guest) : show(S, null);
+    drawAll();
+    drawMe();
+    draw();
+    requestAnimationFrame(frame);
+  } catch (e) {
+    console.error(e);
+    return fail('이 기기에서는 입체 화면을 그릴 수 없어요');
+  }
+  await wait(250);
+  $('#load').classList.add('gone');
+  await wait(650);
+  if (!away) hello();
+  news();
+}
+
+// 서버의 숲을 다시 받는다. 다른 기기에서 가꾼 것이면 화면도 새로 그린다
+let seen = Date.now();
+async function refresh(force) {
+  if (await load(force)) {
+    stopTour();
+    if (ui.draft) scene.remove(ui.draft.o);
+    ui.draft = ui.mode = ui.brush = null;
+    closeCard();
+    closeSheet();
+    view();
+    if (!away) {
+      show(S, null);
+      drawAll();
+    }
+    drawMe();
+  }
+  seen = Date.now();
+  draw();
+}
+
+onNews((code) => {
+  if (code === 'offline') { toast('인터넷이 끊겨 아직 저장하지 못했어요. 연결되면 저장할게요'); }
+  else if (code === 'back') { toast('다시 연결되어 숲을 저장했어요'); }
+  else if (code) {
+    toast(host.errorText({ code }));
+    return refresh(true).catch(() => {});
+  }
+  draw();
+});
+
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || Date.now() - seen < 60000) return;
+  try {
+    await push();
+    await refresh();
+    news();
+  } catch {}
+});
+
+// 바깥(src/screens/Forest.jsx)이 부른다
+window.forest = {
+  back: A.back,
+  leave() {
+    settleUp();
+    stop();
+    sound.close();
+    W.close();
+  },
+};
+
+start();

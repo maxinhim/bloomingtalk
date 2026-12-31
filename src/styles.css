@@ -1064,3 +1064,18 @@ button.rule{width:100%;text-align:left}
 [data-theme=dark] .bubble::before{background:var(--pop)}
 /* 검정 위에서는 그림자가 보이지 않으니, 아래에서 올라오는 창은 한 단계 밝은 판으로 띄운다 */
 [data-theme=dark] #sheet>div{--bg:#1c1c1f;--page:#1c1c1f;--card:#1c1c1f;--fill:#29292d;--tint:#313136;--line:#38383d;--pop:#4a4a51}
+
+/* 내 페이지에서 말씀의숲으로 들어가는 문 */
+.door{display:flex;align-items:center;gap:12px;width:100%;margin:-6px 0 14px;padding:10px 12px 10px 10px;border-radius:var(--r16);background:var(--fill);text-align:left;line-height:1.35}
+.door img{flex:none;width:56px;height:56px;border-radius:var(--r12)}
+.door>span{flex:1}
+.door b{display:block;color:var(--text);font-size:var(--f16);font-weight:700}
+.door .t{font-size:var(--f14)}
+.door svg{flex:none;color:var(--mute)}
+.door:active{opacity:.75}
+[data-theme=dark] .door img{filter:brightness(.86)}
+
+/* 말씀의숲. 숲은 iframe 안에서 돌고, i는 화면 가장자리의 안전한 자리를 재는 칸이다 */
+.forest{position:absolute;inset:0;background:#9fd6f5}
+.forest iframe{display:block;width:100%;height:100%;border:0}
+.forest i{position:absolute;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}

@@ -23,4 +23,7 @@ const serveApi = ({ middlewares, config }) => {
 };
 const localApi = { name: 'local-api', configureServer: serveApi, configurePreviewServer: serveApi };
 
-export default defineConfig({ plugins: [react(), siteUrl, localApi] });
+export default defineConfig({
+  plugins: [react(), siteUrl, localApi],
+  build: { rolldownOptions: { input: ['index.html', 'forest.html'] } }, // forest.html은 말씀의숲(src/forest)
+});

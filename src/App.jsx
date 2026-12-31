@@ -28,6 +28,7 @@ import Org from './screens/Org.jsx';
 import { Ride, RideAsk, RideForm, Rides } from './screens/Rides.jsx';
 import RidePlan from './screens/RidePlan.jsx';
 import { Poll, PollForm, Polls, PollVotes } from './screens/Polls.jsx';
+import Forest from './screens/Forest.jsx';
 
 const FONT_SIZES = { normal: '17px', large: '19px', huge: '21px' };
 const loadFont = () => {
@@ -198,6 +199,9 @@ function Main() {
     nav = false;
   } else if (['people', 'shop', 'talent', 'streak', 'org'].includes(page)) {
     screen = { people: <People key={route} id={Number(arg)} />, shop: <Shop tab={tab} to={route.slice('shop-'.length)} />, talent: <Talent />, streak: <Streak />, org: <Org /> }[page];
+  } else if (page === 'forest') {
+    screen = <Forest key={route} visit={route.slice('forest-'.length)} />;
+    nav = false;
   } else if (page === 'me' && arg === 'edit') {
     screen = <MeEdit />;
     nav = false;

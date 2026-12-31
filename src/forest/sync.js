@@ -1,0 +1,116 @@
+import { priceOf, STICKERS } from '../../shared/forest.js';
+import { clean, cleanLook } from './clean.js';
+import { host } from './host.js';
+import { fresh, growAll, receive, S, setClock, setS } from './state.js';
+import { ui } from './ui-state.js';
+
+// ── 서버에서 불러오고 저장하는 일 ──
+
+// 서버가 맡은 것: 달란트, 내 게시판의 포스트잇, 오늘 글을 쓰면 받을 달란트, 지금까지 단비가 된 글의 수
+export const net = { talent: 0, notes: [], reward: {}, rain: { total: 0, today: 0 }, is_open: false, helps: [] };
+
+const plain = (t) => String(t).replace(/[<>&"'`]/g, '');
+const noteOf = (n) => ({
+  id: n.id,
+  by: n.by === host.me.id ? 'me' : n.by,
+  name: plain(n.name),
+  look: cleanLook(n.look),
+  t: n.body,
+  p: n.paper,
+  f: n.pen,
+  s: STICKERS.includes(n.sticker) ? n.sticker : '',
+  h: n.thanked,
+  x: !n.is_read,
+});
+
+const tab = Date.now().toString(36) + Math.random().toString(36).slice(2);
+let loaded = false;
+let rev = 0;
+let n = 0; // 이 창에서 몇 번째 저장인지
+let heard = 0; // 답을 받은 것 가운데 가장 나중 것
+let bills = []; // 아직 치르지 않은 것 [번호, 종류, 이름]
+let bill = 0;
+let dirty = false;
+let since = 0; // 저장하지 않은 것이 생긴 때
+let timer;
+let failing = false;
+let tell = () => {}; // 달란트가 바뀌었거나 저장에 문제가 있을 때 화면에 알린다
+export const onNews = (fn) => {
+  tell = fn;
+};
+const owed = () => bills.reduce((sum, [, kind, key]) => sum + priceOf(kind, key), 0);
+
+// 숲을 불러온다. 보던 숲을 서버에 있는 것으로 바꾸었으면 true다. 그대로 두고 소식만 받으려면 force를 주지 않는다
+export async function load(force) {
+  const r = await host.api.getForest();
+  setClock(r.now);
+  const other = force || !loaded || r.rev !== rev;
+  if (other) {
+    loaded = true;
+    rev = r.rev;
+    bills = [];
+    dirty = false;
+    // 오늘 쓴 글은 단비로 받을 수 있게 남겨 둔다
+    setS(r.state ? clean(r.state) : { ...fresh(), wrote: r.rain.total - r.rain.today });
+  }
+  Object.assign(net, { talent: r.talent - owed(), notes: r.notes.map(noteOf), reward: r.reward, rain: r.rain, is_open: r.is_open });
+  // 이웃이 준 물을 받는다
+  net.helps = r.helps.filter((h) => h.id > S.help).map((h) => ({ ...h, name: plain(h.name) }));
+  if (net.helps.length) {
+    receive(S, net.helps);
+    S.help = net.helps.at(-1).id;
+    save();
+  }
+  return other;
+}
+
+export async function visit(id) {
+  const r = await host.api.visitForest(id), o = clean(r.state);
+  receive(o, r.helps);
+  growAll(o);
+  return [o, { id: r.id, name: plain(r.name), look: o.look, msg: o.board.me, pray: o.board.pray, notes: r.notes.map(noteOf), watered: r.watered }];
+}
+
+export async function neighbors() {
+  return (await host.api.forestPeople()).map((p) => ({ id: p.id, name: plain(p.name), look: cleanLook(p.look), sky: p.sky, msg: p.msg }));
+}
+
+// 산 것을 적어 두었다가 저장할 때 한꺼번에 치른다
+export function charge(kind, key) {
+  bills.push([++bill, kind, key]);
+  net.talent -= priceOf(kind, key);
+}
+
+// 손을 멈추면 5초 뒤에, 계속 가꾸는 동안에도 30초마다 저장한다. 화면을 떠날 때는 바로 저장한다(touch.js)
+export function save() {
+  if (!dirty) since = Date.now();
+  dirty = true;
+  clearTimeout(timer);
+  timer = setTimeout(push, Math.max(0, Math.min(5000, since + 30000 - Date.now())));
+}
+
+// 옮기려고 손에 든 소품도 제자리에 두고 저장한다
+const whole = () => ui.draft?.item ? { ...S, items: [...S.items, ui.draft.item] } : S;
+export async function push() {
+  clearTimeout(timer);
+  if (!dirty) return;
+  dirty = false;
+  const no = ++n, last = bill;
+  try {
+    const r = await host.api.saveForest({ tab, n: no, rev, help: S.help, state: whole(), bills });
+    if (no < heard) return;
+    heard = no;
+    rev = r.rev;
+    bills = bills.filter(([i]) => i > last);
+    net.talent = r.talent - owed();
+    tell(failing ? 'back' : '');
+    failing = false;
+  } catch (e) {
+    // 다른 기기에서 먼저 저장했거나 달란트가 모자라면 서버에 있는 숲으로 되돌린다
+    if (e.code && !/^(server|db_limit|no_db|signed_out)$/.test(e.code)) return tell(e.code);
+    dirty = true;
+    timer = setTimeout(push, 10000);
+    if (!failing) tell('offline');
+    failing = true;
+  }
+}

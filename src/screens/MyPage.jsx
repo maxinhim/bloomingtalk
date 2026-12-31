@@ -10,6 +10,7 @@ import AppHeader from '../AppHeader.jsx';
 import Chips from '../Chips.jsx';
 import { MedalPair } from '../Medal.jsx';
 import Pull from '../Pull.jsx';
+import forestPic from '../assets/forest/door.webp';
 import { Avatar, Empty, Icon, ShareBadge, useApp, Wait } from '../ui.jsx';
 import { PAGE, remember, useRemembered } from './Feed.jsx';
 
@@ -25,10 +26,11 @@ export default function MyPage() {
   const fetch = useCallback(async (old) => {
     refreshBadges();
     count.current = Math.max(count.current, old?.posts?.length ?? 0);
-    const [person, streak, feed] = await Promise.all([
+    const [person, streak, feed, forest] = await Promise.all([
       api.getProfile(me.id), api.getStreak(), api.listPosts({ author: me.id, kind: filter === 'all' ? undefined : filter, count: count.current }),
+      api.forestDoor().catch(() => null),
     ]);
-    return { person, streak, ...feed };
+    return { person, streak, forest, ...feed };
   }, [me.id, filter, refreshBadges]);
   const { data, setData, failed, load, main } = useRemembered('mypage', filter, fetch);
   const total = (name) => (name === 'all' ? Object.keys(KINDS).reduce((n, k) => n + total(k), 0) : data?.person.counts[name] ?? 0);
@@ -70,6 +72,7 @@ export default function MyPage() {
               <button onClick={() => go('talent')}><b>{badges.talent}</b>내 달란트</button>
             </div>
             <MedalPair counts={data.person.medals} mine />
+            {data.forest && <ForestDoor {...data.forest} />}
             <section className="wall" ref={wall} {...swipe}>
               <h2>내가 쓴 글 <small>{total('all')}</small></h2>
               <Chips options={FILTERS} value={filter} onChoose={choose} />
@@ -84,6 +87,20 @@ export default function MyPage() {
     </>
   );
 }
+
+// 말씀의숲으로 들어가는 문. 지금 숲에 있는 일을 하나만 알려 준다
+const ForestDoor = ({ fresh, notes, ripe, dry }) => (
+  <button className="door" onClick={() => go('forest')}>
+    <img src={forestPic} alt="" />
+    <span>
+      <b>말씀의숲</b>
+      <span className="t">
+        {fresh ? '나만의 숲을 가꿔 보세요' : notes ? `게시판에 새 글이 ${notes}개 있어요` : ripe ? '다 익은 열매를 거두어 주세요' : dry ? '밭이 물을 기다려요' : '숲이 조용히 자라고 있어요'}
+      </span>
+    </span>
+    <Icon name="next" />
+  </button>
+);
 
 // 글 하나의 미리보기. 사진이 있으면 사진을 가득 채우고, 없으면 옅은 바탕 하나에 글을 크게 보여준다. 종류는 작은 아이콘의 모양과 색으로 구별한다
 const LOCKS = { community: '공동체만', farm: '목장만', me: '나만 보기' };

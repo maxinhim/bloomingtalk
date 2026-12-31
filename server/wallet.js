@@ -68,12 +68,18 @@ export const store = (q, user, items) => q.run(
 
 export const take = (q, user, item) => q.run('update inventory set qty = qty - 1 where user_id = $1 and item = $2 and qty > 0', [user, item]);
 
+// 가진 만큼만 쓰고, 남은 달란트를 돌려준다
+export async function spend(q, user, amount, note, rule) {
+  const { talent } = await lock(q, user);
+  need(talent >= amount, 'poor');
+  await record(q, user, -amount, note, rule);
+  return talent - amount;
+}
+
 export async function buy(q, user, id) {
   const item = getItem(id);
   need(item && !item.retired);
-  const { talent } = await lock(q, user);
-  need(talent >= item.price, 'poor');
-  await record(q, user, -item.price, `${itemLabel(item)} 구매`);
+  await spend(q, user, item.price, `${itemLabel(item)} 구매`);
   await store(q, user, [id]);
 }
 

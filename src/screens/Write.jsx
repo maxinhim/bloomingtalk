@@ -227,9 +227,12 @@ function Editor({ kind, original, sermon, farms, initial, kept = [] }) {
         const list = sermon ? `board-${sermon.id}` : kind;
         forget(list);
         if (sermon) forget('morning');
-        if (grown) cheer({ ...grown, earned, at: list });
+        // 말씀의숲에서 쓰러 왔으면 그 숲으로 돌아간다
+        const { from } = window.history.state ?? {};
+        const next = from === 'forest' ? from : list;
+        if (grown) cheer({ ...grown, earned, at: next });
         else say('올렸어요');
-        finish(list);
+        finish(next);
       }
     } catch (err) {
       wrong.failed(err);
