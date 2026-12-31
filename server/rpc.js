@@ -23,7 +23,7 @@ const ALERT = `select n.id, n.kind, n.item, n.is_read, n.created_at, n.actor_id,
     from notifications n join users a on a.id = n.actor_id left join posts p on p.id = n.post_id left join groups g on g.id = n.group_id left join rides r on r.id = n.ride_id left join polls v on v.id = n.poll_id
     where n.user_id = $1 and ${SHOWN} and (p.id is null or ${posts.VISIBLE})`;
 
-// 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트, 승인 대기(대표 관리자), 차량 배정을 기다리는 인원(관리자), 아직 하지 않은 투표.
+// 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트, 승인 대기(대표 관리자), 차량 배정을 기다리는 인원(관리자), 아직 하지 않은 투표. forest_news는 말씀의숲 안내 창을 띄울 때인지.
 // news는 아직 보지 않은 것 가운데 종류마다 가장 나중 것 하나다
 async function badges(_a, u) {
   const { activity, room, direct: talk, deal: item, due, ...counts } = await db.one(`select talent,
@@ -31,6 +31,7 @@ async function badges(_a, u) {
     case when $3 then (select count(*) from users where status = 'pending') else 0 end as pending,
     case when $4 then (select coalesce(sum(a.people), 0) from ride_asks a join rides r on r.id = a.ride_id
       where a.stop is null and r.day >= (now() at time zone 'Asia/Seoul')::date) else 0 end as waiting,
+    (select is_open and news_until > now() from forest_settings) as forest_news,
     ${polls.UNVOTED} as polls, ${polls.DUE} as due,
     (select row_to_json(x) from (${ALERT} and not n.is_read order by n.id desc limit 1) x) as activity,
     ${NEWEST}

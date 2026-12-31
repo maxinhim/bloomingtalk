@@ -991,6 +991,10 @@ button.rule{width:100%;text-align:left}
 .ways{display:grid;gap:8px;padding:0 0 8px 18px;list-style:disc;color:var(--sub);font-size:var(--f15);line-height:1.6}
 .cheer{display:grid;justify-items:center;padding:8px 0}
 .cheer .medal{width:136px;height:136px;animation:medal .6s var(--ease)}
+#sheet .pair{margin:0}
+.pair.wide>:first-child{flex:1.7}
+.newforest~p{outline:0}
+.newforest{display:block;width:100%;aspect-ratio:16/9;max-height:34vh;object-fit:cover;border-radius:var(--r16);margin-bottom:6px}
 @keyframes medal{from{opacity:0;transform:scale(.4) rotate(-14deg)}60%{transform:scale(1.08)}}
 
 /* 다크모드에서 색 이름만으로 바뀌지 않는 것 */

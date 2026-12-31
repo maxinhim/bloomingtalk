@@ -177,6 +177,7 @@ export async function forestDoor(_a, u) {
   return plots ? { ...fieldNews(plots, Date.now()), notes } : { fresh: true };
 }
 
+// 열면 그때부터 일주일 동안 새로 생겼다는 안내 창이 뜬다(src/ForestNews.jsx)
 export const openForest = async ({ on }) => {
-  await db.run('update forest_settings set is_open = $1', [on === true]);
+  await db.run("update forest_settings set is_open = $1, news_until = case when $1 then now() + interval '7 days' end where is_open <> $1", [on === true]);
 };
