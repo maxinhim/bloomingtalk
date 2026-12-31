@@ -13,6 +13,7 @@ import Pull from '../Pull.jsx';
 import forestPic from '../assets/forest/door.webp';
 import { Avatar, Empty, Icon, ShareBadge, useApp, Wait } from '../ui.jsx';
 import { PAGE, remember, useRemembered } from './Feed.jsx';
+import { preloadForest } from './Forest.jsx';
 
 const FILTERS = [['all', '전체'], ...Object.entries(KINDS).map(([key, k]) => [key, k.name])];
 
@@ -33,6 +34,7 @@ export default function MyPage() {
     return { person, streak, forest, ...feed };
   }, [me.id, filter, refreshBadges]);
   const { data, setData, failed, load, main } = useRemembered('mypage', filter, fetch);
+  useEffect(() => { if (data?.forest) preloadForest(); }, [!data?.forest]);
   const total = (name) => (name === 'all' ? Object.keys(KINDS).reduce((n, k) => n + total(k), 0) : data?.person.counts[name] ?? 0);
 
   // 받아 둔 글에서 먼저 골라 보여주고 나머지는 이어서 받는다. 글을 내려 보던 중이면 글의 처음으로 간다

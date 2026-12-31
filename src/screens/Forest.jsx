@@ -1,6 +1,7 @@
 // 말씀의숲. 입체 화면은 따로 도는 페이지(forest.html, src/forest)이고, 여기에서 그 페이지를 띄워 사톡과 잇는다
 import { useLayoutEffect, useRef } from 'react';
 import * as api from '../lib/api.js';
+import intro from '../assets/forest/intro.webp';
 import { errorText } from '../lib/format.js';
 import { back, go, holdLeaving } from '../lib/router.js';
 import { useApp } from '../ui.jsx';
@@ -9,6 +10,9 @@ import { useApp } from '../ui.jsx';
 let saving;
 export const forestSaved = () => Promise.resolve(saving).catch(() => {});
 
+// 숲으로 가는 단추가 보이는 화면에서 시작 화면의 그림을 미리 받아 둔다
+export const preloadForest = () => { new Image().src = intro; };
+
 // 달란트 상점에 보여주는 지금의 내 숲. 보기만 하고 아무것도 바꾸거나 저장하지 않는다
 export function ForestView() {
   const { me } = useApp();
@@ -16,6 +20,7 @@ export function ForestView() {
   useLayoutEffect(() => {
     const el = frame.current;
     window.forestHost = { api, me, view: true, errorText, hold() {} };
+    preloadForest();
     return () => {
       el.contentWindow.forest?.leave();
       delete window.forestHost;

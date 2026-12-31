@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import pic from './assets/forest/news.webp';
 import { koreaToday } from './lib/dates.js';
 import { go } from './lib/router.js';
+import { preloadForest } from './screens/Forest.jsx';
 import { Sheet, useApp } from './ui.jsx';
 
 // 말씀의숲이 새로 생겼다고 알리는 창. 모든 교인에게 연 뒤 일주일 동안(서버가 정한다) 앱을 열 때마다 한 번 띄운다.
@@ -22,6 +23,7 @@ export default function ForestNews({ here }) {
     document.addEventListener('visibilitychange', onShow);
     return () => document.removeEventListener('visibilitychange', onShow);
   }, []);
+  useEffect(() => { if (badges.forest_news) preloadForest(); }, [badges.forest_news]);
   if (!here || !badges.forest_news || seen || localStorage.getItem(HIDE) === koreaToday()) return null;
 
   const close = () => setSeen(true);
