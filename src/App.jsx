@@ -21,7 +21,7 @@ import Sermon from './screens/Sermon.jsx';
 import SermonForm from './screens/SermonForm.jsx';
 import { ClubForm, People } from './screens/Groups.jsx';
 import Chat, { Deal, Direct } from './screens/Chat.jsx';
-import Shop, { Give } from './screens/Shop.jsx';
+import Shop from './screens/Shop.jsx';
 import Talent from './screens/Talent.jsx';
 import Streak, { Cheer } from './screens/Streak.jsx';
 import Org from './screens/Org.jsx';
@@ -194,13 +194,10 @@ function Main() {
   } else if (page === 'club' && arg) {
     screen = <ClubForm key={route} id={Number(arg)} />;
     nav = false;
-  } else if (page === 'give' && arg) {
-    screen = <Give key={route} itemId={arg} to={route.split('-').slice(2).join('-')} />;
-    nav = false;
   } else if (['people', 'shop', 'talent', 'streak', 'org'].includes(page)) {
-    screen = { people: <People key={route} id={Number(arg)} />, shop: <Shop tab={tab} to={route.slice('shop-'.length)} />, talent: <Talent />, streak: <Streak />, org: <Org /> }[page];
+    screen = { people: <People key={route} id={Number(arg)} />, shop: <Shop tab={tab} />, talent: <Talent />, streak: <Streak />, org: <Org /> }[page];
   } else if (page === 'forest') {
-    screen = <Forest key={route} visit={route.slice('forest-'.length)} />;
+    screen = <Forest key={route} to={route.slice('forest-'.length)} />;
     nav = false;
   } else if (page === 'me' && arg === 'edit') {
     screen = <MeEdit />;

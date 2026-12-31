@@ -83,6 +83,7 @@ export function charge(kind, key) {
 
 // 손을 멈추면 5초 뒤에, 계속 가꾸는 동안에도 30초마다 저장한다. 화면을 떠날 때는 바로 저장한다(touch.js)
 export function save() {
+  if (host.view) return; // 상점의 미리보기는 아무것도 바꾸지 않는다
   if (!dirty) since = Date.now();
   dirty = true;
   clearTimeout(timer);

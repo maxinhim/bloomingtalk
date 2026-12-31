@@ -62,6 +62,7 @@ async function start() {
     guest ? show(...guest) : show(S, null);
     drawAll();
     drawMe();
+    if (host.view) ui.mode = 'view', app.classList.add('view');
     draw();
     requestAnimationFrame(frame);
   } catch (e) {
@@ -71,7 +72,8 @@ async function start() {
   await wait(250);
   $('#load').classList.add('gone');
   await wait(650);
-  if (!away) hello();
+  if (host.view) return;
+  if (!away) (S.step || S.guide > 2) && host.open ? A[host.open]() : hello();
   news();
 }
 
@@ -106,7 +108,7 @@ onNews((code) => {
 });
 
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden || Date.now() - seen < 60000) return;
+  if (host.view || document.hidden || Date.now() - seen < 60000) return;
   try {
     await push();
     await refresh();

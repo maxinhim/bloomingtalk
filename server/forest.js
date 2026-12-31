@@ -1,5 +1,5 @@
 import { fieldNews, MSG_MAX, NOTE_MAX, PAPERS, PENS, PLOTS, PRAY_MAX, priceOf, SHOWN, STICKERS } from '../shared/forest.js';
-import { RULES } from '../shared/shop.js';
+import { RULES } from '../shared/talent.js';
 import { nextBonus } from '../shared/streak.js';
 import { db, tx } from './db.js';
 import { need } from './fail.js';

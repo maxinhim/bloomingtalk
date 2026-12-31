@@ -5,8 +5,30 @@ import { errorText } from '../lib/format.js';
 import { back, go, holdLeaving } from '../lib/router.js';
 import { useApp } from '../ui.jsx';
 
-// visit은 바로 놀러 갈 이웃의 번호. 없으면 내 숲을 연다
-export default function Forest({ visit }) {
+// 숲을 떠나며 보낸 저장이 끝나기를 기다린다. 상점이 방금 가꾼 숲과 남은 달란트를 보여줄 수 있게 한다
+let saving;
+export const forestSaved = () => Promise.resolve(saving).catch(() => {});
+
+// 달란트 상점에 보여주는 지금의 내 숲. 보기만 하고 아무것도 바꾸거나 저장하지 않는다
+export function ForestView() {
+  const { me } = useApp();
+  const frame = useRef(null);
+  useLayoutEffect(() => {
+    const el = frame.current;
+    window.forestHost = { api, me, view: true, errorText, hold() {} };
+    return () => {
+      el.contentWindow.forest?.leave();
+      delete window.forestHost;
+    };
+  }, []);
+  return <iframe ref={frame} src="/forest.html" title="지금의 내 말씀의숲" tabIndex={-1} inert />;
+}
+
+// to는 바로 놀러 갈 이웃의 번호나, 열자마자 펼칠 판(deco, look). 없으면 내 숲을 연다
+const PANELS = ['deco', 'look'];
+export default function Forest({ to }) {
+  const open = PANELS.includes(to) ? to : '';
+  const visit = open ? '' : to;
   const { me } = useApp();
   const frame = useRef(null);
   const edges = useRef(null);
@@ -15,7 +37,8 @@ export default function Forest({ visit }) {
     const el = frame.current;
     let release = () => {};
     window.forestHost = {
-      api, me, visit, errorText, go,
+      api: { ...api, saveForest: (fields) => (saving = api.saveForest(fields)) },
+      me, visit, open, errorText, go,
       leave: () => back('mypage'),
       // 숲 위에 메달 안내 같은 창이 떠 있는지
       covered: () => !!document.getElementById('sheet'),

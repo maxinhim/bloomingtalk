@@ -1,4 +1,4 @@
-import { RULES } from '../shared/shop.js';
+import { RULES } from '../shared/talent.js';
 import { nextBonus, nextCount } from '../shared/streak.js';
 import * as api from './lib/api.js';
 import { go } from './lib/router.js';

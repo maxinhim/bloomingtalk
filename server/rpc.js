@@ -11,20 +11,23 @@ import * as posts from './posts.js';
 import { setAvatar } from './photo.js';
 import { dropPush, pushKey, savePush } from './push.js';
 import * as rides from './rides.js';
-import { LOG_PAGE, RULES } from '../shared/shop.js';
-import { buy, lock, take, store, streakOf, TODAY } from './wallet.js';
+import { LOG_PAGE, RULES } from '../shared/talent.js';
+import { streakOf, TODAY } from './wallet.js';
 
 const me = (_a, user) => user && { id: user.id, name: user.name, avatar: user.avatar, status: user.status, is_admin: user.is_admin, is_owner: user.is_owner, farm_id: user.farm_id, is_pastor: !!user.is_pastor, is_dept: !!user.is_dept, pastor_title: user.pastor_title, community_id: user.community_id, aff: user.aff, groups: user.groups };
 
+// 스티커와 선물은 없앴다. 전에 온 알림은 남아 있어도 보여주지 않는다
+const SHOWN = "n.kind not in ('sticker', 'gift')";
+
 const ALERT = `select n.id, n.kind, n.item, n.is_read, n.created_at, n.actor_id, n.post_id, n.group_id, n.ride_id, r.title as ride, n.poll_id, v.title as poll, a.name as actor, a.avatar, p.kind as post_kind, g.name as group_name
     from notifications n join users a on a.id = n.actor_id left join posts p on p.id = n.post_id left join groups g on g.id = n.group_id left join rides r on r.id = n.ride_id left join polls v on v.id = n.poll_id
-    where n.user_id = $1 and (p.id is null or ${posts.VISIBLE})`;
+    where n.user_id = $1 and ${SHOWN} and (p.id is null or ${posts.VISIBLE})`;
 
 // 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트, 승인 대기(대표 관리자), 차량 배정을 기다리는 인원(관리자), 아직 하지 않은 투표.
 // news는 아직 보지 않은 것 가운데 종류마다 가장 나중 것 하나다
 async function badges(_a, u) {
   const { activity, room, direct: talk, deal: item, due, ...counts } = await db.one(`select talent,
-    (select count(*) from notifications where user_id = $1 and not is_read) as unread, ${UNREAD} as messages,
+    (select count(*) from notifications n where user_id = $1 and not is_read and ${SHOWN}) as unread, ${UNREAD} as messages,
     case when $3 then (select count(*) from users where status = 'pending') else 0 end as pending,
     case when $4 then (select coalesce(sum(a.people), 0) from ride_asks a join rides r on r.id = a.ride_id
       where a.stop is null and r.day >= (now() at time zone 'Asia/Seoul')::date) else 0 end as waiting,
@@ -42,20 +45,9 @@ async function alerts(_a, u) {
   return rows;
 }
 
-async function shop(_a, u) {
-  const [{ talent }, inventory, gifts] = await Promise.all([
-    db.one('select talent from users where id = $1', [u.id]),
-    db.rows('select item, qty from inventory where user_id = $1 and qty > 0', [u.id]),
-    db.rows(`select x.id, x.item, x.body, x.created_at, x.from_id = $1 as sent, w.id as other_id, w.name as other from gifts x
-      join users w on w.id = case when x.from_id = $1 then x.to_id else x.from_id end
-      where $1 in (x.from_id, x.to_id) order by x.id desc limit 30`, [u.id]),
-  ]);
-  return { talent, inventory: Object.fromEntries(inventory.map((i) => [i.item, i.qty])), gifts };
-}
-
 // 달란트 내역을 새것부터. 하루에 여러 번 받거나 쓰는 것(댓글, 말씀의숲 등)은 날마다 한 줄로 합쳐 times에 횟수(도로 빠진 것은 뺀다)를 적고, 받았다가 도로 빠져 0이 된 줄은 뺀다.
 // filter가 in이면 받은 것만, out이면 쓴 것만, before가 있으면 그보다 앞의 것
-const OFTEN = [...Object.keys(RULES).filter((r) => RULES[r].daily !== 1), 'forest'];
+const OFTEN = [...Object.keys(RULES).filter((r) => RULES[r].daily !== 1), 'sticker', 'forest']; // sticker는 없애기 전의 내역
 const talentLog = ({ filter, before }, u) => db.rows(`select max(id) as id, rule, coalesce(max(note) filter (where amount > 0), max(note)) as note, sum(amount) as amount, max(created_at) as created_at,
     sum(sign(amount))::int as times
   from ledger where user_id = $1
@@ -79,25 +71,13 @@ async function streak(_a, u) {
   return { morning, thanks, medals };
 }
 
-const buyItem = (a, u) => tx((q) => buy(q, u.id, a.item));
-
-const gift = (a, u) => tx(async (q) => {
-  const body = typeof a.body === 'string' ? a.body.trim() : '';
-  need(a.to !== u.id && await q.one("select 1 from users where id = $1 and status = 'approved'", [a.to]), 'gone', 404);
-  await lock(q, u.id);
-  need(await take(q, u.id, a.item), 'no_item');
-  await store(q, a.to, [a.item]);
-  await q.run('insert into gifts (from_id, to_id, item, body) values ($1, $2, $3, $4)', [u.id, a.to, a.item, body]);
-  await q.run("insert into notifications (user_id, actor_id, kind, item) values ($1, $2, 'gift', $3)", [a.to, u.id, a.item]);
-});
-
 // 누구나 / 로그인한 사람 / 승인된 교인 / 관리자 / 대표 관리자
 const OPEN = { me, org: groups.org, joinInfo: auth.joinInfo };
 const ACCOUNT = { signup: auth.signup, login: auth.login, logout: auth.logout };
 const MEMBER = {
-  badges, alerts, shop, talent, talentLog, streak, gift, buy: buyItem, changePassword: auth.changePassword,
+  badges, alerts, talent, talentLog, streak, changePassword: auth.changePassword,
   posts: posts.posts, post: posts.post, savePost: posts.savePost, deletePost: posts.deletePost, setShareStatus: posts.setShareStatus,
-  decorate: posts.decorate, stick: posts.stick, unstick: posts.unstick, setLike: posts.setLike, comments: posts.comments, addComment: posts.addComment, deleteComment: posts.deleteComment,
+  setLike: posts.setLike, comments: posts.comments, addComment: posts.addComment, deleteComment: posts.deleteComment,
   profile: posts.profile, boards: posts.boards, sermon: posts.sermon, latestSermon: posts.latestSermon,
   groups: groups.groups, people: groups.people, circle: groups.circle, saveClub: groups.saveClub, deleteClub: groups.deleteClub,
   applyClub: groups.applyClub, leaveClub: groups.leaveClub, answerClub: groups.answerClub, chat: groups.chat, say: groups.say, saveMe: groups.saveMe, setAvatar,

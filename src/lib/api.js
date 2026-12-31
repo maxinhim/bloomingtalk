@@ -124,10 +124,6 @@ export async function savePost({ photos, ...fields }) {
 export const deletePost = (id) => call('deletePost', { id });
 export const setShareStatus = (id, status) => call('setShareStatus', { id, status });
 export const setLike = (id, on) => call('setLike', { id, on });
-export const decorate = (id, change) => call('decorate', { id, ...change });
-
-export const stick = (id, item) => call('stick', { id, item });
-export const unstick = (id, sticker) => call('unstick', { id, sticker });
 
 export const listComments = (id) => call('comments', { id });
 export const addComment = (id, body) => call('addComment', { id, body });
@@ -154,15 +150,12 @@ export const answerClub = (id, user, accept) => call('answerClub', { id, user, a
 export const getChat = (id, range) => call('chat', { id, ...range });
 export const say = (id, body) => call('say', { id, body });
 
-// 알림, 달란트, 상점 ---------------------------------------------------------
+// 알림, 달란트 ---------------------------------------------------------
 
 export const listAlerts = () => call('alerts');
-export const getShop = () => call('shop');
 export const getTalent = () => call('talent');
 export const getTalentLog = (filter, before) => call('talentLog', { filter, before });
 export const getStreak = () => call('streak');
-export const buy = (item) => call('buy', { item });
-export const gift = (to, item, body) => call('gift', { to, item, body });
 
 // 메인 화면의 교회 광고
 export const getNotice = () => call('notice');

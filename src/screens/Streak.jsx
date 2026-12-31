@@ -1,5 +1,5 @@
 import * as api from '../lib/api.js';
-import { RULES } from '../../shared/shop.js';
+import { RULES } from '../../shared/talent.js';
 import { MEDAL_KINDS, medalAt, MEDALS } from '../../shared/medal.js';
 import { BONUS, BONUS_MAX, bonusAt, STREAK_KINDS } from '../../shared/streak.js';
 import { BackHeader, Icon, Sheet, useLoad, Wait } from '../ui.jsx';

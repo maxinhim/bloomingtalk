@@ -78,7 +78,7 @@ GitHub의 `main`에 새 코드가 올라가면 Vercel이 자동으로 다시 배
 
 ## 고칠 곳
 
-- 달란트 적립과 상점 가격: `shared/shop.js`
+- 달란트를 모으는 규칙: `shared/talent.js`
 - 연속 기록 보너스: `shared/streak.js`
 - 묵상·감사 메달 단계: `shared/medal.js`
 - 말씀의숲의 값과 규칙: `shared/forest.js`. 화면은 `src/forest/`이고 사톡 안에 `forest.html`로 띄웁니다. 작물이 자라는 시간은 `src/forest/models.js`의 `CROPS`에, 나무 열매는 `src/forest/state.js`의 `FRUIT`에 있습니다. 거둔 열매의 개수도 화면이 정해 보내므로, 실제 농산물로 바꿔 주려면 심고 거두는 일을 서버가 확인하도록 먼저 고쳐야 합니다.
@@ -99,7 +99,7 @@ npm run dev
 
 ## 사용한 자료
 
-스티커 [Fluent Emoji](https://github.com/microsoft/fluentui-emoji)(MIT), 글꼴 Pretendard와 고운바탕(OFL)
+그림 [Fluent Emoji](https://github.com/microsoft/fluentui-emoji)(MIT), 글꼴 Pretendard(OFL)
 
 말씀의숲
 
