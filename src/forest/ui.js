@@ -142,6 +142,7 @@ const paintH = (el, h) => {
 };
 export function draw() {
   purse();
+  app.classList.toggle('away', !!away);
   $('#title').textContent = away ? away.name + '님의 숲' : '말씀의숲';
   const nw = net.notes.filter((n) => n.x).length;
   paintH(
@@ -153,7 +154,7 @@ export function draw() {
     ).join(''),
   );
   const g = goal();
-  paintH($('#hint'), g ? `<img src="${g[3]}" alt=""><span>${g[0]}</span>${svg(NEXTI, 16, 3)}` : '');
+  paintH($('#hint'), g ? `<img src="${g[3]}" alt=""><span>${g[0]}</span>${g[1] || g[2] ? svg(NEXTI, 16, 3.2) : ''}` : '');
   asks();
 }
 // 붉은 기와와 금빛 이름표를 단 나무 가판대. 모든 큰 화면이 함께 쓴다. o.hue: 물들일 건물, o.back: 뒤로 갈 곳, o.sub: 이름표에 작게 적을 말, o.pill: 판 위에 띄울 단추

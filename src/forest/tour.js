@@ -28,7 +28,7 @@ const STEPS = [
   { at: () => boxOf(plots()), say: '밭에 <b>씨앗을 심고</b><br>물을 주면 무럭무럭 자라요', on: () => plots().forEach((e) => poke(e, 6)) },
   { at: () => boxOf([churchE()]), say: '예배당에서 <b>글을 쓰면</b><br>달란트를 받고 단비가 내려요', on: () => (churchE().ring = 2.4, snd.bell()) },
   { at: () => boxOf([boardE()]), say: '교육관 게시판에는<br><b>인사말과 기도제목</b>을 적어요', on: () => poke(boardE(), 3) },
-  { at: () => rectOf('#dock', 20), say: '달란트로 숲과 나를 꾸미고<br><b>이웃 숲</b>에도 놀러 가요' },
+  { at: () => rectOf('#dock'), say: '달란트로 숲과 나를 꾸미고<br><b>이웃 숲</b>에도 놀러 가요' },
   { at: () => rectOf('#hint', 4), say: '무엇을 할지 궁금할 때는<br><b>여기</b>를 눌러 보세요', ok: () => $('#hint').innerHTML },
 ];
 const PAD = 12;
