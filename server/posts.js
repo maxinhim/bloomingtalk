@@ -2,10 +2,10 @@ import { db, tx } from './db.js';
 import { need } from './fail.js';
 import { purgePhotos, shows } from './photo.js';
 import { MAX_PHOTOS } from '../shared/photo.js';
-import { isSticker, MAX_STICKERS, RULES } from '../shared/shop.js';
+import { RULES } from '../shared/talent.js';
 import { MEDAL_KINDS } from '../shared/medal.js';
 import { STREAK_KINDS } from '../shared/streak.js';
-import { dress, earn, lock, payStreak, react, refund, STICKER_BACK, store, streakOf, take, takeBack, TODAY, unreact } from './wallet.js';
+import { earn, keepItems, payStreak, react, streakOf, takeBack, TODAY, unreact } from './wallet.js';
 
 const KINDS = ['morning', 'thanks', 'share', 'comm'];
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -21,7 +21,7 @@ export const AFF = 'left join groups f on f.id = u.farm_id left join groups c on
 export const AFF_NAME = `nullif(btrim(concat_ws(' ', concat_ws('-', c.name,
     case when not (f.is_dept or (f.is_pastor and u.pastor_title <> '')) then f.name end), u.pastor_title)), '') as aff`;
 
-const SELECT = `select p.id, p.kind, p.title, p.ref, p.body, p.items, p.place, p.contact, p.author_id, p.photo_id, array_remove(p.photo_id || p.more_photos, null) as photo_ids, p.sticker, p.cards, p.share_status,
+const SELECT = `select p.id, p.kind, p.title, p.ref, p.body, p.items, p.place, p.contact, p.author_id, p.photo_id, array_remove(p.photo_id || p.more_photos, null) as photo_ids, p.share_status,
     case when p.is_private then 'me' else coalesce(t.type, 'all') end as audience,
     case when p.author_id = $1 then p.audience_id end as audience_id, p.sermon_id, p.group_id, p.created_at,
     case when p.day <> (p.created_at at time zone 'Asia/Seoul')::date then p.day end as day,
@@ -31,8 +31,7 @@ const SELECT = `select p.id, p.kind, p.title, p.ref, p.body, p.items, p.place, p
     (select count(*) from likes l where l.post_id = p.id) as like_count,
     exists (select 1 from likes l where l.post_id = p.id and l.user_id = $1) as liked,
     (select count(*) from comments m where m.post_id = p.id) as comment_count,
-    (select coalesce(json_agg(json_build_object('id', k.id, 'item', k.item, 'by', k.user_id, 'name', w.name, 'mine', k.user_id = $1) order by k.id), '[]')
-      from post_stickers k join users w on w.id = k.user_id where k.post_id = p.id) as stickers
+    '{}'::text[] as cards, '{}'::text[] as stickers -- 새로 고치지 않은 예전 화면이 멈추지 않게 빈 채로 보낸다
   from posts p join users u on u.id = p.author_id ${AFF}
   left join sermons s on s.id = p.sermon_id left join groups g on g.id = p.group_id left join groups t on t.id = p.audience_id
   where ${VISIBLE}`;
@@ -130,8 +129,6 @@ export async function savePost(a, me) {
       ...(['morning', 'thanks'].includes(kind) && await readAudience(q, a, old, me)),
     };
     need(kind !== 'comm' || f.body || f.photo_id);
-    Object.assign(f, await dress(q, me.id, old, a));
-    if (old && f.sticker && !old.sticker) need(await stuck(q, old.id) < MAX_STICKERS, 'sticker_full');
     let earned = 0;
     let grown = null;
     let postId = old?.id;
@@ -166,9 +163,9 @@ export async function savePost(a, me) {
   return result;
 }
 
-// where에 맞는 글을 사진까지 지우고, 붙어 있던 것은 붙인 사람에게 돌려준다. 그 글로 받은 달란트는 도로 뺀다
+// where에 맞는 글을 사진까지 지운다. 그 글로 받은 달란트는 도로 뺀다
 export async function dropPosts(q, where, params) {
-  await refund(q, where, params);
+  await keepItems(q, where, params);
   const rows = await q.rows(`delete from posts p where ${where} returning photo_id, more_photos, author_id, kind, day, paid`, params);
   for (const r of rows) if (r.paid) await takeBack(q, r);
   const ids = rows.flatMap(photosOf);
@@ -189,54 +186,6 @@ export async function setShareStatus(a, me) {
   need(['open', 'reserved', 'done'].includes(a.status));
   need(await db.run("update posts set share_status = $3 where id = $1 and author_id = $2 and kind = 'share'", [id(a.id), me.id, a.status]), 'gone', 404);
 }
-
-// 교인들이 붙인 스티커의 수
-const stuck = async (q, postId) => (await q.one('select count(*) as n from post_stickers where post_id = $1', [postId])).n;
-
-// 볼 수 있는 글이면 누구의 글에나 내 보관함의 스티커를 붙인다. 다른 사람 글이면 달란트를 조금 돌려받는다
-export const stick = (a, me) => tx(async (q) => {
-  need(isSticker(a.item));
-  const { id: postId } = await mustSee(q, a.id, me);
-  const p = await q.one('select id, author_id, sticker from posts where id = $1 for update', [postId]);
-  need(p, 'gone', 404);
-  need(await stuck(q, p.id) + (p.sticker ? 1 : 0) < MAX_STICKERS, 'sticker_full');
-  await lock(q, me.id);
-  need(await take(q, me.id, a.item), 'no_item');
-  const earned = p.author_id === me.id ? 0 : await react(q, me.id, 'sticker');
-  await q.run('insert into post_stickers (post_id, user_id, item, paid) values ($1, $2, $3, $4)', [p.id, me.id, a.item, earned]);
-  if (p.author_id !== me.id) await q.run("insert into notifications (user_id, actor_id, post_id, kind, item) values ($1, $2, $3, 'sticker', $4)", [p.author_id, me.id, p.id, a.item]);
-  return { earned };
-});
-
-// 붙인 사람과 글쓴이가 뗄 수 있고, 뗀 것은 붙인 사람의 보관함으로 돌아가며 붙여서 받은 달란트는 빠진다. sticker가 0이면 글을 쓸 때 붙인 것이다
-export const unstick = (a, me) => tx(async (q) => {
-  const p = await mustSee(q, a.id, me);
-  const own = p.author_id === me.id;
-  if (a.sticker === 0) {
-    const old = own && await q.one('select sticker from posts where id = $1 for update', [p.id]);
-    need(old?.sticker, 'gone', 404);
-    await q.run('update posts set sticker = null where id = $1', [p.id]);
-    await store(q, me.id, [old.sticker]);
-    return { lost: 0 };
-  }
-  const s = await q.one('delete from post_stickers where id = $1 and post_id = $2 and (user_id = $3 or $4) returning user_id, item, paid', [id(a.sticker), p.id, me.id, own]);
-  need(s, 'gone', 404);
-  await store(q, s.user_id, [s.item]);
-  await unreact(q, s.user_id, 'sticker', s.paid, STICKER_BACK);
-  return { lost: s.paid };
-});
-
-// 이미 올린 글에 스티커나 카드를 붙이거나 스티커를 뗀다
-export const decorate = (a, me) => tx(async (q) => {
-  const p = await mustOwn(q, a.id, me);
-  const next = { sticker: a.sticker === undefined ? p.sticker : a.sticker, cards: a.card ? [...p.cards, a.card] : p.cards };
-  need(next.cards.length <= 6, 'too_many_cards');
-  const got = await dress(q, me.id, p, next);
-  need(!a.sticker || got.sticker === a.sticker, 'no_item');
-  need(got.cards.length === next.cards.length, 'no_item');
-  if (got.sticker && !p.sticker) need(await stuck(q, p.id) < MAX_STICKERS, 'sticker_full');
-  await q.run('update posts set sticker = $2, cards = $3 where id = $1', [p.id, got.sticker, got.cards]);
-});
 
 // 다른 사람 글에 누르면 달란트를 받고, 해제하면 그만큼 도로 빠진다
 export const setLike = (a, me) => tx(async (q) => {

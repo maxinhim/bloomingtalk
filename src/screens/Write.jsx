@@ -8,11 +8,9 @@ import { addDays, koreaToday, monthDay, sermonName } from '../lib/dates.js';
 import { AUDIENCE, KINDS } from '../lib/kinds.js';
 import { BackHeader, Confirm, Empty, enterMoves, Icon, Photo, Resume, Segments, Sheet, SubmitBar, Wait, farmName, realFarms, useApp, useWrong } from '../ui.jsx';
 import { forget } from './Feed.jsx';
-import { Cards, Sticker } from '../Items.jsx';
-import DecoSheet from './DecoSheet.jsx';
 import { hasSermonText, SermonPeek } from './SermonParts.jsx';
 
-const BLANK = { ref: '', body: '', form: 'lines', items: ['', '', ''], title: '', place: '', contact: '', audience: 'all', farm: null, sticker: null, cards: [], group: null };
+const BLANK = { ref: '', body: '', form: 'lines', items: ['', '', ''], title: '', place: '', contact: '', audience: 'all', farm: null, group: null };
 
 // 감사일기의 작성 양식
 const FORMS = [['lines', '한줄감사'], ['free', '자유양식']];
@@ -47,8 +45,8 @@ export default function Write({ kind, id, sermonId }) {
     const { kind: _, photo: _old, photos: _photos, ...saved } = draft ?? {};
     return <Editor kind={kind} sermon={sermon} farms={farms} initial={{ ...BLANK, ...saved, ref: '' }} kept={draftPhotos(draft)} />;
   }
-  const { ref, body, items, title, place, contact, audience, sticker, cards } = original;
-  return <Editor kind={original.kind} original={original} sermon={sermon} farms={farms} initial={{ ref, body, form: items.length ? 'lines' : 'free', items: items.length ? items : BLANK.items, title, place, contact, audience, farm: audience === 'farm' ? original.audience_id : null, sticker, cards }} />;
+  const { ref, body, items, title, place, contact, audience } = original;
+  return <Editor kind={original.kind} original={original} sermon={sermon} farms={farms} initial={{ ref, body, form: items.length ? 'lines' : 'free', items: items.length ? items : BLANK.items, title, place, contact, audience, farm: audience === 'farm' ? original.audience_id : null }} />;
 }
 
 const pictured = (blob) => ({ blob, url: URL.createObjectURL(blob) });
@@ -61,7 +59,6 @@ function Editor({ kind, original, sermon, farms, initial, kept = [] }) {
   const [photos, setPhotos] = useState(() => original?.photos ?? kept.map((x) => pictured(api.fromDataUrl(x))));
   const [adding, setAdding] = useState(false); // 고른 사진을 줄이는 중
   const [picked, setDay] = useState(koreaToday);
-  const [picking, setPicking] = useState(null);
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -250,15 +247,8 @@ function Editor({ kind, original, sermon, farms, initial, kept = [] }) {
   );
   const heading = (label, placeholder, plain) => (
     <>{!plain && <label htmlFor="title">{label}</label>}
-      <div className="trow">
-        {d.sticker && <button type="button" aria-label="스티커 바꾸기" onClick={() => setPicking('sticker')}><Sticker id={d.sticker} /></button>}
-        <input className="f" {...wrong.on('title')} aria-label={label} maxLength={60} placeholder={placeholder} value={d.title} onChange={(e) => set({ title: e.target.value })} />
-      </div>{wrong.why('title')}</>
+      <input className="f" {...wrong.on('title')} aria-label={label} maxLength={60} placeholder={placeholder} value={d.title} onChange={(e) => set({ title: e.target.value })} />{wrong.why('title')}</>
   );
-  const pickItem = (item) => {
-    added.current = picking === 'sticker' ? '#write .trow' : '#write .deco';
-    set(picking === 'sticker' ? { sticker: item?.id ?? null } : { cards: [...d.cards, item.id] });
-  };
   const full = photos.length >= MAX_PHOTOS;
   const picker = (label) => (
     <label className="photo" aria-disabled={full} onClick={(e) => { if (full) { e.preventDefault(); say(`사진은 한 글에 ${MAX_PHOTOS}장까지 넣을 수 있어요`); } }}>
@@ -317,7 +307,6 @@ function Editor({ kind, original, sermon, farms, initial, kept = [] }) {
           )}
           {kind === 'share' && <>{shown}{heading('물건 이름', '예: 원목 의자')}{area('설명 (선택)', '물건 상태와 전달 가능한 때를 적어주세요', false, 4)}{field('place', '전달 장소 (선택)', '예: 교회 1층 로비')}{field('contact', '연락처 (선택)', '예: 010-1234-5678')}</>}
           {kind !== 'share' && shown}
-          <Cards ids={d.cards} onRemove={(i) => set({ cards: d.cards.filter((_, j) => j !== i) })} />
           {choosing && (
             <select className="f" {...wrong.on('openfarm')} aria-label="공개할 목장" value={d.farm ?? ''} onChange={(e) => set({ farm: Number(e.target.value) || null })}>
               <option value="">공개할 목장을 골라주세요</option>
@@ -329,13 +318,7 @@ function Editor({ kind, original, sermon, farms, initial, kept = [] }) {
           {homeless && <p className="t hint">내 페이지에서 공동체와 목장을 먼저 정해주세요</p>}
         </form>
       </main>
-      <SubmitBar form="write" disabled={busy} note={wrong.why()} tools={(
-        <div className="tools">
-          {kind !== 'share' && picker(count)}
-          <button type="button" aria-label="스티커 붙이기" onClick={() => setPicking('sticker')}><Icon name="deco" size={22} />스티커</button>
-          <button type="button" aria-label="글 아래에 말씀카드 붙이기" onClick={() => setPicking('card')}><Icon name="read" size={22} />말씀카드</button>
-        </div>
-      )}>{busy ? (original ? '저장하는 중' : '올리는 중') : original ? '저장' : '올리기'}</SubmitBar>
+      <SubmitBar form="write" disabled={busy} note={wrong.why()} tools={kind !== 'share' && <div className="tools">{picker(count)}</div>}>{busy ? (original ? '저장하는 중' : '올리는 중') : original ? '저장' : '올리기'}</SubmitBar>
       {opening && (
         <Sheet label="공개 범위" onClose={() => setOpening(false)}>
           <p>누구에게 보여줄까요?</p>
@@ -359,10 +342,6 @@ function Editor({ kind, original, sermon, farms, initial, kept = [] }) {
           <button type="button" className="btn g" onClick={leave}>저장하지 않고 나가기</button>
           <button type="button" className="btn g" data-safe onClick={() => setLeaving(null)}>취소</button>
         </Sheet>
-      )}
-      {picking && (
-        <DecoSheet only={picking} sticker={d.sticker} used={[...d.cards, ...(d.sticker ? [d.sticker] : [])]}
-          owned={original ? [...original.cards, ...(original.sticker ? [original.sticker] : [])] : []} onPick={pickItem} onClose={() => setPicking(null)} />
       )}
     </>
   );

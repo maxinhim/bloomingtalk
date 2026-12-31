@@ -5,7 +5,6 @@ import { sermonName } from '../lib/dates.js';
 import { errorText, when } from '../lib/format.js';
 import { KINDS, SHARE_STATUS } from '../lib/kinds.js';
 import { Aff, Avatar, BackHeader, Confirm, Empty, Icon, Photos, PhotoSlides, Segments, ShareBadge, To, useApp, Wait } from '../ui.jsx';
-import { Cards } from '../Items.jsx';
 import { openDeal } from './Chat.jsx';
 import { Heading, PostActions, PostAuthor, PostBody } from './PostParts.jsx';
 
@@ -94,7 +93,7 @@ export default function Post({ id, tab }) {
         <Wait ready failed={failed} onRetry={load} />
         <article className={share ? 'ware' : ''}>
           {share && <PhotoSlides list={post.photos} alt={post.title} />}
-          <PostAuthor post={post} about={post.preached_on && sermonName(post.preached_on)} onDeleted={() => back(fallback)} onDecorated={load} />
+          <PostAuthor post={post} about={post.preached_on && sermonName(post.preached_on)} onDeleted={() => back(fallback)} />
           {share && (
             <>
               <div className="name"><Heading title={post.title} big /></div>
@@ -103,7 +102,6 @@ export default function Post({ id, tab }) {
           )}
           <div className="open read"><PostBody post={post} />{!share && <Photos list={post.photos} />}</div>
           {share && post.contact && <Contact text={post.contact} />}
-          <Cards ids={post.cards} />
           {share && post.mine && (
             <><p className="lab">나눔 상태</p>
               <Segments options={Object.entries(SHARE_STATUS)} value={post.share_status}

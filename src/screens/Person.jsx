@@ -6,11 +6,10 @@ import { Avatar, BackHeader, Empty, Icon, Wait } from '../ui.jsx';
 import { MedalPair } from '../Medal.jsx';
 import Pull from '../Pull.jsx';
 import { forget, PAGE, Posts, remember, useRemembered } from './Feed.jsx';
-import { GiftSheet } from './Groups.jsx';
 
 const FILTERS = [['all', '전체'], ...Object.entries(KINDS).map(([key, k]) => [key, k.name])];
 
-// 한 사람의 프로필: 선물과 채팅, 그리고 그 사람이 쓴 글 가운데 내가 볼 수 있는 글
+// 한 사람의 프로필: 채팅, 그리고 그 사람이 쓴 글 가운데 내가 볼 수 있는 글
 export default function Person({ id, tab }) {
   const key = `person-${id}`;
   // 글이나 채팅을 보고 돌아오면 보던 종류와 자리 그대로, 이름을 새로 누르면 맨 위부터 보여준다
@@ -18,7 +17,6 @@ export default function Person({ id, tab }) {
     if (!isReturn()) forget(key);
     return remember(key).filter;
   });
-  const [giving, setGiving] = useState(false);
   const count = useRef(PAGE);
 
   const fetch = useCallback(async (old) => {
@@ -59,10 +57,9 @@ export default function Person({ id, tab }) {
               {person.aff && <span className="t">{person.aff}</span>}
               <MedalPair counts={person.medals} mine={person.me} />
               {person.me && <div className="reach"><button className="btn soft" onClick={() => go('mypage')}>내 페이지로 가기</button></div>}
-              {!person.me && !person.active && <span className="t">지금은 선물이나 채팅을 할 수 없어요</span>}
+              {!person.me && !person.active && <span className="t">지금은 채팅을 할 수 없어요</span>}
               {!person.me && person.active && (
                 <div className="reach">
-                  <button className="btn soft" onClick={() => setGiving(true)}><Icon name="gift" size={20} />선물하기</button>
                   <button className="btn" onClick={() => go(`dm-${id}`)}><Icon name="talk" size={20} />채팅하기</button>
                 </div>
               )}
@@ -80,7 +77,6 @@ export default function Person({ id, tab }) {
           </>
         )}
       </main>
-      {giving && <GiftSheet person={person} onClose={() => setGiving(false)} />}
     </>
   );
 }

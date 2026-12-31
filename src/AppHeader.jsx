@@ -1,8 +1,7 @@
 import mark from './assets/mark.webp';
 import { go } from './lib/router.js';
-import { Avatar, Icon, useApp } from './ui.jsx';
+import { Avatar, COIN, Icon, useApp } from './ui.jsx';
 import Peek from './Peek.jsx';
-import { COIN } from './Items.jsx';
 
 // 다섯 탭의 머리글. 왼쪽 아이콘을 누르면 메인 화면으로 간다. 오른쪽 끝은 내 페이지로 가는 프로필 사진이고, 내 페이지에서는 설정으로 가는 톱니바퀴다
 export default function AppHeader({ tab, title }) {

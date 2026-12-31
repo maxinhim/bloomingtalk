@@ -29,8 +29,8 @@ export const dropWriting = (me) => localStorage.removeItem(writingKey(me));
 // 임시 저장한 글의 사진들. 한 장만 넣을 수 있던 때에는 photo에 적었다
 export const draftPhotos = (draft) => draft?.photos ?? (draft?.photo ? [draft.photo] : []);
 
-// 적거나 붙인 것이 있는지
-export const hasText = (d) => [d.title, d.body, d.place, d.contact, ...d.items].some((x) => x.trim()) || !!d.sticker || d.cards.length > 0;
+// 적은 것이 있는지
+export const hasText = (d) => [d.title, d.body, d.place, d.contact, ...d.items].some((x) => x.trim());
 
 // 새 글을 열 때 이어 쓸 글. 임시 저장한 글이 다른 종류면 그대로 두고 null을 돌려준다
 export function openDraft(me, kind) {

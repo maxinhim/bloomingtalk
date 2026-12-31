@@ -11,6 +11,8 @@ import emptyMorning from './assets/empty-morning.webp';
 import emptyShare from './assets/empty-share.webp';
 import emptyThanks from './assets/empty-thanks.webp';
 
+export { default as COIN } from './assets/coin.webp';
+
 export const AppContext = createContext(null);
 export const useApp = () => useContext(AppContext);
 
@@ -44,7 +46,6 @@ const PATHS = {
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />,
   person: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4.5 20.5c.6-3.7 3.6-5.5 7.5-5.5s6.9 1.8 7.5 5.5" />,
   people: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.8a3.5 3.5 0 0 1 0 6.4M17.5 14.4c2.4.7 4 2.7 4 5.6" /></>,
-  deco: <><path d="M20 12.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7zM20 12.5h-5a2 2 0 0 0-2 2V20" /><path d="M8.5 10h.01M14.5 10h.01M9 13.2c.6.7 1.4 1 2.3 1" /></>,
   share: <path d="M8.7 10.8l6.6-3.8M8.7 13.2l6.6 3.8M18 8.2a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4M6 14.7a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4M18 21.2a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4" />,
   pen: <path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19zM14.5 6l3.5 3.5" />,
   send: <path d="M12 20V5M5.5 11.5 12 5l6.5 6.5" />,

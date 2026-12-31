@@ -3,8 +3,6 @@ import * as api from '../lib/api.js';
 import { back, go } from '../lib/router.js';
 import { errorText } from '../lib/format.js';
 import { Aff, Avatar, BackHeader, Confirm, Empty, Icon, Sheet, SubmitBar, To, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
-import { ITEMS } from '../../shared/shop.js';
-import { Goods } from '../Items.jsx';
 
 export const Unread = ({ count }) => (count > 0 ? <span className="un" aria-label={`안 읽은 대화 ${count}개`}>{count > 99 ? '99+' : count}</span> : null);
 
@@ -61,7 +59,6 @@ export function RoomHeader({ group }) {
 export function People({ id }) {
   const { say } = useApp();
   const { data, failed, load } = useLoad(() => Promise.all([loadGroup(id), api.listPeople(id)]), [id]);
-  const [giving, setGiving] = useState(null);
   const [group, people] = data ?? [];
 
   async function answer(person, accept) {
@@ -95,27 +92,11 @@ export function People({ id }) {
           <div className="member" key={p.id}>
             <To id={p.id}><Avatar name={p.name} photo={p.avatar} />
               <div><b>{p.name}</b>{group.type !== 'farm' && <Aff>{p.aff}</Aff>}{(p.me || p.leads) && <span className="t">{[p.me && '나', p.leads && role].filter(Boolean).join(' · ')}</span>}</div></To>
-            {!p.me && <><button className="btn g" onClick={() => setGiving(p)}>선물</button><button className="btn soft" onClick={() => go(`dm-${p.id}`)}>채팅</button></>}
+            {!p.me && <button className="btn soft" onClick={() => go(`dm-${p.id}`)}>채팅</button>}
           </div>
         ))}</div>}
       </main>
-      {giving && <GiftSheet person={giving} onClose={() => setGiving(null)} />}
     </>
-  );
-}
-
-export function GiftSheet({ person, onClose }) {
-  const { data, failed, load } = useLoad(api.getShop);
-  const items = data ? ITEMS.filter((x) => data.inventory[x.id] > 0) : [];
-  const leave = (route) => { onClose(); go(route); };
-  return (
-    <Sheet label="선물하기" onClose={onClose}>
-      <p>{data && !items.length ? <>가진 선물이 없어요<span className="t">상점에서 고르면 {person.name}님에게 바로 보낼 수 있어요</span></> : `${person.name}님에게 무엇을 선물할까요?`}</p>
-      <Wait ready={!!data} failed={failed} onRetry={load} />
-      {items.length > 0 && <Goods className="scroll" items={items} counts={data.inventory} onPick={(x) => leave(`give-${x.id}-${person.id}`)} />}
-      {data && <button className={`btn ${items.length ? 'g' : ''}`} onClick={() => leave(`shop-${person.id}`)}>상점 가기</button>}
-      <button className="btn g" onClick={onClose}>닫기</button>
-    </Sheet>
   );
 }
 

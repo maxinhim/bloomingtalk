@@ -5,10 +5,9 @@ import { koreaDay, pastDay } from '../lib/dates.js';
 import { clock } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
 import { go } from '../lib/router.js';
-import { itemLabel, ITEMS, LOG_PAGE, RULES } from '../../shared/shop.js';
+import { LOG_PAGE, RULES } from '../../shared/talent.js';
 import { BONUS, BONUS_MAX, nextBonus, nextCount } from '../../shared/streak.js';
-import { BackHeader, Empty, Icon, Segments, useLoad, Wait } from '../ui.jsx';
-import { COIN, ItemArt } from '../Items.jsx';
+import { BackHeader, COIN, Empty, Icon, Segments, useLoad, Wait } from '../ui.jsx';
 import { Wallet } from './Shop.jsx';
 
 // 규칙마다 아이콘과, 눌렀을 때 바로 할 수 있는 화면. 규칙을 더하면 여기에도 한 줄 더한다
@@ -17,7 +16,6 @@ const WAYS = {
   thanks: { icon: KINDS.thanks.icon, to: 'write-thanks' },
   comment: { icon: 'talk', to: 'morning' },
   like: { icon: 'heart', to: 'morning' },
-  sticker: { icon: 'deco', to: 'morning' },
 };
 const iconOf = (rule) => (rule === 'streak' ? 'flame' : WAYS[rule]?.icon ?? 'sprout');
 
@@ -63,7 +61,6 @@ function Ways({ data }) {
 
 const FILTERS = [['all', '전체'], ['in', '받음'], ['out', '씀']];
 const NONE = { all: '아직 내역이 없어요', in: '아직 받은 달란트가 없어요', out: '아직 쓴 달란트가 없어요' };
-const BOUGHT = new Map(ITEMS.map((x) => [`${itemLabel(x)} 구매`, x]));
 
 function byDay(rows) {
   const days = [];
@@ -76,10 +73,9 @@ function byDay(rows) {
 }
 
 function Line({ line: x }) {
-  const item = BOUGHT.get(x.note);
   return (
     <div className="deed">
-      <span className={`orb ${x.amount < 0 ? 'out' : ''}`}>{item?.type === 'sticker' ? <ItemArt item={item} /> : <Icon name={x.rule ? iconOf(x.rule) : item ? 'read' : x.note.endsWith('구매') ? 'shop' : 'refresh'} size={22} />}</span>
+      <span className={`orb ${x.amount < 0 ? 'out' : ''}`}><Icon name={x.rule ? iconOf(x.rule) : x.note.endsWith('구매') ? 'shop' : 'refresh'} size={22} /></span>
       <span><b>{x.note}</b><span className="t">{x.times > 1 ? `${x.times}번 받았어요` : clock(x.created_at)}</span></span>
       <span className={`sum ${x.amount > 0 ? 'in' : ''}`}>{x.amount > 0 ? '+' : '−'}{Math.abs(x.amount)}</span>
     </div>

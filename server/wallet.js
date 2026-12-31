@@ -1,10 +1,10 @@
-import { getItem, isSticker, itemLabel, MAX_CARDS, RULES } from '../shared/shop.js';
+import { RULES } from '../shared/talent.js';
 import { bonusAt, readStreak, STREAK_KINDS } from '../shared/streak.js';
 import { need } from './fail.js';
 
 export const TODAY = "(now() at time zone 'Asia/Seoul')::date";
 
-// 같은 사람의 달란트와 보관함을 동시에 바꾸지 못하게 줄을 세운다
+// 같은 사람의 달란트를 동시에 바꾸지 못하게 줄을 세운다
 export const lock = (q, user) => q.one('select talent from users where id = $1 for update', [user]);
 
 // day는 어느 날의 몫인지. 없으면 오늘이다
@@ -24,7 +24,7 @@ export async function earn(q, user, rule, day = null) {
   return r.amount;
 }
 
-// 다른 사람 글에 누른 좋아요와 붙인 스티커의 몫. 받은 만큼을 likes나 post_stickers의 paid에 적어 두고, 되돌릴 때 그만큼 뺀다
+// 다른 사람 글에 누른 좋아요의 몫. 받은 만큼을 likes의 paid에 적어 두고, 되돌릴 때 그만큼 뺀다
 export async function react(q, user, rule) {
   const { name, amount } = RULES[rule];
   await record(q, user, amount, name, rule);
@@ -32,7 +32,6 @@ export async function react(q, user, rule) {
 }
 // 내역에서 받은 것과 함께 묶이도록 빠지는 것도 같은 rule로 적는다
 export const unreact = (q, user, rule, paid, note) => paid > 0 && record(q, user, -paid, note, rule);
-export const STICKER_BACK = '붙인 스티커가 돌아옴';
 
 // 연속 기록은 글이 아니라 달란트를 받은 날로 세어, 나중에 글을 지워도 끊기지 않는다.
 // day를 주면 그날까지의 연속 기록이다
@@ -62,12 +61,6 @@ export async function takeBack(q, { author_id, kind, day, paid }) {
   if (!moved) await record(q, author_id, -paid, `${STREAK_KINDS[kind]} 글 삭제`, kind, day);
 }
 
-export const store = (q, user, items) => q.run(
-  `insert into inventory (user_id, item, qty) select $1, i, count(*) from unnest($2::text[]) i group by i
-   on conflict (user_id, item) do update set qty = inventory.qty + excluded.qty`, [user, items]);
-
-export const take = (q, user, item) => q.run('update inventory set qty = qty - 1 where user_id = $1 and item = $2 and qty > 0', [user, item]);
-
 // 가진 만큼만 쓰고, 남은 달란트를 돌려준다
 export async function spend(q, user, amount, note, rule) {
   const { talent } = await lock(q, user);
@@ -76,36 +69,13 @@ export async function spend(q, user, amount, note, rule) {
   return talent - amount;
 }
 
-export async function buy(q, user, id) {
-  const item = getItem(id);
-  need(item && !item.retired);
-  await spend(q, user, item.price, `${itemLabel(item)} 구매`);
-  await store(q, user, [id]);
-}
-
-const attached = (post) => [...(post.sticker ? [post.sticker] : []), ...post.cards];
-
-// 글에 붙어 있던 것을 보관함으로 돌려놓고, 새로 고른 것 가운데 가진 것만 붙인다
-export async function dress(q, user, old, { sticker, cards }) {
-  await lock(q, user);
-  if (old) await store(q, user, attached(old));
-  const wanted = (Array.isArray(cards) ? cards : []).filter((c) => getItem(c) && !isSticker(c)).slice(0, MAX_CARDS);
-  const kept = [];
-  for (const c of wanted) if (await take(q, user, c)) kept.push(c);
-  return { sticker: isSticker(sticker) && await take(q, user, sticker) ? sticker : null, cards: kept };
-}
-
-// 글을 지우기 전에 붙어 있던 것을 붙인 사람에게 돌려주고, 붙여서 받은 달란트는 도로 뺀다
-export async function refund(q, where, params) {
-  await q.run(`select 1 from posts p where ${where} order by p.id for update`, params); // 그사이 새 스티커가 붙지 않게
+// 예전에 팔던 스티커와 카드는 화면에 나오지 않지만 산 기록은 남겨 둔다. 글을 지우면 붙어 있던 것을 붙인 사람의 기록(inventory)으로 옮긴다
+export async function keepItems(q, where, params) {
+  await q.run(`select 1 from posts p where ${where} order by p.id for update`, params);
   await q.run(`insert into inventory (user_id, item, qty)
     select author_id, i, count(*) from (
       select p.author_id, unnest(p.cards || case when p.sticker is null then '{}'::text[] else array[p.sticker] end) as i from posts p where ${where}
       union all select k.user_id, k.item from post_stickers k join posts p on p.id = k.post_id where ${where}
     ) x group by author_id, i order by author_id, i
     on conflict (user_id, item) do update set qty = inventory.qty + excluded.qty`, params);
-  // 내역에서 횟수를 셀 수 있게 스티커마다 한 줄씩 적는다
-  const paid = await q.rows(`select k.user_id, k.paid from post_stickers k join posts p on p.id = k.post_id
-    where (${where}) and k.paid > 0 order by k.user_id, k.id`, params);
-  for (const x of paid) await unreact(q, x.user_id, 'sticker', x.paid, STICKER_BACK);
 }

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { getItem } from '../../shared/shop.js';
 import giftImage from '../assets/gift.webp';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
@@ -12,7 +11,6 @@ import Chips from '../Chips.jsx';
 import WriteButton, { WritePrompt } from '../WriteButton.jsx';
 import AppHeader from '../AppHeader.jsx';
 import Pull from '../Pull.jsx';
-import { Cards, ItemArt, Stickers, stickersOf } from '../Items.jsx';
 import { Heading, PostActions, PostAuthor, PostBody } from './PostParts.jsx';
 import { goRegister, latestBoard, SermonCard } from './SermonWeek.jsx';
 
@@ -63,14 +61,13 @@ const unfolded = new Set();
 
 const BRIEF = 40;
 
-// 목록의 모든 글은 높이가 같다. 넘치는 글은 '더보기'로 펼치고, 사진과 카드는 작게 보여주다가 펼치면 크게 보여준다
+// 목록의 모든 글은 높이가 같다. 넘치는 글은 '더보기'로 펼치고, 사진은 작게 보여주다가 펼치면 크게 보여준다
 function Fold({ post }) {
   const box = useRef(null);
   const text = useRef(null);
   const [long, setLong] = useState(false);
   const [open, setOpen] = useState(() => unfolded.has(post.id));
-  const cards = post.cards.filter(getItem);
-  const extras = post.photos.length + cards.length;
+  const extras = post.photos.length;
   // 한두 줄짜리 글은 빈자리가 남지 않게 가운데에 크게 보여준다
   const brief = !post.title && !post.ref && !post.items.length && !extras && post.body.length <= BRIEF && !post.body.includes('\n');
 
@@ -98,11 +95,11 @@ function Fold({ post }) {
     <div ref={box} className={`glance ${open ? '' : 'shut'} ${more ? 'more' : ''} ${brief ? 'brief-post' : ''}`}>
       <div className="open" role="link" tabIndex={0} onClick={view} onKeyDown={(e) => e.key === 'Enter' && view()}>
         <div ref={text} className="words"><PostBody post={post} /></div>
-        {open && <><Photos list={post.photos} /><Cards ids={cards} /></>}
+        {open && <Photos list={post.photos} />}
         {!open && extras > 0 && (
           <div className="side">
-            {post.photos.length ? <Photo src={post.photos[0].url} /> : <ItemArt item={getItem(cards[0])} />}
-            {extras > 1 && <span className="extra" aria-label={`사진과 카드 ${extras}개`}>+{extras - 1}</span>}
+            <Photo src={post.photos[0].url} />
+            {extras > 1 && <span className="extra" aria-label={`사진 ${extras}장`}>+{extras - 1}</span>}
           </div>
         )}
       </div>
@@ -257,7 +254,6 @@ const ShareRow = ({ post }) => (
         {post.body && post.place && <span className="place">{post.place}</span>}
         {post.like_count > 0 && <span><Icon name="heart" size={15} />{post.like_count}</span>}
         {post.comment_count > 0 && <span><Icon name="talk" size={15} />{post.comment_count}</span>}
-        {stickersOf(post).length > 0 && <span className="stuck"><Stickers list={stickersOf(post)} /></span>}
       </div>
     </div>
   </button>
