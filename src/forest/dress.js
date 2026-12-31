@@ -1,0 +1,163 @@
+import { priceOf } from '../../shared/forest.js';
+import { greet } from './folk.js';
+import { btn } from './html.js';
+import * as P from './look.js';
+import { DYE, FLOWERS } from './models.js';
+import { sws } from './shop.js';
+import { josa, S } from './state.js';
+import { net, save } from './sync.js';
+import { lazy, th } from './thumbs.js';
+import { ui } from './ui-state.js';
+import { card, cell, closeCard, draw, own, pan, price, sheet, stall, tabsH, toast } from './ui.js';
+import { drawMe, me } from './walk.js';
+
+export const LT = {
+  생김새: ['얼굴', '머리', '눈', '입'],
+  메이크업: ['볼', '입술', '눈', '꾸밈'],
+  의상: ['set', 'top', 'bot', 'shoe'],
+  소품: ['hat', 'glass', 'neck', 'ear', 'back', 'hand'],
+};
+export const mine = (k) => !priceOf('wear', k) || S.wear.includes(k);
+// 입어 보는 것까지 더한 지금 모습
+export function seenLook() {
+  const on = { ...S.look.on };
+  if (ui.fit.set) {
+    delete on.top;
+    delete on.bot;
+  }
+  if (ui.fit.top || ui.fit.bot) delete on.set;
+  return { ...S.look, on: { ...on, ...ui.fit } };
+}
+export const wornNow = () => P.wearing(seenLook());
+// 눈, 눈썹, 입은 그 자리만 크게 보여 주어 모양 차이가 바로 보인다
+const ZOOM = { mouth: [.105, .196, .084], eye: [.1, .34, .155], lash: [.1, .35, .155], brow: [.1, .4, .15], beard: [.1, .13, .17] };
+const zoomed = (l, k) => {
+  const [x, y, h] = ZOOM[k];
+  return lazy('v|z' + k + JSON.stringify(l), () => {
+    const o = P.me(l, k);
+    o.scale.setScalar(1);
+    o.rotation.y = .32;
+    return o;
+  }, { box: [x - h, y - h, .26, x + h, y + h, .34], up: .02 });
+};
+// ids: 보여 줄 번호만 (머리 모양은 남녀가 다르다)
+const faces = (list, key, ids = list.map((_, i) => i)) =>
+  `<div class="pick">${
+    ids.map((i, n) => {
+      const l = { ...S.look, on: {}, [key]: i };
+      return cell(ZOOM[key] ? zoomed(l, key) : th.me(l), list[i], '', 'set', key + ':' + i, (S.look[key] === i ? 'on' : '') + (ZOOM[key] ? ' zo' : ''), Math.min(n, 8));
+    }).join('')
+  }</div>`;
+const free = '<span>언제나 무료</span>';
+const SXN = { f: '여자', m: '남자' };
+const NOUN = { shoe: '신발', hat: '모자', neck: '소품' };
+// 남자 옷이나 여자 옷이 먼저, 함께 입는 옷은 그 아래
+function wearList(s, on) {
+  const x = S.look.sex,
+    own1 = P.itemsOf(s, x),
+    all = P.itemsOf(s, ''),
+    grid = (L) =>
+      `<div class="pick">${
+        L.map((q, n) => {
+          const cost = priceOf('wear', q);
+          return cell(
+            th.wear(q),
+            P.ITEMS[q].name,
+            mine(q) ? own(on[s] === q ? '입는 중' : cost ? '가진 것' : '기본') : price(cost),
+            'fit',
+            q,
+            on[s] === q ? 'on' : '',
+            Math.min(n, 8),
+          );
+        }).join('')
+      }</div>`;
+  return own1.length && all.length ? `<h3>${SXN[x]} ${NOUN[s] || '옷'}</h3>${grid(own1)}<h3>남녀 공용</h3>${grid(all)}` : grid(own1.length ? own1 : all);
+}
+function lookBody() {
+  const l = S.look, s = ui.sub[ui.part];
+  if (ui.part === '생김새') {
+    return s === '얼굴'
+      ? `<h3>피부색${free}</h3>${sws(P.SKIN, l.skin, 'skin')}<h3>눈썹${free}</h3>${faces(P.BROWS, 'brow')}`
+      : s === '머리'
+      ? `<h3>머리 색${free}</h3>${sws(P.HAIRC, l.hc, 'hc')}<h3>${SXN[l.sex]} 머리${free}</h3>${faces(P.HAIRS, 'hair', P.HAIRSOF[l.sex])}`
+      : s === '눈'
+      ? `<h3>눈 모양${free}</h3>${faces(P.EYES, 'eye')}<h3>눈동자 색${free}</h3>${sws(P.EYEC, l.ec, 'ec')}`
+      : `<h3>입 모양${free}</h3>${faces(P.MOUTHS, 'mouth')}${l.sex === 'm' ? `<h3>수염${free}</h3>${faces(P.BEARDS, 'beard')}` : ''}`;
+  }
+  if (ui.part === '메이크업') {
+    return s === '볼'
+      ? `<h3>볼터치${free}</h3>${sws(P.BLUSH, l.blush, 'blush')}`
+      : s === '입술'
+      ? `<h3>입술 색${free}</h3>${sws(P.LIPS, l.lip, 'lip')}`
+      : s === '눈'
+      ? `<h3>눈 화장${free}</h3>${sws(P.SHADE, l.shade, 'shade')}<h3>속눈썹${free}</h3>${faces(P.LASH, 'lash')}`
+      : `<h3>얼굴 꾸미기${free}</h3>${faces(P.DOTS, 'dot')}`;
+  }
+  const on = wornNow(), k = on[s], d = k && mine(k) && !(s === 'set' && ui.fit.set), dy = d ? DYE.filter((c) => S.dyes[c] > 0 && c !== l.dye[k]) : [];
+  return (d && (dy.length || l.dye[k])
+    ? `<div class="dyes in">${l.dye[k] ? `<button data-a="wdye" data-v="${k}:"><i class="orig"></i>원래 색</button>` : ''}${
+      dy.map((c) => `<button data-a="wdye" data-v="${k}:${c}"><img src="${th.dye(c)}" alt="">${FLOWERS[c][0]}<em>${S.dyes[c]}</em></button>`).join('')
+    }</div>`
+    : '') + wearList(s, on);
+}
+// 여자와 남자는 머리, 얼굴, 옷을 따로 기억한다. 바꾸었다가 돌아와도 그대로다
+const OWN = ['hair', 'eye', 'brow', 'mouth', 'beard', 'blush', 'lip', 'shade', 'lash', 'dot', 'on'];
+const SEXH = { f: { hair: 1, blush: 1, lash: 1 }, m: { hair: 0, blush: 0, lash: 0 } };
+const asSex = (v) => v === S.look.sex ? S.look : { ...S.look, ...Object.fromEntries(OWN.map((k) => [k, k === 'on' ? {} : 0])), ...SEXH[v], ...S.alt[v], sex: v };
+export function setSex(v) {
+  S.alt[S.look.sex] = Object.fromEntries(OWN.map((k) => [k, S.look[k]]));
+  S.look = asSex(v);
+  ui.fit = {};
+  if (!subsOf(ui.part).includes(ui.sub[ui.part])) ui.sub[ui.part] = subsOf(ui.part)[0];
+}
+// 처음 온 사람은 내 모습부터 고른다
+const iamCard = () =>
+  card(
+    `<div class="modal"><b class="tt2">내 모습을 골라 주세요</b><div class="pick two">${
+      ['f', 'm'].map((v) => `<button class="it" data-a="iam" data-v="${v}"><img class="th" src="${th.half(asSex(v))}" alt="">${SXN[v]}</button>`).join('')
+    }</div><small>언제든지 바꾸고 꾸밀 수 있어요</small></div>`,
+    'iam',
+  );
+export const hello = () => net.first ? iamCard() : greet();
+export function iam(v) {
+  net.first = false;
+  if (v !== S.look.sex) setSex(v);
+  drawMe();
+  closeCard();
+  draw();
+  me.wave = 1.5;
+  save();
+  greet();
+}
+const subsOf = (t) => LT[t].filter((s) => t !== '소품' || P.itemsOf(s, S.look.sex).length + P.itemsOf(s, '').length);
+export const otherSex = (k) => {
+  const x = P.ITEMS[k].sex;
+  if (!x || x === S.look.sex) return 0;
+  toast(`${SXN[x]} ${NOUN[P.ITEMS[k].slot] || '옷'}이에요. 내 모습을 ${SXN[x]}로 바꾸면 ${/shoe/.test(P.ITEMS[k].slot) ? '신을' : '쓸'} 수 있어요`);
+  return 1;
+};
+export function lookSheet() {
+  const f = Object.values(ui.fit),
+    sum = f.reduce((a, k) => a + priceOf('wear', k), 0),
+    nm = (k) => P.SLOTS[k] ?? k,
+    sx = `<div class="sexs">${['f', 'm'].map((v) => `<button data-a="sex" data-v="${v}" class="${v === S.look.sex ? 'on' : ''}">${SXN[v]}</button>`).join('')}</div>`;
+  sheet(
+    'look',
+    stall(
+      '내 모습',
+      pan(lookBody(), {
+        tabs: tabsH(Object.keys(LT).map((t) => [t, t]), ui.part, 'lt'),
+        subs: `<div class="subs">${
+          subsOf(ui.part).map((t) => `<button data-a="lsub" data-v="${t}" class="${t === ui.sub[ui.part] ? 'on' : ''}">${nm(t)}</button>`).join('')
+        }</div>`,
+      }) + `${
+        f.length
+          ? `<div class="foot">${btn(f.length > 1 ? `입어 본 ${f.length}가지 사기` : josa(P.ITEMS[f[0]].name, '', '') + ' 사기', 'buywear', '', '', sum)}</div>`
+          : ''
+      }`,
+      { pill: sx },
+    ),
+    'mid',
+    ui.part + ui.sub[ui.part],
+  );
+}

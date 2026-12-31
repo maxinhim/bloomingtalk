@@ -1,0 +1,131 @@
+import { FULL, HOUR, MSG_MAX, PENS, PLOTS, priceOf } from '../../shared/forest.js';
+import * as P from './look.js';
+import { CRIT, CROPS, DECO, FLOWERS, FOLK, SHELLS, TOPS } from './models.js';
+import { fresh, FRUIT, now } from './state.js';
+import { PATHS, SKIES } from './world.js';
+
+// 저장된 숲에서 아는 것만 골라 담는다. 이웃의 숲도 여기를 거친 것만 화면에 그린다
+
+const has = Object.hasOwn;
+const num = (v, min, max) => Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : 0;
+const int = (v, min, max) => Math.round(num(v, min, max));
+const time = (v) => num(v, 0, 1e14);
+const obj = (v) => v && typeof v === 'object' ? v : {};
+const list = (v, ok) => Array.isArray(v) ? v.filter(ok) : [];
+// 이름이 key에 맞고 값이 val을 통과한 것만 남긴다
+const map = (v, key, val) => Object.fromEntries(Object.entries(obj(v)).filter(([k]) => key(k)).map(([k, x]) => [k, val(x)]).filter(([, x]) => x));
+const color = (c) => has(FLOWERS, c) ? c : null;
+const count = (n) => int(n, 0, 99999);
+const isFruit = (k) => has(CROPS, k) || has(FRUIT, k);
+const isDeco = (t) => typeof t === 'string' && (has(DECO, t) || t.startsWith('big:') && has(CROPS, t.slice(4)));
+const isCell = (k) => /^-?\d{1,2},-?\d{1,2}$/.test(k);
+const isPaint = (k) => /^((rock|wood|plot)\d{1,2}|sand|sea|cloud|board|(path|fence):-?\d{1,2},-?\d{1,2})$/.test(k) || k.startsWith('folk:') && has(FOLK, k.slice(5));
+
+const PARTS = {
+  skin: P.SKIN,
+  hair: P.HAIRS,
+  hc: P.HAIRC,
+  eye: P.EYES,
+  ec: P.EYEC,
+  brow: P.BROWS,
+  mouth: P.MOUTHS,
+  beard: P.BEARDS,
+  blush: P.BLUSH,
+  lip: P.LIPS,
+  shade: P.SHADE,
+  lash: P.LASH,
+  dot: P.DOTS,
+  top: TOPS,
+};
+export function cleanLook(v) {
+  const l = P.norm({ ...obj(v), on: obj(v?.on), dye: obj(v?.dye) }), o = { sex: l.sex === 'm' ? 'm' : 'f' };
+  for (const k in PARTS) o[k] = int(l[k], 0, PARTS[k].length - 1);
+  o.on = map(l.on, (s) => has(P.SLOTS, s), (k) => has(P.ITEMS, k) && k);
+  for (const s in o.on) if (P.ITEMS[o.on[s]].slot !== s) delete o.on[s];
+  o.dye = map(l.dye, (k) => has(P.ITEMS, k), color);
+  return P.norm(o);
+}
+
+function cleanPlots(v) {
+  const L = list(v, () => true).slice(0, PLOTS).map((p) =>
+    has(CROPS, p?.k)
+      ? {
+        k: p.k,
+        s: int(p.s, 0, FULL),
+        ...(p.until > 0 && p.s < FULL && { until: Math.min(time(p.until), now() + CROPS[p.k].rest * HOUR) }),
+        ...(Number.isInteger(p.g) && { g: p.g }),
+      }
+      : null
+  );
+  while (L.length < 2) L.push(null);
+  // 네 칸이 모두 있을 때만 하나로 합쳐진 것으로 본다
+  L.forEach((p) => {
+    if (p?.g !== undefined && ![0, 1, 2, 3].every((i) => L[p.g + i]?.g === p.g && L[p.g + i].k === p.k && L[p.g + i].s === FULL)) delete p.g;
+  });
+  return L;
+}
+
+export function clean(v) {
+  const q = obj(v), o = fresh(), g = obj(q.guest), b = obj(q.book), me = obj(q.board).me;
+  return {
+    ...o,
+    step: int(q.step, 0, 7),
+    plots: cleanPlots(q.plots),
+    trees: o.trees.map((n, i) => q.trees ? int(q.trees[i], 0, 3) : n),
+    picked: list(q.picked, () => true).slice(0, 4).map(time),
+    tree: int(q.tree, 0, 100),
+    treeUntil: time(q.treeUntil),
+    land: int(q.land, 0, 3),
+    box: map(q.box, isFruit, count),
+    dyes: map(q.dyes, (k) => has(FLOWERS, k), count),
+    stock: map(q.stock, isDeco, count),
+    items: list(q.items, (i) => i?.t === 'flower' ? color(i.c) : isDeco(i?.t)).slice(0, 600).map((i, id) => ({
+      id,
+      t: i.t,
+      x: num(i.x, -12, 12),
+      z: num(i.z, -12, 12),
+      r: int(i.r, 0, 3),
+      ...(i.t === 'flower' ? { c: i.c } : color(i.d) && { d: i.d }),
+    })),
+    paths: map(q.paths, isCell, (t) => has(PATHS, t) && t),
+    fences: map(q.fences, isCell, () => 1),
+    kits: list(q.kits, (k) => priceOf('kit', k)),
+    sky: has(SKIES, q.sky) ? q.sky : 'spring',
+    skies: ['spring', ...new Set(list(q.skies, (k) => k !== 'spring' && has(SKIES, k)))],
+    hue: map(q.hue, (k) => /^e?(roof|wall)$/.test(k), color),
+    tdye: map(q.tdye, (k) => /^[0-3m]$/.test(k), color),
+    paint: map(q.paint, isPaint, color),
+    look: cleanLook(q.look),
+    alt: map(q.alt, (k) => /^[fm]$/.test(k), (l) => obj(l)),
+    wear: [...new Set(list(q.wear, (k) => has(P.ITEMS, k)))],
+    guest: { k: has(FOLK, g.k) ? g.k : null, ...(g.until > 0 && { until: time(g.until) }), ...(g.done > 0 && { done: time(g.done) }) },
+    folk: map(
+      q.folk,
+      (k) => has(FOLK, k),
+      (f) => ({
+        h: int(f?.h, 0, 5),
+        q: isFruit(f?.q?.k) ? { k: f.q.k, n: int(f.q.n, 1, 9) } : null,
+        ...(f?.met && { met: 1 }),
+        ...(f?.full && { full: 1 }),
+        ...(f?.at > 0 && { at: time(f.at) }),
+      }),
+    ),
+    live: [...new Set(list(q.live, (k) => has(CRIT, k)))].slice(0, 5),
+    critAt: time(q.critAt),
+    seaAt: time(q.seaAt),
+    shells: o.shells.map((_, i) => time(q.shells?.[i])),
+    balAt: time(q.balAt),
+    book: {
+      crop: map(b.crop, isFruit, count),
+      flower: map(b.flower, (k) => has(FLOWERS, k), count),
+      bug: map(b.bug, (k) => has(CRIT, k), count),
+      shell: map(b.shell, (k) => has(SHELLS, k), count),
+    },
+    fresh: list(q.fresh, (k) => typeof k === 'string').slice(0, 200),
+    rains: count(q.rains),
+    wrote: count(q.wrote),
+    help: num(q.help, 0, Number.MAX_SAFE_INTEGER),
+    gave: { day: String(q.gave?.day ?? ''), from: list(q.gave?.from, (x) => typeof x === 'string') },
+    board: { me: typeof me?.t === 'string' && me.t.trim() ? { t: [...me.t].slice(0, MSG_MAX).join(''), f: int(me.f, 0, PENS - 1) } : null },
+  };
+}

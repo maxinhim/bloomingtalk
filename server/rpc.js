@@ -3,6 +3,7 @@ import { db, hasDatabase, tx } from './db.js';
 import { deal, dealChat, openDeal, sayDeal } from './deals.js';
 import { direct, inbox, person, NEWEST, sayDirect, UNREAD } from './direct.js';
 import { Fail, need } from './fail.js';
+import * as forest from './forest.js';
 import * as groups from './groups.js';
 import * as notices from './notices.js';
 import * as polls from './polls.js';
@@ -15,7 +16,7 @@ import { buy, lock, take, store, streakOf, TODAY } from './wallet.js';
 
 const me = (_a, user) => user && { id: user.id, name: user.name, avatar: user.avatar, status: user.status, is_admin: user.is_admin, is_owner: user.is_owner, farm_id: user.farm_id, is_pastor: !!user.is_pastor, is_dept: !!user.is_dept, pastor_title: user.pastor_title, community_id: user.community_id, aff: user.aff, groups: user.groups };
 
-const ALERT = `select n.id, n.kind, n.item, n.is_read, n.created_at, n.post_id, n.group_id, n.ride_id, r.title as ride, n.poll_id, v.title as poll, a.name as actor, a.avatar, p.kind as post_kind, g.name as group_name
+const ALERT = `select n.id, n.kind, n.item, n.is_read, n.created_at, n.actor_id, n.post_id, n.group_id, n.ride_id, r.title as ride, n.poll_id, v.title as poll, a.name as actor, a.avatar, p.kind as post_kind, g.name as group_name
     from notifications n join users a on a.id = n.actor_id left join posts p on p.id = n.post_id left join groups g on g.id = n.group_id left join rides r on r.id = n.ride_id left join polls v on v.id = n.poll_id
     where n.user_id = $1 and (p.id is null or ${posts.VISIBLE})`;
 
@@ -52,9 +53,9 @@ async function shop(_a, u) {
   return { talent, inventory: Object.fromEntries(inventory.map((i) => [i.item, i.qty])), gifts };
 }
 
-// 달란트 내역을 새것부터. 하루에 여러 번 받는 것(댓글 등)은 날마다 한 줄로 합쳐 times에 횟수(도로 빠진 것은 뺀다)를 적고, 받았다가 도로 빠져 0이 된 줄은 뺀다.
+// 달란트 내역을 새것부터. 하루에 여러 번 받거나 쓰는 것(댓글, 말씀의숲 등)은 날마다 한 줄로 합쳐 times에 횟수(도로 빠진 것은 뺀다)를 적고, 받았다가 도로 빠져 0이 된 줄은 뺀다.
 // filter가 in이면 받은 것만, out이면 쓴 것만, before가 있으면 그보다 앞의 것
-const OFTEN = Object.keys(RULES).filter((r) => RULES[r].daily !== 1);
+const OFTEN = [...Object.keys(RULES).filter((r) => RULES[r].daily !== 1), 'forest'];
 const talentLog = ({ filter, before }, u) => db.rows(`select max(id) as id, rule, coalesce(max(note) filter (where amount > 0), max(note)) as note, sum(amount) as amount, max(created_at) as created_at,
     sum(sign(amount))::int as times
   from ledger where user_id = $1
@@ -67,7 +68,7 @@ async function talent(_a, u) {
     db.one('select talent from users where id = $1', [u.id]),
     talentLog({}, u),
     db.rows(`select rule, sum(sign(amount))::int as n from ledger where user_id = $1 and rule is not null and day = ${TODAY} group by rule`, [u.id]),
-    db.one(`select coalesce(sum(amount), 0) as earned from ledger where user_id = $1 and rule is not null and day = ${TODAY}`, [u.id]),
+    db.one(`select coalesce(sum(amount), 0) as earned from ledger where user_id = $1 and rule <> 'forest' and day = ${TODAY}`, [u.id]),
     streakOf(db, u.id, 'morning'), streakOf(db, u.id, 'thanks'),
   ]);
   return { talent: total, log, earned, streak: { morning, thanks }, today: Object.fromEntries(Object.keys(RULES).map((r) => [r, done.find((d) => d.rule === r)?.n ?? 0])) };
@@ -103,6 +104,8 @@ const MEMBER = {
   inbox, person, direct, sayDirect, openDeal, deal, dealChat, sayDeal, pushKey, savePush, dropPush, notice: notices.notice,
   rides: rides.rides, ride: rides.ride, askRide: rides.askRide, dropRideAsk: rides.dropRideAsk, drive: rides.drive, dropDrive: rides.dropDrive,
   polls: polls.polls, poll: polls.poll, vote: polls.vote, addPollOption: polls.addPollOption,
+  forest: forest.forest, saveForest: forest.saveForest, visitForest: forest.visitForest, forestPeople: forest.forestPeople, waterForest: forest.waterForest, forestDoor: forest.forestDoor,
+  addForestNote: forest.addForestNote, readForestNotes: forest.readForestNotes, thankForestNote: forest.thankForestNote, deleteForestNote: forest.deleteForestNote,
 };
 const ADMIN = {
   saveNotice: notices.saveNotice,
@@ -112,7 +115,7 @@ const ADMIN = {
   members: groups.members, moveMember: groups.moveMember,
 };
 
-const OWNER = { setAdmin: groups.setAdmin, setPastor: groups.setPastor, setMemberStatus: groups.setMemberStatus, deleteMember: groups.deleteMember, resetPassword: auth.resetPassword, joinCode: auth.joinCode, saveJoinCode: auth.saveJoinCode };
+const OWNER = { openForest: forest.openForest, setAdmin: groups.setAdmin, setPastor: groups.setPastor, setMemberStatus: groups.setMemberStatus, deleteMember: groups.deleteMember, resetPassword: auth.resetPassword, joinCode: auth.joinCode, saveJoinCode: auth.saveJoinCode };
 
 async function call(name, args, ctx) {
   if (Object.hasOwn(OPEN, name)) return OPEN[name](args, ctx.user, ctx);

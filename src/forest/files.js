@@ -1,0 +1,15 @@
+// 그림과 소리 파일의 주소
+import holiday from '../assets/forest/bgm-holiday3.mp3';
+import laidback from '../assets/forest/bgm-laidback.mp3';
+import night from '../assets/forest/bgm-night.mp3';
+import snow from '../assets/forest/bgm-snow.mp3';
+import wish from '../assets/forest/bgm-wish5.mp3';
+import coin from '../assets/forest/coin.webp';
+import fx from '../assets/forest/fx.mp3';
+import sign1 from '../assets/forest/sign1.webp';
+import sign2 from '../assets/forest/sign2.webp';
+
+export { coin, fx, holiday, laidback, night, sign1, sign2, snow, wish };
+
+const dex = import.meta.glob('../assets/forest/dex/*.webp', { eager: true, query: '?url', import: 'default' });
+export const critPic = (k) => dex[`../assets/forest/dex/${k}.webp`];

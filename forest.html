@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <!-- 말씀의숲. 사톡의 말씀의숲 화면(src/screens/Forest.jsx)이 iframe으로 띄운다 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="robots" content="noindex" />
+    <title>말씀의숲</title>
+    <script>
+      if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="c" aria-label="말씀의숲"></canvas>
+      <div id="tags"></div>
+      <header>
+        <button id="home" data-a="back" aria-label="뒤로"><svg viewBox="0 0 24 24" width="24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5L8 12l6.5 6.5" /></svg><b id="title">말씀의숲</b></button>
+        <button class="ic" data-a="conf" aria-label="설정"><svg viewBox="0 0 24 24" width="24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 7.5h9M18.5 7.5H20M4 16.5h1.5M11 16.5h9" /><circle cx="15.7" cy="7.5" r="2.6" /><circle cx="8.2" cy="16.5" r="2.6" /></svg></button>
+        <button id="purse" data-a="church" aria-label="달란트, 누르면 예배당으로 가요"><img src="/src/assets/forest/coin.webp" alt="" /><b>0</b><i><svg viewBox="0 0 24 24" width="16" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg></i></button>
+      </header>
+      <button id="hint" data-a="hint"></button>
+      <div id="toast" role="status"></div>
+      <div id="card"></div>
+      <nav id="dock"></nav>
+      <div id="sheet"></div>
+      <div id="load"><svg viewBox="0 0 100 100" width="104" aria-hidden="true"><ellipse cx="50" cy="86" rx="27" ry="7" fill="#b98a5e" /><g><path d="M50 85V50" fill="none" stroke="#5fae57" stroke-width="6" stroke-linecap="round" /><path d="M50 58C31 60 19 49 18 31c19 0 31 10 32 27z" fill="#74c566" /><path d="M50 50c1-20 14-32 33-32 0 21-13 32-33 32z" fill="#97d97c" /></g></svg><p>숲을 가꾸는 중</p></div>
+    </div>
+    <script type="module" src="/src/forest/main.js"></script>
+  </body>
+</html>

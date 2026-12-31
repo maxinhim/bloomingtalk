@@ -10,6 +10,7 @@ async function flush(calls) {
   try {
     const res = await fetch('/api/rpc', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(calls.map((c) => [c.name, c.args])),
+      keepalive: calls.some((c) => c.name === 'saveForest'), // 화면을 떠나며 저장해도 끝까지 보낸다
     });
     const results = await res.json();
     if (!Array.isArray(results)) throw failure(results.error);
@@ -203,6 +204,19 @@ export async function pollPhoto(file) {
   });
   return [0.8, 0.6, 0.4, 0.2].map((quality) => canvas.toDataURL('image/jpeg', quality)).find((url) => url.length < 200000);
 }
+
+// 말씀의숲
+export const forestDoor = () => call('forestDoor');
+export const getForest = () => call('forest');
+export const saveForest = (fields) => call('saveForest', fields);
+export const visitForest = (id) => call('visitForest', { id });
+export const forestPeople = () => call('forestPeople');
+export const waterForest = (fields) => call('waterForest', fields);
+export const addForestNote = (fields) => call('addForestNote', fields);
+export const readForestNotes = (last) => call('readForestNotes', { last });
+export const thankForestNote = (id) => call('thankForestNote', { id });
+export const deleteForestNote = (id) => call('deleteForestNote', { id });
+export const openForest = (on) => call('openForest', { on });
 
 // 1:1 채팅과 휴대폰 알림
 export async function getInbox() {
