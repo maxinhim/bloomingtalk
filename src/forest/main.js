@@ -31,10 +31,15 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // 시작하지 못한 까닭과 나갈 길을 함께 보여 준다
 function fail(text, again) {
-  $('#load').innerHTML = `<p>${text}</p><div class="btns col">${
+  $('#load').innerHTML = `<div class="say"><p>${text}</p><div class="btns col">${
     again ? '<button class="btn" data-a="again">다시 시도</button>' : ''
-  }<button class="btn lite" data-a="out">돌아가기</button></div>`;
+  }<button class="btn lite" data-a="out">돌아가기</button></div></div>`;
 }
+
+// 시작 화면의 막대. 받을 것을 하나 받을 때마다 찬다
+const INTRO = 1600; // 그림을 볼 수 있게 시작 화면을 적어도 이만큼 보여준다
+const fill = (n) => $('#load>i')?.style.setProperty('--n', n);
+const step = (job, n) => job.then((r) => (fill(n), r));
 
 // 숲을 열었을 때와 다시 돌아왔을 때 전할 소식
 function news() {
@@ -49,8 +54,10 @@ async function start() {
   // 주소로 바로 들어왔으면 사랑이톡의 말씀의숲으로 보낸다
   if (!host) return location.replace('/#forest');
   let guest;
+  fill(.2);
   try {
-    [, guest] = await Promise.all([load(true), host.visit && visit(host.visit), Promise.race([ready, wait(2500)])]);
+    [, guest] = await Promise.all([step(load(true), .6), host.visit && visit(host.visit), Promise.race([ready, wait(2500)])]);
+    fill(.8);
   } catch (e) {
     return fail(host.errorText(e), true);
   }
@@ -69,7 +76,8 @@ async function start() {
     console.error(e);
     return fail('이 기기에서는 입체 화면을 그릴 수 없어요');
   }
-  await wait(250);
+  fill(1);
+  await wait(host.view ? 250 : Math.max(350, INTRO - performance.now()));
   $('#load').classList.add('gone');
   await wait(650);
   if (host.view) return;

@@ -8,6 +8,8 @@
     <title>말씀의숲</title>
     <script>
       if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+      // 달란트 상점의 작은 미리보기에서는 시작 화면의 그림을 쓰지 않는다
+      if (parent.forestHost?.view) document.documentElement.className = 'mini';
     </script>
   </head>
   <body>
@@ -24,7 +26,7 @@
       <div id="card"></div>
       <nav id="dock"></nav>
       <div id="sheet"></div>
-      <div id="load"><svg viewBox="0 0 100 100" width="104" aria-hidden="true"><ellipse cx="50" cy="86" rx="27" ry="7" fill="#b98a5e" /><g><path d="M50 85V50" fill="none" stroke="#5fae57" stroke-width="6" stroke-linecap="round" /><path d="M50 58C31 60 19 49 18 31c19 0 31 10 32 27z" fill="#74c566" /><path d="M50 50c1-20 14-32 33-32 0 21-13 32-33 32z" fill="#97d97c" /></g></svg><p>숲을 가꾸는 중</p></div>
+      <div id="load"><h1>말씀의숲</h1><svg viewBox="0 0 100 100" width="104" aria-hidden="true"><ellipse cx="50" cy="86" rx="27" ry="7" fill="#b98a5e" /><g><path d="M50 85V50" fill="none" stroke="#5fae57" stroke-width="6" stroke-linecap="round" /><path d="M50 58C31 60 19 49 18 31c19 0 31 10 32 27z" fill="#74c566" /><path d="M50 50c1-20 14-32 33-32 0 21-13 32-33 32z" fill="#97d97c" /></g></svg><p>숲을 가꾸는 중</p><i></i></div>
     </div>
     <script type="module" src="/src/forest/main.js"></script>
   </body>
