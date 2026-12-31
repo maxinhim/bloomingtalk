@@ -77,7 +77,7 @@ export async function door(sure) {
   try {
     await host.api.openForest(on);
     net.is_open = on;
-    toast(on ? '모든 교인에게 말씀의숲을 열었어요' : '이제 대표 관리자만 들어올 수 있어요');
+    toast(on ? '모든 교인에게 열었어요. 일주일 동안 안내 창이 떠요' : '이제 대표 관리자만 들어올 수 있어요');
   } catch (e) {
     toast(host.errorText(e));
   }

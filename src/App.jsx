@@ -29,6 +29,7 @@ import { Ride, RideAsk, RideForm, Rides } from './screens/Rides.jsx';
 import RidePlan from './screens/RidePlan.jsx';
 import { Poll, PollForm, Polls, PollVotes } from './screens/Polls.jsx';
 import Forest from './screens/Forest.jsx';
+import ForestNews from './ForestNews.jsx';
 
 const FONT_SIZES = { normal: '17px', large: '19px', huge: '21px' };
 const loadFont = () => {
@@ -121,6 +122,7 @@ export default function App() {
     <AppContext.Provider value={ctx}>
       <div id="app">
         {screen}
+        {approved && <ForestNews here={!cheering && TABS.some(([key]) => key === route)} />}
         {id && cheering?.at === route && <Cheer grown={cheering} onClose={() => cheer(null)} />}
         <div className="toasts" role="status">
           {toast && <div id="toast" onClick={() => setToast(null)}><span>{toast.text}</span>{toast.action && <button onClick={toast.action.run}>{toast.action.label}</button>}</div>}
