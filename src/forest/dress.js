@@ -5,7 +5,7 @@ import { btn } from './html.js';
 import * as P from './look.js';
 import { DYE, FLOWERS } from './models.js';
 import { sws } from './shop.js';
-import { away, josa, S } from './state.js';
+import { away, S } from './state.js';
 import { save } from './sync.js';
 import { lazy, th } from './thumbs.js';
 import { tour } from './tour.js';
@@ -178,7 +178,7 @@ export function lookSheet() {
       }) + `${
         f.length || ui.first
           ? `<div class="foot btns">${
-            f.length ? btn(f.length > 1 ? `입어 본 ${f.length}가지 사기` : josa(P.ITEMS[f[0]].name, '', '') + ' 사기', 'buywear', '', '', sum) : ''
+            f.length ? btn(f.length > 1 ? `${f.length}가지 사기` : '사기', 'buywear', '', '', sum) : ''
           }${ui.first ? btn('다 꾸몄어요', 'close', '', f.length ? 'lite' : '') : ''}</div>`
           : ''
       }`,

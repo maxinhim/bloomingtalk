@@ -33,7 +33,7 @@ const STEPS = [
 ];
 const PAD = 12;
 const HAND =
-  '<svg class="hand" viewBox="0 0 64 72" width="66"><path d="M23 40V12a6 6 0 0 1 12 0v20l13 3.500c4.500 1.200 7 5 6.300 9.600L52 59c-1 6-5.500 10-11.500 10H32c-4.500 0-8-2-10.500-5.500L10 47c-2-3-1.500-6 1-7.800 2.500-1.700 5.500-1.200 7.500 1z" fill="#fff" stroke="#4a2a12" stroke-width="3" stroke-linejoin="round"/><path d="M35 32v9M43 34.500V43" fill="none" stroke="#4a2a12" stroke-width="2.600" stroke-linecap="round"/></svg>';
+  '<svg class="hand" viewBox="0 0 64 72" width="66"><path d="M23 40V12a6 6 0 0 1 12 0v20l13 3.500c4.500 1.200 7 5 6.300 9.600L52 59c-1 6-5.500 10-11.500 10H32c-4.500 0-8-2-10.500-5.500L10 47c-2-3-1.500-6 1-7.800 2.500-1.700 5.500-1.200 7.500 1z" fill="#fff" stroke="#2c3034" stroke-width="3" stroke-linejoin="round"/><path d="M35 32v9M43 34.500V43" fill="none" stroke="#2c3034" stroke-width="2.600" stroke-linecap="round"/></svg>';
 
 let el = null; // 떠 있는 설명
 let done; // 끝나면 할 일
