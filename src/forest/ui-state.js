@@ -7,6 +7,8 @@ export const ui = {
   card: '',
   sheet: '',
   mode: null,
+  eyes: null, // 카메라가 나 대신 볼 곳
+  first: false, // 처음으로 외형을 꾸미는 중
   sel: null,
   tab: '장식',
   brush: null,

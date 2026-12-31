@@ -39,7 +39,7 @@ export function plotTap(i) {
       `<div class="top"><div class="tt"><b>무엇을 심을까요?</b></div>${HUE('plot' + i)}${X}</div><div class="pick">${
         Object.entries(CROPS).map(([k, c]) =>
           `<button class="it" data-a="plant" data-v="${k}"><img class="th" src="${th.crop(k)}" alt="">${c.name}<span class="pr">${
-            S.step === 0 && k === 'wheat' ? '처음은 무료' : coin + priceOf('seed', k)
+            S.step === 0 && k === 'potato' ? '처음은 무료' : coin + priceOf('seed', k)
           }</span><small>${span(c.rest * 3)}</small></button>`
         ).join('')
       }</div>`,

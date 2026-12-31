@@ -1,4 +1,4 @@
-import { MSG_MAX, NOTE_MAX, STICKERS } from '../../shared/forest.js';
+import { MSG_MAX, NOTE_MAX, PRAY_MAX, STICKERS } from '../../shared/forest.js';
 import * as H from './church.js';
 import { $, $$ } from './dom.js';
 import { boardE, drawBoard } from './forest.js';
@@ -27,8 +27,8 @@ const stk = (k) =>
     ? HRT
     : k === 'tulip'
     ? W.thumb('st-t', () => K.flower('pink'), { cut: 1 })
-    : k === 'wheat'
-    ? W.thumb('st-w', () => K.fruit('wheat', 1), { cut: 1 })
+    : k === 'berry'
+    ? W.thumb('st-b', () => K.fruit('berry', 1), { cut: 1 })
     : k === 'pinkshell'
     ? W.thumb('st-s', () => K.shell(SHELLS[k][1]), { cut: 1, up: .9 })
     : th.crit(k);
@@ -47,23 +47,28 @@ export function boardTap() {
   goTo(BOX[0] - .92, BOX[1] + 1.12, .12, () => me.a = .35);
   boardSheet();
 }
+// 내가 적어 걸어 두는 두 장: 숲에 온 분들께 하는 한마디와 기도제목
+const LETTERS = {
+  me: { max: MSG_MAX, title: '숲에 온 분들께', empty: '숲에 온 사람들에게 하고 싶은 말을 적어 보세요', first: '한마디 쓰기', eg: '어서 오세요! 천천히 둘러보세요' },
+  pray: { max: PRAY_MAX, title: '기도제목', empty: '함께 기도하고 싶은 제목을 적어 보세요', first: '기도제목 쓰기', eg: '놀러 온 이웃도 함께 볼 수 있어요' },
+};
+const isLetter = (k) => Object.hasOwn(LETTERS, k);
+function letterH(k, neu) {
+  const m = away ? away[k === 'me' ? 'msg' : 'pray'] : S.board[k], o = LETTERS[k];
+  if (!m && away) return '';
+  return `${k === 'pray' ? '<h3>기도제목</h3>' : ''}<div class="letter ${k === 'pray' ? 'pray' : ''} h${m?.f ?? 0} ${
+    neu === k ? 'fresh' : ''
+  }"><i class="pin"></i><span class="tx ${m ? '' : 'none'}">${m ? esc(m.t) : o.empty}</span><div class="by">${
+    away ? '' : `<button class="ed" data-a="write" data-v="${k}">${svg(PENCIL, 18)}${m ? '고치기' : o.first}</button>`
+  }${k === 'me' ? by(away ?? mine()) : ''}</div></div>`;
+}
 export function boardSheet(neu) {
-  const m = away ? away.msg : S.board.me, ns = notesOf();
+  const ns = notesOf();
   sheet(
     'board',
     stall(
       away ? away.name + '님의 게시판' : '내 게시판',
-      `<div class="body cork">${
-        m
-          ? `<div class="letter h${m.f} ${neu === 'me' ? 'fresh' : ''}"><i class="pin"></i><span class="tx">${esc(m.t)}</span><div class="by">${
-            away ? '' : `<button class="ed" data-a="write" data-v="me">${svg(PENCIL, 18)}고치기</button>`
-          }${by(away ?? mine())}</div></div>`
-          : away
-          ? ''
-          : `<div class="letter h0"><i class="pin"></i><span class="tx" style="opacity:.55">숲에 온 사람들에게 하고 싶은 말을 적어 보세요</span><div class="by"><button class="ed" data-a="write" data-v="me">${
-            svg(PENCIL, 18)
-          }한마디 쓰기</button>${by(mine())}</div></div>`
-      }<h3>방명록 <span>${ns.length ? ns.length + '장' : ''}</span></h3>${
+      `<div class="body cork">${letterH('me', neu)}${letterH('pray', neu)}<h3>방명록 <span>${ns.length ? ns.length + '장' : ''}</span></h3>${
         ns.length
           ? `<div class="notes">${[0, 1].map((q) => `<div>${ns.map((n, i) => i % 2 === q ? noteH(n, i, n.id === neu) : '').join('')}</div>`).join('')}</div>`
           : `<div class="blank"><img src="${stk('dove')}" alt="">${away ? '첫 포스트잇을 붙여 주세요' : '이웃이 놀러 오면 여기에 포스트잇이 붙어요'}</div>`
@@ -72,6 +77,7 @@ export function boardSheet(neu) {
     ),
     'mid2',
   );
+  if (isLetter(neu)) $('#sheet .fresh')?.scrollIntoView({ block: 'nearest' });
 }
 // 내 게시판을 닫으면 새 글 표시를 지운다
 export function seenNotes() {
@@ -83,7 +89,7 @@ export function seenNotes() {
   draw();
 }
 
-// 쓰다 만 글은 이 휴대폰에 적어 둔다. id는 누구의 게시판에 붙일 글인지('me'는 내 한마디)
+// 쓰다 만 글은 이 휴대폰에 적어 둔다. id는 누구의 게시판에 붙일 글인지(me와 pray는 내 한마디와 기도제목)
 const DRAFT = () => 'forest-draft-' + host.me.id;
 const draft = () => {
   try {
@@ -98,18 +104,18 @@ const keep = (pen) => {
   } catch {}
 };
 export function writeSheet(kind) {
-  const own = kind === 'me';
+  const own = isLetter(kind), o = LETTERS[kind];
   if (own === !!away) return;
-  const id = own ? 'me' : away.id, old = draft(), m = own ? S.board.me : null, max = own ? MSG_MAX : NOTE_MAX;
+  const id = own ? kind : away.id, old = draft(), m = own ? S.board[kind] : null, max = own ? o.max : NOTE_MAX;
   ui.pen = old?.id === id ? old : { id, t: m?.t ?? '', p: own ? 0 : Math.floor(rnd(6)), f: m?.f ?? 0, s: '' };
   ui.tool = own ? '글씨' : '종이';
   sheet(
     'write',
     stall(
-      own ? '숲에 온 분들께' : '포스트잇 쓰기',
+      own ? o.title : '포스트잇 쓰기',
       `<div class="body cork desk"><div class="big ${own ? 'letter' : 'note'} h${ui.pen.f}" style="--p:${H.NOTE[ui.pen.p]}">${
         own ? '<i class="pin"></i>' : ''
-      }<textarea class="tx" maxlength="${max}" placeholder="${own ? '어서 오세요! 천천히 둘러보세요' : '따뜻한 한마디를 남겨 보세요'}" aria-label="내용">${
+      }<textarea class="tx" maxlength="${max}" placeholder="${own ? o.eg : '따뜻한 한마디를 남겨 보세요'}" aria-label="내용">${
         esc(ui.pen.t)
       }</textarea><img class="stk" alt="" hidden><div class="by"><img src="${th.me(S.look)}" alt="">나<span class="cnt2"></span></div></div></div><div class="tools">${
         own ? '' : `<div class="seg">${['종이', '글씨', '스티커'].map((t) => `<button data-a="tool" data-v="${t}">${t}</button>`).join('')}</div>`
@@ -131,9 +137,12 @@ const count = () => {
   const a = $('#sheet textarea');
   a.style.height = 'auto';
   a.style.height = a.scrollHeight + 'px';
-  const n = [...ui.pen.t].length, max = ui.pen.id === 'me' ? MSG_MAX : NOTE_MAX;
+  const n = [...ui.pen.t].length, max = LETTERS[ui.pen.id]?.max ?? NOTE_MAX, off = isLetter(ui.pen.id) && S.board[ui.pen.id] && !ui.pen.t.trim();
   $('#sheet .cnt2').textContent = n > max * .6 ? `${n}/${max}` : '';
-  $('#sheet [data-a=stick]').classList.toggle('off', !ui.pen.t.trim());
+  // 걸어 둔 글을 모두 지우면 게시판에서 뗄 수 있다
+  const b = $('#sheet [data-a=stick]');
+  b.textContent = off ? '게시판에서 떼기' : isLetter(ui.pen.id) ? '게시판에 걸기' : '게시판에 붙이기';
+  b.classList.toggle('off', !off && !ui.pen.t.trim());
 };
 export function penSet(k, v) {
   ui.pen[k] = v;
@@ -163,11 +172,11 @@ export function penDraw() {
 }
 let sending = false;
 export async function stick() {
-  const pen = ui.pen, t = pen.t.trim(), own = pen.id === 'me', host1 = away;
-  if (!t) return snd.bonk(), toast('한 줄만 적어도 좋아요');
+  const pen = ui.pen, t = pen.t.trim(), own = isLetter(pen.id), host1 = away, off = own && !t && S.board[pen.id];
+  if (!t && !off) return snd.bonk(), toast('한 줄만 적어도 좋아요');
   if (sending) return;
   if (own) {
-    S.board.me = { t, f: pen.f };
+    S.board[pen.id] = t ? { t, f: pen.f } : null;
     save();
   } else {
     const b = $('#sheet [data-a=stick]');
@@ -191,11 +200,11 @@ export async function stick() {
   ui.pen = null;
   if (away !== host1) return;
   snd.paper();
-  if (ui.sheet === 'write') boardSheet(own ? 'me' : away.notes[0].id);
+  if (ui.sheet === 'write') boardSheet(own ? pen.id : away.notes[0].id);
   drawBoard();
   poke(boardE(), 6);
   draw();
-  setTimeout(() => toast(own ? '게시판에 걸었어요' : `${host1.name}님의 게시판에 붙였어요`), 500);
+  setTimeout(() => toast(off ? '게시판에서 뗐어요' : own ? '게시판에 걸었어요' : `${host1.name}님의 게시판에 붙였어요`), 500);
 }
 export function noteCard(v) {
   const n = notesOf().find((n) => n.id === +v);

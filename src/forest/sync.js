@@ -53,7 +53,7 @@ export async function load(force) {
     // 오늘 쓴 글은 단비로 받을 수 있게 남겨 둔다
     setS(r.state ? clean(r.state) : { ...fresh(), wrote: r.rain.total - r.rain.today });
   }
-  Object.assign(net, { talent: r.talent - owed(), notes: r.notes.map(noteOf), reward: r.reward, rain: r.rain, is_open: r.is_open, first: !r.state });
+  Object.assign(net, { talent: r.talent - owed(), notes: r.notes.map(noteOf), reward: r.reward, rain: r.rain, is_open: r.is_open });
   // 이웃이 준 물을 받는다
   net.helps = r.helps.filter((h) => h.id > S.help).map((h) => ({ ...h, name: plain(h.name) }));
   if (net.helps.length) {
@@ -68,7 +68,7 @@ export async function visit(id) {
   const r = await host.api.visitForest(id), o = clean(r.state);
   receive(o, r.helps);
   growAll(o);
-  return [o, { id: r.id, name: plain(r.name), look: o.look, msg: o.board.me, notes: r.notes.map(noteOf), watered: r.watered }];
+  return [o, { id: r.id, name: plain(r.name), look: o.look, msg: o.board.me, pray: o.board.pray, notes: r.notes.map(noteOf), watered: r.watered }];
 }
 
 export async function neighbors() {

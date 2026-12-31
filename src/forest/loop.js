@@ -14,6 +14,7 @@ import { BOX, drop, ents, HOME, poke, scene, Z } from './scene.js';
 import { snd } from './sound.js';
 import { away, D, now, pick, S } from './state.js';
 import { keys } from './touch.js';
+import { tourStep } from './tour.js';
 import { ui } from './ui-state.js';
 import { draw, still } from './ui.js';
 import { goTo, me, pose, roomy, walk } from './walk.js';
@@ -47,7 +48,7 @@ export function frame(ms) {
     W.burst(me.x, .03, me.z, { n: 2, c: ['#fff8e6'], up: .5, sp: .3, size: .04, life: .35 });
   }
   // 옷을 고를 때는 둘레를 비우고 둥근 단 위에 세운다
-  const dress = ui.sheet === 'look';
+  const dress = ui.sheet === 'look', quiet = ui.mode === 'tour'; // 설명하는 동안에는 가리는 것이 없게 인물과 생물이 비켜 준다
   if (dress && !ui.stage) {
     ui.stage = mesh([[K.C(1, 1.04), '#fffaf0', [0, .0, 0], [.78, .09, .78], , .1], [K.TO(.05), '#dba544', [0, .045, 0], [.74, .74, .6], [1.571, 0, 0], 0]]);
     scene.add(ui.stage);
@@ -57,7 +58,7 @@ export function frame(ms) {
     ui.stage.position.set(me.x, .02, me.z);
   }
   for (const e of ents) {
-    if (!/^(tree|must|woods|grass)$/.test(e.layer)) e.o.visible = !dress;
+    if (!/^(tree|must|woods|grass)$/.test(e.layer)) e.o.visible = !dress && !(quiet && (e.pet || e.layer === 'crit'));
     if (e.free) continue;
     e.sv += (-e.sq * 210 - e.sv * 13) * dt;
     e.sq += e.sv * dt;
@@ -203,7 +204,8 @@ export function frame(ms) {
       : lk
       ? [me.x, .74, me.z, .36]
       : ae && [ae.x, ui.aim.k === 'must' ? 1.2 : ui.aim.k === 'item' || ae.tiny || ae.layer === 'plot' ? .3 : .85, ae.z, ui.aim.k === 'item' || ae.tiny ? .85 : 1.02];
-  const c = ui.draft ?? me,
+  tourStep(dt);
+  const c = ui.draft ?? ui.eyes ?? me,
     half = ui.sheet && ui.sheet !== 'book',
     z = ui.sheet === 'deco' && ui.tab === '하늘'
       ? 1

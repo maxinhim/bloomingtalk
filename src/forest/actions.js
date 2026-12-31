@@ -21,6 +21,7 @@ import { away, gaveToday, S, today } from './state.js';
 import { net, save } from './sync.js';
 import { hex, th } from './thumbs.js';
 import { approach } from './touch.js';
+import { endTour, tour } from './tour.js';
 import { mustPour } from './trees.js';
 import { ui } from './ui-state.js';
 import { bagHop, cardAt, closeCard, closeSheet, draw, pay, toast, view } from './ui.js';
@@ -30,6 +31,7 @@ import * as W from './world.js';
 // ── 버튼 ──
 export const A = {
   back() {
+    if (ui.mode === 'tour') return endTour();
     if (ui.mode === 'put') return undraft();
     if (ui.mode === 'brush') return A.unbrush();
     if (ui.mode === 'dye') return A.undye();
@@ -42,6 +44,10 @@ export const A = {
   // 숲을 불러오지 못했을 때
   again() {
     location.reload();
+  },
+  // 설정의 설명 보기
+  tour() {
+    tour();
   },
   out() {
     host.leave();
@@ -66,9 +72,10 @@ export const A = {
     boardTap();
   },
   write(k) {
-    if (k === 'me' ? away : !away) return;
+    const own = k === 'me' || k === 'pray';
+    if (own === !!away) return;
     snd.tap();
-    writeSheet(k === 'me' ? 'me' : 'guest');
+    writeSheet(own ? k : 'guest');
   },
   tool(t) {
     ui.tool = t;
@@ -108,7 +115,7 @@ export const A = {
     if (ui.sheet) closeSheet();
   },
   plant(k) {
-    const free = S.step === 0 && k === 'wheat';
+    const free = S.step === 0 && k === 'potato';
     if (!free && !pay(['seed', k])) return;
     const i = ui.sel;
     S.plots[i] = { k, s: 0 };

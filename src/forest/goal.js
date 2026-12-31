@@ -22,8 +22,8 @@ function awayGoal() {
 export function goal() {
   if (away) return awayGoal();
   const first = () => ents.find((e) => e.layer === 'plot' && S.plots[e.i]), i = S.plots.findIndex((p) => p), p = S.plots[i];
-  if (S.step === 4 && (S.box.wheat || 0) >= 3) S.step = 5;
-  if (S.step === 0 || (S.step < 5 && !p)) return ['빈 밭을 눌러 밀을 심어 보세요', () => ents.find((e) => e.layer === 'plot'), null, th.crop('wheat')];
+  if (S.step === 4 && (S.box.potato || 0) >= 3) S.step = 5;
+  if (S.step === 0 || (S.step < 5 && !p)) return ['빈 밭을 눌러 감자를 심어 보세요', () => ents.find((e) => e.layer === 'plot'), null, th.crop('potato')];
   if (S.step === 1) return ['씨앗에 물을 주세요', first, null, th.can()];
   if (S.step === 2) return ['예배당에서 묵상을 써 보세요', churchE, null, th.church()];
   if (S.step === 3) {
@@ -38,7 +38,7 @@ export function goal() {
       ? ['작물이 자라는 동안 둘러보세요', null, null, th.grown(p.k, p.s)]
       : ['물방울이 뜬 밭에 물을 주세요', first, null, th.can()];
   }
-  if (S.step === 5) return ['룻에게 밀을 주세요', () => ents.find((e) => e.k === 'ruth'), null, th.folk('ruth')];
+  if (S.step === 5) return ['룻에게 감자를 주세요', () => ents.find((e) => e.k === 'ruth'), null, th.folk('ruth')];
   if (S.step === 6) return ['룻의 선물을 숲에 놓아 보세요', null, () => A.put('sheaf'), th.deco('sheaf')];
   const nw = net.notes.filter((n) => n.x).length;
   if (nw) return [`게시판에 새 글이 ${nw}개 있어요`, null, () => A.board(), th.board(S.paint.board, 3)];

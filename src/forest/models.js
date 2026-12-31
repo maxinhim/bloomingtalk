@@ -274,12 +274,12 @@ const jar = (
 ];
 
 // ── 작물 ──
-export const CROPS = { // rest: 물을 준 뒤 쉬는 시간(시간), dye: 거두면 나오는 염료
-  wheat: { name: '밀', rest: 8, h: .95, leaf: '#9cc35a', seed: '#e9c779', col: '#f2bd42', ask: '단', dye: 'cream' },
-  garlic: { name: '마늘', rest: 8, h: .42, leaf: '#74c063', seed: '#eadbe6', col: '#fbf3f6', ask: '개', dye: 'lilac' },
+export const CROPS = { // rest: 물을 준 뒤 쉬는 시간(시간), dye: 거두면 나오는 염료. 모두 우리나라 마트에서 쉽게 살 수 있는 것
+  potato: { name: '감자', rest: 8, h: .5, leaf: '#6fb552', seed: '#e6c48c', col: '#e2b472', ask: '개', dye: 'cream' },
+  onion: { name: '양파', rest: 8, h: .42, leaf: '#74c063', seed: '#e2a868', col: '#d9934a', ask: '개', dye: 'brown' },
   cucumber: { name: '오이', rest: 16, h: .95, leaf: '#4fa64a', seed: '#c4dd8a', col: '#58b045', ask: '개', dye: 'green' },
-  bean: { name: '팥', rest: 16, h: .62, leaf: '#5fb04c', seed: '#cf6a5f', col: '#b8343c', ask: '줌', dye: 'red' },
-  melon: { name: '참외', rest: 24, h: .3, leaf: '#58a546', seed: '#ffe291', col: '#ffcb24', ask: '개', dye: 'yellow' },
+  tomato: { name: '토마토', rest: 16, h: .95, leaf: '#58a84a', seed: '#f0a08c', col: '#ee4a36', ask: '개', dye: 'red' },
+  berry: { name: '딸기', rest: 24, h: .3, leaf: '#58ab4b', seed: '#ffb3bd', col: '#f43f52', ask: '개', dye: 'pink' },
   grape: { name: '포도', rest: 32, h: 1.05, leaf: '#64b04b', seed: '#a889d6', col: '#7a4fc0', ask: '송이', dye: 'purple' },
 };
 const lerpC = (a, b, t) => '#' + new T.Color(a).lerp(new T.Color(b), clamp(t)).getHexString();
@@ -309,28 +309,6 @@ export function fruit(k, r = 1, p = [0, 0, 0], t = 1, rot = [0, 0, 0]) {
       const v = V(x * r, y * r, z * r).applyEuler(new T.Euler(...rot));
       return [p[0] + v.x, p[1] + v.y, p[2] + v.z];
     };
-  if (k === 'wheat') {
-    const o = [];
-    for (let i = 0; i < 9; i++) {
-      const a = i * 2.4, q = i ? .16 + .045 * i : 0, l = q * .55, X = Math.cos(a), Z = Math.sin(a);
-      o.push(
-        [C(), lerpC('#c9d67a', '#e3b24c', t), at(X * q * .5, .75, Z * q * .5), [r * .05, r * 1.4, r * .05], [Z * l, 0, -X * l]],
-        [S(), i % 2 ? c : lerpC(c, '#ffe08a', .45), at(X * q * 1.35, 1.72, Z * q * 1.35), [r * .14, r * .36, r * .14], [Z * l, 0, -X * l]],
-        [CO(), lerpC(c, '#ffe9a8', .4), at(X * q * 1.5, 2.1, Z * q * 1.5), [r * .05, r * .3, r * .05], [Z * l, 0, -X * l], 0],
-      );
-    }
-    return [...o, [C(), '#c1673f', at(0, .78, 0), [r * .3, r * .16, r * .3]]];
-  }
-  if (k === 'garlic') {
-    return [
-      [LA('gar', [[0, 0], [.3, .02], [.62, .3], [.66, .6], [.42, .98], [.17, 1.25], [.12, 1.75], [0, 1.78]]), c, at(0, 0, 0), r, rot],
-      ...[0, 1, 2, 3, 4, 5].map((
-        i,
-      ) => [S(), i % 2 ? lerpC(c, '#c79fd0', .4 * t) : c, at(Math.cos(i * 1.047 + .5) * .3, .5, Math.sin(i * 1.047 + .5) * .3), [r * .42, r * .5, r * .42], rot]),
-      [LE(), '#a8cf7a', at(0, 1.6, 0), [r * .13, r * .7, r * .2], [.35, .4, 0]],
-      [LE(), '#8fc466', at(0, 1.6, 0), [r * .12, r * .6, r * .2], [-.3, 0, .35]],
-    ];
-  }
   if (k === 'cucumber') {
     return [
       [RIB(7, .07, 1.6), c, at(0, 1, 0), [r * .37, r * 1.02, r * .37], rot, .2, lerpC(c, '#d4f0a6', .62 * t)],
@@ -348,24 +326,72 @@ export function fruit(k, r = 1, p = [0, 0, 0], t = 1, rot = [0, 0, 0]) {
       [SS(), '#ffe06a', at(0, .02, 0), r * .09],
     ];
   }
-  if (k === 'bean') {
+  if (k === 'potato') {
+    const d = lerpC(c, '#8a5a2c', .42);
     return [
-      [LE(), lerpC('#b9d978', '#8cc25a', t), at(-.3, -.05, -.06), [r * .5, r * 2.1, r * .6], [0, 0, .1]],
-      [LE(), lerpC('#b9d978', '#76b04a', t), at(.3, -.05, -.06), [r * .5, r * 2.1, r * .6], [0, 0, -.1]],
-      ...[0, 1, 2, 3].map((i) => [S(), i % 2 ? c : lerpC(c, '#e2606a', .35), at(0, .38 + i * .42, .14), r * [.26, .33, .32, .24][i]]),
-      [C(), '#6fa744', at(0, 2.05, 0), [r * .05, r * .25, r * .05]],
+      [S(), c, at(0, .72, 0), [r * .86, r * .7, r * .7], [rot[0], rot[1], rot[2] + .16]],
+      [S(), c, at(-.3, .82, .02), [r * .55, r * .56, r * .6], rot],
+      ...(r < .2 ? [] : [[-.46, .98, .5], [.34, 1.06, .52], [.6, .62, .42], [-.12, .3, .56], [-.62, .6, .4]]).map((
+        [x, y, z],
+        i,
+      ) => [SS(), d, at(x, y, z), [r * .075, r * .035, r * .05], [0, x * .8, i % 2 ? .3 : -.2], 0]),
+      [S(), lerpC(c, '#ffffff', .38), at(-.34, 1.2, .38), [r * .17, r * .08, r * .06], [-.7, -.4, .25], 0],
     ];
   }
-  if (k === 'melon') {
+  if (k === 'onion') {
     return [
-      [RIB(10, .1, 2.6), c, at(0, .95, 0), [r * .75, r * .95, r * .75], rot, .2, lerpC(c, '#fffbe6', .9 * t)],
-      [C(.6, 1), '#7a9a45', at(0, 1.86, 0), [r * .09, r * .28, r * .09], [.2, 0, .2]],
+      [RIB(14, .012, 5), c, at(0, .74, 0), [r * .84, r * .74, r * .84], rot, .2, lerpC(c, '#9c5626', .26 * t)],
+      [LA('oni', [[.56, -.16], [.42, 0], [.27, .1], [.16, .22], [.1, .4], [.12, .52], [.04, .6], [0, .6]]), lerpC(c, '#c98a4c', .3), at(0, 1.3, 0), r, rot],
+      [LE(), lerpC(c, '#f6d296', .5), at(.02, 1.66, 0), [r * .08, r * .34, r * .12], [.25, .6, .2]],
+      [S(), lerpC(c, '#ffffff', .5), at(-.4, 1.04, .6), [r * .09, r * .16, r * .05], [-.35, -.5, -.3], 0],
+      ...[0, 1, 2, 3, 4].map((i) => [CO(), '#f3e4c4', at(Math.cos(i * 1.257) * .1, .0, Math.sin(i * 1.257) * .1), [r * .03, r * .14, r * .03], [3.14, 0, 0], 0]),
+    ];
+  }
+  if (k === 'tomato') {
+    return [
+      [RIB(5, .07, 2), c, at(0, .7, 0), [r * .86, r * .7, r * .86], rot, .2, lerpC(c, '#c42a22', .4 * t)],
+      ...[0, 1, 2, 3, 4].map((i) => [LE(), i % 2 ? '#4d9c45' : '#5fb04c', at(0, 1.35, 0), [r * .17, r * .62, r * .3], [1.35, i * 1.257 + .3, 0, 'YXZ']]),
+      [C(.6, 1), '#4d9c45', at(0, 1.48, 0), [r * .07, r * .3, r * .07], [.15, 0, .15]],
+      [S(), '#ffffff', at(-.38, 1.0, .6), [r * .09, r * .15, r * .05], [-.35, -.5, -.3], 0],
+    ];
+  }
+  if (k === 'berry') {
+    const P = [[0, 0], [.2, .06], [.44, .38], [.64, .85], [.68, 1.15], [.54, 1.42], [.24, 1.52], [0, 1.52]];
+    const wide = (y) => {
+      const i = P.findIndex((q) => q[1] >= y), a = P[i - 1], b = P[i];
+      return mix(a[0], b[0], (y - a[1]) / (b[1] - a[1]));
+    };
+    return [
+      [LA('ber', P), c, at(0, 0, 0), r, rot],
+      ...(r < .12 ? [] : Array.from({ length: r < .3 ? 10 : 24 }, (_, i, n = r < .3 ? 10 : 24) => {
+        const y = .28 + 1.02 * (i + .5) / n, a = i * 2.39996, w = wide(y) * 1.0;
+        return [SS(), lerpC(c, '#ffe08a', .85 * t), at(Math.cos(a) * w, y, Math.sin(a) * w), [r * .035, r * .055, r * .035], rot, 0];
+      })),
+      ...[0, 1, 2, 3, 4, 5].map((i) => [LE(), i % 2 ? '#4d9c45' : '#69b852', at(0, 1.5, 0), [r * .22, r * .66, r * .3], [1.5, i * 1.047 + .2, 0, 'YXZ']]),
+      [C(.6, 1), '#69b852', at(0, 1.66, 0), [r * .06, r * .34, r * .06], [.15, 0, .2]],
     ];
   }
   return Array.from({ length: 14 }, (_, i) => {
     const l = i < 5 ? 0 : i < 9 ? 1 : i < 12 ? 2 : 3, n = [5, 4, 3, 2][l], a = i * 6.283 / n + l, q = [.42, .34, .24, .1][l];
     return [SS(), i % 3 ? c : lerpC(c, '#a583e0', .35 * t), at(Math.cos(a) * q, 1.5 - l * .42, Math.sin(a) * q), r * .32, rot];
   }).concat([[C(), '#7b5a3c', at(0, 1.95, 0), [r * .05, r * .4, r * .05]]]);
+}
+// 룻이 주는 곡식 단
+function sheaf(r, p, rot = [0, 0, 0]) {
+  const o = [],
+    at = (x, y, z) => {
+      const v = V(x * r, y * r, z * r).applyEuler(new T.Euler(...rot));
+      return [p[0] + v.x, p[1] + v.y, p[2] + v.z];
+    };
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4, q = i ? .16 + .045 * i : 0, l = q * .55, X = Math.cos(a), Z = Math.sin(a);
+    o.push(
+      [C(), '#e3b24c', at(X * q * .5, .75, Z * q * .5), [r * .05, r * 1.4, r * .05], [Z * l, 0, -X * l]],
+      [S(), i % 2 ? '#f2bd42' : '#f8cd6e', at(X * q * 1.35, 1.72, Z * q * 1.35), [r * .14, r * .36, r * .14], [Z * l, 0, -X * l]],
+      [CO(), '#f7cf6b', at(X * q * 1.5, 2.1, Z * q * 1.5), [r * .05, r * .3, r * .05], [Z * l, 0, -X * l], 0],
+    );
+  }
+  return [...o, [C(), '#c1673f', at(0, .78, 0), [r * .3, r * .16, r * .3]]];
 }
 export function crop(k, n) {
   const o = CROPS[k], R = seeded(k.length * 991 + 7), out = [[S(), '#8b5d43', [0, .02, 0], [.4, .13, .36]]];
@@ -379,31 +405,7 @@ export function crop(k, n) {
     ];
   }
   const g = clamp((n - 1) / 13), H = mix(.1, o.h, Math.pow(g, .8)), fr = clamp((n - 16) / 4), bl = n >= 12 && n < 17;
-  if (k === 'wheat') {
-    const m = Math.min(9, 2 + Math.floor(n * .5)), e = clamp((n - 10) / 6), gold = clamp((n - 13) / 7), st = lerpC('#8cc152', '#e0b04a', gold);
-    for (let i = 0; i < m; i++) {
-      const a = i * 2.4 + .4, q = .32 * Math.sqrt(i / 9), h = mix(.16, 1, g) * mix(.86, 1.08, R()), X = Math.cos(a) * q, Z = Math.sin(a) * q;
-      out.push(
-        [C(.7, 1), st, [X, h / 2 + .05, Z], [.022, h, .022], [Z * .25, 0, -X * .25]],
-        [LE(), lerpC(st, '#b9dd7c', .3), [X, .06 + h * .1, Z], [.07, mix(.14, .46, g), .2], [.5 + R() * .4, a * 1.7, 0, 'YXZ']],
-        [LE(), st, [X, h * .45, Z], [.055, mix(.1, .34, g), .2], [.7, a * 2.3, 0, 'YXZ']],
-      );
-      if (e) {
-        out.push(
-          [
-            S(),
-            lerpC('#b5d868', i % 2 ? o.col : '#f7cf66', gold),
-            [X * 1.12, h + .05 + .12 * e, Z * 1.12],
-            [.075 * mix(.5, 1, e), .17 * mix(.5, 1, e), .075 * mix(.5, 1, e)],
-            [Z * .4, 0, -X * .4],
-          ],
-          [CO(), lerpC('#c9e287', '#ffe49a', gold), [X * 1.16, h + .08 + .33 * e, Z * 1.16], [.03, .18 * e, .03], [Z * .4, 0, -X * .4], 0],
-        );
-      }
-    }
-    return out;
-  }
-  if (k === 'cucumber' && n > 2) out.push([C(), '#c79a63', [.06, .55, -.05], [.025, 1.15, .025]]);
+  if ((k === 'cucumber' || k === 'tomato') && n > 2) out.push([C(), '#c79a63', [.06, .55, -.05], [.025, 1.15, .025]]);
   if (k === 'grape' && n > 2) {
     out.push(
       [C(), '#b88655', [-.42, .6, 0], [.04, 1.25, .04]],
@@ -411,14 +413,14 @@ export function crop(k, n) {
       [C(), '#c99763', [0, 1.18, 0], [.035, 1.02, .035], [0, 0, 1.571]],
     );
   }
-  if (k !== 'garlic') out.push([C(.7, 1), lerpC(o.leaf, '#3f7d38', .35), [0, H / 2 + .05, 0], [mix(.02, .045, g), H + .06, mix(.02, .045, g)]]);
-  const leaves = 2 + Math.floor(n * (k === 'garlic' ? .4 : .75)), flat = k === 'melon';
+  if (k !== 'onion') out.push([C(.7, 1), lerpC(o.leaf, '#3f7d38', .35), [0, H / 2 + .05, 0], [mix(.02, .045, g), H + .06, mix(.02, .045, g)]]);
+  const leaves = 2 + Math.floor(n * (k === 'onion' ? .4 : .75)), flat = k === 'berry';
   for (let i = 0; i < Math.min(leaves, 14); i++) {
     const a = i * 2.4 + .4,
       u = i / Math.max(3, leaves),
       s = mix(.13, .3, g) * (flat ? 1.1 : 1) * mix(1, .72, u),
-      y = k === 'garlic' ? .1 : .08 + H * (flat ? .5 * u : .16 + .84 * u);
-    if (k === 'garlic') {
+      y = k === 'onion' ? .1 : .08 + H * (flat ? .5 * u : .16 + .84 * u);
+    if (k === 'onion') {
       out.push([
         LE(),
         i % 2 ? o.leaf : lerpC(o.leaf, '#a5df76', .35),
@@ -436,25 +438,29 @@ export function crop(k, n) {
       ]);
     } else { out.push([LE(), i % 2 ? o.leaf : lerpC(o.leaf, '#a5df76', .35), [0, y, 0], [s * .66, s * 1.3, s], [flat ? 1.05 : .9 - .35 * u, a, 0, 'YXZ']]); }
   }
-  if (k !== 'garlic' && (bl || (fr > 0 && fr < .5))) {
+  if (k !== 'onion' && (bl || (fr > 0 && fr < .5))) {
     for (let i = 0; i < 4; i++) {
       const a = i * 1.7 + .3, w = (k === 'grape' ? .3 : .2) * (k === 'grape' ? Math.cos(a) * 1.3 : 1);
-      const y = k === 'grape' ? 1.02 : flat ? H + .12 : H * (.5 + .16 * i);
-      const c = k === 'bean' ? '#fff3d0' : k === 'grape' ? '#f3f0c4' : '#ffd84d';
+      const y = k === 'grape' ? 1.02 : flat ? H + .05 : k === 'potato' ? H + .14 : H * (.5 + .16 * i);
+      const c = k === 'potato' || k === 'berry' ? '#fffaf0' : k === 'grape' ? '#f3f0c4' : '#ffd84d';
       for (let j = 0; j < 5; j++)
         out.push([SS(), c, [Math.cos(a) * w + Math.cos(j * 1.257) * .04, y, Math.sin(a) * .2 + Math.sin(j * 1.257) * .04], [.04, .02, .04], , 0]);
       out.push([SS(), '#ffb92e', [Math.cos(a) * w, y + .015, Math.sin(a) * .2], .025, , 0]);
     }
   }
-  if (k === 'garlic' && n >= 8) {
+  if (k === 'onion' && n >= 8) {
     const q = mix(.35, 1, (n - 8) / 12);
     out.push(...fruit(k, .3 * q, [0, .04 - .02 * q, .04], q));
   }
   if (fr > 0) {
-    if (k === 'bean') {
+    if (k === 'potato') {
+      for (let i = 0; i < 4; i++)
+        out.push(...fruit(k, mix(.06, .16, fr), [[-.25, .01, .12], [.03, .01, .24], [.26, .01, .08], [.1, .01, -.24]][i], fr * 1.1 - .1, [0, i * 1.1, 0]));
+    }
+    if (k === 'tomato') {
       for (let i = 0; i < 5; i++) {
-        const a = i * 1.257 + .5;
-        out.push(...fruit(k, mix(.07, .15, fr), [Math.cos(a) * .27, .12 + .08 * (i % 2), Math.sin(a) * .27 + .06], fr * 1.1 - .1));
+        const a = i * 2.2 + .6;
+        out.push(...fruit(k, mix(.06, .16, fr), [Math.cos(a) * .25, .16 + i * .16, Math.sin(a) * .23 + .1], fr * 1.1 - .1));
       }
     }
     if (k === 'cucumber') {
@@ -463,30 +469,81 @@ export function crop(k, n) {
         out.push(...fruit(k, mix(.1, .23, fr), [Math.cos(a) * .27, .1 + i * .12, Math.sin(a) * .25 + .12], fr * 1.1 - .1));
       }
     }
-    if (k === 'melon') out.push(...fruit(k, mix(.12, .3, fr), [.18, .04, .14], fr * 1.1 - .1), ...fruit(k, mix(.1, .25, fr), [-.22, .04, .2], fr * 1.1 - .1));
+    if (k === 'berry') {
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.257 + .3;
+        out.push(...fruit(k, mix(.08, .19, fr), [Math.cos(a) * .32, .02, Math.sin(a) * .28 + .06], fr * 1.1 - .1));
+      }
+    }
     if (k === 'grape') { for (let i = 0; i < 3; i++) out.push(...fruit(k, mix(.09, .2, fr), [-.28 + i * .28, mix(.88, .7, fr), .1], fr * 1.1 - .1)); }
   }
   return out;
 }
-export const ball = (
-  c,
-) => [
-  [S(), c, [0, .46, 0], [.5, .47, .5]],
-  [S(), lerpC(c, '#ffffff', .3), [-.2, .62, .33], [.1, .12, .08], [0, -.4, 0], 0],
-  [C(), '#7b5a3c', [0, 1, 0], [.035, .28, .035], [.1, 0, .12]],
-  [LE(), '#5fae4c', [.02, .98, 0], [.14, .42, .2], [.9, 1.2, 0]],
-];
+// 나무 열매. 아이콘과 나무에 달린 열매가 함께 쓰는 납작한 정도
+const SQ = { apple: [1, .92], pear: [1, .98], tangerine: [1.04, .8], peaches: [1, .96] };
+export const ball = (k, c) => {
+  const [w, h] = SQ[k], top = .92 * h;
+  const o = k === 'peaches'
+    ? [
+      [S(), c, [-.13, .47, 0], [.4, .46, .46]],
+      [S(), lerpC(c, '#ff6f7d', .38), [.13, .46, 0], [.4, .455, .455]],
+      [CO(), lerpC(c, '#ff6f7d', .25), [.02, .06, .1], [.1, .16, .1], [3.14, 0, 0]],
+    ]
+    : k === 'apple'
+    ? [[
+      LA('app', [
+        [0, .08],
+        [.1, .01],
+        [.2, 0],
+        [.3, .05],
+        [.39, .16],
+        [.46, .31],
+        [.505, .48],
+        [.51, .62],
+        [.475, .76],
+        [.39, .87],
+        [.28, .925],
+        [.17, .91],
+        [.08, .85],
+        [0, .81],
+      ]),
+      c,
+      [0, 0, 0],
+      1,
+    ]]
+    : [[S(), c, [0, .5 * h, 0], [.5 * w, .5 * h, .5 * w]]];
+  if (k === 'pear' || k === 'tangerine') {
+    for (let i = 0; i < 26; i++) {
+      const y = .86 - 1.66 * (i + .5) / 26, q = Math.sqrt(1 - y * y), a = i * 2.39996;
+      o.push([
+        SS(),
+        lerpC(c, k === 'pear' ? '#fff3cf' : '#e06a10', .5),
+        [Math.cos(a) * q * .494 * w, .5 * h + y * .494 * h, Math.sin(a) * q * .494 * w],
+        [.011, .011, .011],
+        ,
+        0,
+      ]);
+    }
+  }
+  if (k === 'tangerine') { for (let i = 0; i < 5; i++) o.push([LE(), '#4d9c45', [0, top * .86, 0], [.07, .16, .1], [1.4, i * 1.257, 0, 'YXZ']]); }
+  return [
+    ...o,
+    [S(), '#ffffff', [-.22, .66 * h, .4], [.055, .09, .035], [-.3, -.5, -.3], 0],
+    [C(), '#7b5a3c', [0, top + .06, 0], [.028, k === 'tangerine' ? .1 : .26, .028], [.1, 0, .12]],
+    ...(k === 'pear' ? [] : [[LE(), '#5fae4c', [.02, top + .02, 0], [.14, .42, .2], [.9, 1.2, 0]]]),
+  ];
+};
 const GIANT = {
-  wheat: [1.02, .6, .36, .8, .62],
-  garlic: [1.15, .88, .84, .66, .5],
+  potato: [1.2, .86, 1.06, .88, .5],
+  onion: [1.2, .99, 1.06, .88, .5],
   cucumber: [1.15, .47, 1.35, 1.2, .2],
-  bean: [1.15, .56, 1.42, 1.28, .2],
-  melon: [1.12, .88, 1.1, .93, .62],
+  tomato: [1.2, 1.03, 1.02, .84, .5],
+  berry: [1.15, .76, 1.22, 1.05, .4],
   grape: [.95, .63, 1.3, 1.17, .6],
 }; // 크기, 얼굴 앞, 눈높이, 입높이
 export const giant = (k) => {
-  const [r, z, y, m] = GIANT[k], w = k === 'wheat' ? [z - .24, y + .46, m - .1] : [z, y, m];
-  return [...fruit(k, r, [0, .05, 0]), ...face(w[0], w[1], .17, 1.5), ...smile(w[0] + .005, w[2], 1.5)];
+  const [r, z, y, m] = GIANT[k];
+  return [...fruit(k, r, [0, .05, 0]), ...face(z, y, .17, 1.5), ...smile(z + .005, m, 1.5)];
 };
 export const soil = (wet, c) => {
   const a = c ? wet ? lerpC(c, '#4a3328', .42) : c : wet ? '#7d5540' : '#b5815c', b = c ? lerpC(a, '#5a3a2a', .24) : wet ? '#5f3f31' : '#9c6b4d';
@@ -596,8 +653,9 @@ const FO = (a = 24, b = 16, n = 40) =>
     }
     return g;
   });
-export function tree(leaf, fr, frc, big = 1) {
-  const o = [
+export function tree(leaf, fr, frc, k) {
+  const [fw, fh] = SQ[k] ?? [1, 1],
+    o = [
       [TRUNK(), '#9a6b4a', [0, 0, 0], 1],
       [C(.4, 1), '#9a6b4a', [.16, .95, .02], [.06, .4, .06], [0, 0, -.7]],
       [C(.4, 1), '#9a6b4a', [-.15, .98, .05], [.05, .36, .05], [.2, 0, .75]],
@@ -613,7 +671,7 @@ export function tree(leaf, fr, frc, big = 1) {
   for (let i = 0; i < fr; i++) {
     const [x, y, z] = [[-.42, 1.32, .6], [.44, 1.36, .58], [.04, 1.78, .74]][i];
     o.push(
-      [S(), frc, [x, y, z], [.14, .13, .14]],
+      [S(), frc, [x, y, z], [.145 * fw, .14 * fh, .145 * fw]],
       [SS(), lerpC(frc, '#ffffff', .55), [x - .05, y + .05, z + .105], [.028, .036, .015], [0, -.4, .4], 0],
       [LE(), '#4d9c45', [x, y + .1, z], [.04, .13, .07], [.6, 1, 0]],
       [LE(), '#69b852', [x, y + .1, z], [.035, .11, .07], [.6, 3.6, 0]],
@@ -662,10 +720,10 @@ function palm(leaf, fr, frc) { // 종려나무
   return o;
 }
 export const TREE = {
-  fig: (l, n, c) => tree(l, n, c),
-  pome: (l, n, c) => tree(l, n, c),
-  olive: (l, n, c, e) => tree(lerpC(e, '#b3c497', .6), n, c),
-  date: (l, n, c, e) => palm(e, n, c),
+  apple: (l, n, c) => tree(l, n, c, 'apple'),
+  pear: (l, n, c) => tree(l, n, c, 'pear'),
+  peaches: (l, n, c) => tree(l, n, c, 'peaches'),
+  tangerine: (l, n, c, e) => tree(e, n, c, 'tangerine'), // 귤나무는 늘 푸르다
 };
 // 숲을 두르는 나무들: 0 상수리나무, 1 백향목, 2 종려나무
 export function grove(list, leaf, ever = leaf) {
@@ -1015,7 +1073,7 @@ export const DECO = {
       [RB(.5, .26, .36, .09), '#c99a5f', [-.4, .2, -.25]],
       [TO(.12, Math.PI), '#a87a45', [-.4, .32, -.25], [.2, .22, .2]],
       ...fruit('grape', .13, [-.5, .27, -.2]),
-      ...fruit('melon', .13, [-.3, .27, -.24]),
+      ...fruit('berry', .15, [-.3, .27, -.24]),
       [C(), '#fff', [.35, .08, .2], [.2, .03, .2]],
       [C(.9, 1), '#f6c56f', [.35, .13, .2], [.15, .1, .15]],
       [SS(), '#ee3f4d', [.35, .2, .2], .05],
@@ -1243,7 +1301,7 @@ export const DECO = {
       [SS(), '#7a4f2a', [0, .6, .32], [.08, .09, .04], , 0],
     ],
   },
-  sheaf: { name: '곡식 단', w: 1, p: () => [...fruit('wheat', .62, [0, 0, 0]), ...fruit('wheat', .42, [.34, 0, .18], 1, [0, 0, -.12])] },
+  sheaf: { name: '곡식 단', w: 1, p: () => [...sheaf(.62, [0, 0, 0]), ...sheaf(.42, [.34, 0, .18], [0, 0, -.12])] },
   harp: {
     name: '수금',
     w: 1,
@@ -1953,12 +2011,12 @@ export const FOLK = {
   ruth: {
     name: '룻',
     ref: '룻기 2장 18절',
-    q: ['wheat', 3],
+    q: ['potato', 3],
     hint: '처음부터 함께 지내요',
     gifts: ['sheaf', 'hat:straw', 'tea'],
     look: { robe: '#79a7d8', trim: '#fff1c9', sash: '#c98a55', veil: '#fff0d4', hold: 'basket', hcc: '#4a3128', hair: 0, skin: '#f6cba6' },
     hi: '저는 룻이에요. 이삭을 주워 시어머니 나오미와 나누었지요.',
-    idle: ['오늘도 이삭을 주우러 가요.', '바람에 밀이 흔들리는 모습이 참 좋아요.'],
+    idle: ['오늘도 이삭을 주우러 가요.', '바람에 잎이 흔들리는 모습이 참 좋아요.'],
   },
   noah: {
     name: '노아',
@@ -2008,7 +2066,7 @@ export const FOLK = {
   david: {
     name: '다윗',
     ref: '사무엘상 17장 15~17절',
-    q: ['wheat', 3],
+    q: ['onion', 3],
     need: 'fire',
     hint: '모닥불을 피우면 와요',
     gifts: ['harp', 'hat:beanie', 'sheaf'],
@@ -2019,7 +2077,7 @@ export const FOLK = {
   rebekah: {
     name: '리브가',
     ref: '창세기 24장 20절',
-    q: ['melon', 3],
+    q: ['berry', 3],
     need: 'well',
     hint: '우물을 놓으면 와요',
     gifts: ['jars', 'hat:flower', 'tea'],
@@ -2042,7 +2100,7 @@ export const FOLK = {
   elijah: {
     name: '엘리야',
     ref: '열왕기상 17장 6절',
-    q: ['fig', 3],
+    q: ['apple', 3],
     need: 'pond',
     hint: '연못을 만들면 와요',
     gifts: ['flourjar', 'hive', 'snowman'],

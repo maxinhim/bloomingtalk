@@ -1,12 +1,14 @@
 import { priceOf } from '../../shared/forest.js';
+import { A } from './actions.js';
 import { greet } from './folk.js';
 import { btn } from './html.js';
 import * as P from './look.js';
 import { DYE, FLOWERS } from './models.js';
 import { sws } from './shop.js';
-import { josa, S } from './state.js';
-import { net, save } from './sync.js';
+import { away, josa, S } from './state.js';
+import { save } from './sync.js';
 import { lazy, th } from './thumbs.js';
+import { tour } from './tour.js';
 import { ui } from './ui-state.js';
 import { card, cell, closeCard, draw, own, pan, price, sheet, stall, tabsH, toast } from './ui.js';
 import { drawMe, me } from './walk.js';
@@ -110,7 +112,7 @@ export function setSex(v) {
   ui.fit = {};
   if (!subsOf(ui.part).includes(ui.sub[ui.part])) ui.sub[ui.part] = subsOf(ui.part)[0];
 }
-// 처음 온 사람은 내 모습부터 고른다
+// 처음 온 사람은 내 모습을 고르고 꾸민 다음, 설명을 보고 숲을 시작한다. 도중에 나가면 하던 데부터 다시 한다
 const iamCard = () =>
   card(
     `<div class="modal"><b class="tt2">내 모습을 골라 주세요</b><div class="pick two">${
@@ -118,16 +120,39 @@ const iamCard = () =>
     }</div><small>언제든지 바꾸고 꾸밀 수 있어요</small></div>`,
     'iam',
   );
-export const hello = () => net.first ? iamCard() : greet();
+export function hello() {
+  if (S.step || S.guide > 2) return greet();
+  [iamCard, dressUp, firstTour][S.guide]();
+}
+const upTo = (n) => {
+  S.guide = n;
+  save();
+};
+function dressUp() {
+  ui.first = true;
+  ui.part = '생김새';
+  ui.sub.생김새 = '머리';
+  A.look();
+}
+// 외형을 꾸미던 판을 닫으면 설명으로 이어진다 (ui.js)
+export function dressed() {
+  ui.first = false;
+  upTo(2);
+  setTimeout(() => !away && !ui.card && !ui.sheet && firstTour(), 450);
+}
+const firstTour = () =>
+  tour(() => {
+    upTo(3);
+    greet();
+  });
 export function iam(v) {
-  net.first = false;
   if (v !== S.look.sex) setSex(v);
   drawMe();
   closeCard();
   draw();
   me.wave = 1.5;
-  save();
-  greet();
+  upTo(1);
+  dressUp();
 }
 const subsOf = (t) => LT[t].filter((s) => t !== '소품' || P.itemsOf(s, S.look.sex).length + P.itemsOf(s, '').length);
 export const otherSex = (k) => {
@@ -151,8 +176,10 @@ export function lookSheet() {
           subsOf(ui.part).map((t) => `<button data-a="lsub" data-v="${t}" class="${t === ui.sub[ui.part] ? 'on' : ''}">${nm(t)}</button>`).join('')
         }</div>`,
       }) + `${
-        f.length
-          ? `<div class="foot">${btn(f.length > 1 ? `입어 본 ${f.length}가지 사기` : josa(P.ITEMS[f[0]].name, '', '') + ' 사기', 'buywear', '', '', sum)}</div>`
+        f.length || ui.first
+          ? `<div class="foot btns">${
+            f.length ? btn(f.length > 1 ? `입어 본 ${f.length}가지 사기` : josa(P.ITEMS[f[0]].name, '', '') + ' 사기', 'buywear', '', '', sum) : ''
+          }${ui.first ? btn('다 꾸몄어요', 'close', '', f.length ? 'lite' : '') : ''}</div>`
           : ''
       }`,
       { pill: sx },

@@ -9,10 +9,10 @@ export const MUSTN = 20; // 겨자씨 나무가 다 자라기까지 주는 물
 export const MUSTH = 24; // 그 물 한 번에 걸리는 시간
 export const SOON = 4; // 단비가 앞당겨 주는 시간
 export const FRUIT = {
-  fig: ['무화과', '#8d4a86', 'pink'],
-  olive: ['감람', '#7d9440', 'green'],
-  date: ['대추야자', '#dd8f35', 'orange'],
-  pome: ['석류', '#d8404a', 'red'],
+  apple: ['사과', '#e8423f', 'red'],
+  tangerine: ['귤', '#ff9a2b', 'orange'],
+  pear: ['배', '#e3b965', 'yellow'],
+  peaches: ['복숭아', '#ffb3a6', 'peach'],
 };
 export const SHDYE = { pinkshell: 'pink', goldshell: 'peach', blueshell: 'sky' };
 export const ITEM = (k) => CROPS[k]?.name ?? FRUIT[k][0];
@@ -31,6 +31,7 @@ export const today = () => new Date(now() + 9 * HOUR).toISOString().slice(0, 10)
 const flower = (x) => ({ t: 'flower', x: x * GR, z: 3 * GR, r: 0, c: 'white' });
 export const fresh = () => ({
   v: 1,
+  guide: 0, // 처음 온 사람이 할 일: 0 여자와 남자 고르기, 1 외형 꾸미기, 2 설명 보기. 3이면 모두 마쳤다
   step: 0, // 처음 온 사람에게 하나씩 알려 주는 차례. 7이면 모두 해 본 것이다
   plots: [null, null], // 밭: 작물 k, 자란 단계 s, 한 단계 자라는 때 until, 네 칸이 합쳐졌으면 첫 칸의 번호 g
   trees: [3, 3, 3, 3], // 나무마다 달린 열매
@@ -54,7 +55,7 @@ export const fresh = () => ({
   alt: {}, // 여자와 남자 가운데 지금 고르지 않은 쪽의 모습
   wear: [], // 산 옷
   guest: { k: 'ruth' }, // 숲에 와 있는 인물
-  folk: { ruth: { h: 0, q: { k: 'wheat', n: 3 } } }, // 만난 인물의 마음과 부탁
+  folk: { ruth: { h: 0, q: { k: 'potato', n: 3 } } }, // 만난 인물의 마음과 부탁
   live: [], // 숲에 와 있는 생물
   critAt: 0, // 다음 생물이 오는 때
   seaAt: 0,
@@ -66,7 +67,7 @@ export const fresh = () => ({
   wrote: 0, // 지금까지 단비로 받은 글
   help: 0, // 지금까지 받은 이웃의 물
   gave: { day: '', from: [] }, // 오늘 염료를 나눠 준 이웃
-  board: { me: null }, // 내 게시판의 한마디
+  board: { me: null, pray: null }, // 내 게시판의 한마디와 기도제목
 });
 
 // S는 내 숲, D는 지금 보고 있는 숲이다. 이웃 숲에 가 있으면 away에 그 이웃이 담긴다

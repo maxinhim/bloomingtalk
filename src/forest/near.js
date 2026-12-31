@@ -59,6 +59,8 @@ export function setCard(sure) {
   const sw = (k, l) => `<button data-a="sound" data-v="${k}" class="${sound.on[k] ? 'on' : ''}">${l}<i>${sound.on[k] ? '켜짐' : '꺼짐'}</i></button>`;
   card(
     `<div class="top"><div class="tt"><b>설정</b></div>${X}</div><div class="setl">${sw('music', '배경 음악')}${sw('fx', '효과음')}${
+      away ? '' : `<button data-a="tour">설명 보기${svg(NEXTI, 20, 2.8)}</button>`
+    }${
       host.me.is_owner
         ? `<button data-a="door" data-v="${sure ? 1 : ''}" class="${net.is_open ? 'on' : ''}">${
           sure ? net.is_open ? '한 번 더 누르면 닫혀요' : '한 번 더 누르면 열려요' : '모든 교인에게 열기'

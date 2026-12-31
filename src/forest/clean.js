@@ -1,4 +1,4 @@
-import { FULL, HOUR, MSG_MAX, PENS, PLOTS, priceOf } from '../../shared/forest.js';
+import { FULL, HOUR, MSG_MAX, PENS, PLOTS, PRAY_MAX, priceOf } from '../../shared/forest.js';
 import * as P from './look.js';
 import { CRIT, CROPS, DECO, FLOWERS, FOLK, SHELLS, TOPS } from './models.js';
 import { fresh, FRUIT, now } from './state.js';
@@ -65,10 +65,13 @@ function cleanPlots(v) {
   return L;
 }
 
+const letter = (m, max) => typeof m?.t === 'string' && m.t.trim() ? { t: [...m.t].slice(0, max).join(''), f: int(m.f, 0, PENS - 1) } : null;
+
 export function clean(v) {
-  const q = obj(v), o = fresh(), g = obj(q.guest), b = obj(q.book), me = obj(q.board).me;
+  const q = obj(v), o = fresh(), g = obj(q.guest), b = obj(q.book), board = obj(q.board);
   return {
     ...o,
+    guide: int(q.guide, 0, 3),
     step: int(q.step, 0, 7),
     plots: cleanPlots(q.plots),
     trees: o.trees.map((n, i) => q.trees ? int(q.trees[i], 0, 3) : n),
@@ -126,6 +129,6 @@ export function clean(v) {
     wrote: count(q.wrote),
     help: num(q.help, 0, Number.MAX_SAFE_INTEGER),
     gave: { day: String(q.gave?.day ?? ''), from: list(q.gave?.from, (x) => typeof x === 'string') },
-    board: { me: typeof me?.t === 'string' && me.t.trim() ? { t: [...me.t].slice(0, MSG_MAX).join(''), f: int(me.f, 0, PENS - 1) } : null },
+    board: { me: letter(board.me, MSG_MAX), pray: letter(board.pray, PRAY_MAX) },
   };
 }

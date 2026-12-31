@@ -21,6 +21,7 @@ import { away, S, show } from './state.js';
 import { load, net, onNews, push, visit } from './sync.js';
 import { th } from './thumbs.js';
 import { cv, settleUp } from './touch.js';
+import { stopTour } from './tour.js';
 import { ui } from './ui-state.js';
 import { closeCard, closeSheet, draw, toast, view } from './ui.js';
 import { drawMe } from './walk.js';
@@ -78,6 +79,7 @@ async function start() {
 let seen = Date.now();
 async function refresh(force) {
   if (await load(force)) {
+    stopTour();
     if (ui.draft) scene.remove(ui.draft.o);
     ui.draft = ui.mode = ui.brush = null;
     closeCard();

@@ -1,4 +1,4 @@
-import { fieldNews, MSG_MAX, NOTE_MAX, PAPERS, PENS, PLOTS, priceOf, SHOWN, STICKERS } from '../shared/forest.js';
+import { fieldNews, MSG_MAX, NOTE_MAX, PAPERS, PENS, PLOTS, PRAY_MAX, priceOf, SHOWN, STICKERS } from '../shared/forest.js';
 import { RULES } from '../shared/shop.js';
 import { nextBonus } from '../shared/streak.js';
 import { db, tx } from './db.js';
@@ -18,16 +18,27 @@ async function enter(u) {
   return is_open;
 }
 const within = (v, max) => Number.isInteger(v) && v >= 0 && v < max;
-const id = (v) => { need(Number.isSafeInteger(v) && v > 0); return v; };
+const id = (v) => {
+  need(Number.isSafeInteger(v) && v > 0);
+  return v;
+};
 
 // 게시판의 포스트잇을 새것부터. look은 쓴 사람이 자기 숲에서 꾸민 모습이다
-const notesOf = (owner) => db.rows(`select n.id, n.author_id as by, a.name, f.state->'look' as look, n.body, n.paper, n.pen, n.sticker, n.thanked, n.is_read
+const notesOf = (owner) =>
+  db.rows(
+    `select n.id, n.author_id as by, a.name, f.state->'look' as look, n.body, n.paper, n.pen, n.sticker, n.thanked, n.is_read
   from forest_notes n join users a on a.id = n.author_id left join forests f on f.user_id = n.author_id
-  where n.owner_id = $1 order by n.id desc limit 40`, [owner]);
+  where n.owner_id = $1 order by n.id desc limit 40`,
+    [owner],
+  );
 // 이웃이 준 물 가운데 숲 주인이 아직 받지 않은 것
-const helpsOf = (owner) => db.rows(`select h.id, h.plot, h.crop, a.name, (extract(epoch from h.created_at) * 1000)::bigint as at
+const helpsOf = (owner) =>
+  db.rows(
+    `select h.id, h.plot, h.crop, a.name, (extract(epoch from h.created_at) * 1000)::bigint as at
   from forest_helps h join users a on a.id = h.user_id
-  where h.owner_id = $1 and h.id > coalesce((select help from forests where user_id = $1), 0) order by h.id limit 60`, [owner]);
+  where h.owner_id = $1 and h.id > coalesce((select help from forests where user_id = $1), 0) order by h.id limit 60`,
+    [owner],
+  );
 
 // 내 숲을 열 때 필요한 것 모두
 export async function forest(_a, u) {
@@ -39,8 +50,11 @@ export async function forest(_a, u) {
     helpsOf(u.id),
     db.rows(`select rule, sum(sign(amount))::int as n from ledger where user_id = $1 and rule = any($2) and day = ${TODAY} group by rule`, [u.id, RAINS]),
     // 날마다 그 종류의 첫 글이 단비가 된다. 글을 지웠다가 다시 써도 한 번으로 센다
-    db.one(`select count(*)::int as total, (count(*) filter (where day = ${TODAY}))::int as today
-      from (select distinct rule, day from ledger where user_id = $1 and rule = any($2) and amount > 0) x`, [u.id, RAINS]),
+    db.one(
+      `select count(*)::int as total, (count(*) filter (where day = ${TODAY}))::int as today
+      from (select distinct rule, day from ledger where user_id = $1 and rule = any($2) and amount > 0) x`,
+      [u.id, RAINS],
+    ),
     Promise.all(RAINS.map((rule) => streakOf(db, u.id, rule))),
   ]);
   // 오늘 쓰면 받을 달란트. 이미 받았으면 0이다
@@ -54,8 +68,10 @@ export async function forest(_a, u) {
 export const saveForest = ({ tab, n, rev, help, state, bills }, u) => tx(async (q) => {
   need(typeof tab === 'string' && Number.isSafeInteger(n) && Number.isSafeInteger(rev) && Number.isSafeInteger(help) && Array.isArray(bills) && bills.length <= 500);
   need(state && typeof state === 'object' && !Array.isArray(state) && Array.isArray(state.plots) && JSON.stringify(state).length <= STATE_MAX, 'forest_full');
-  const me = state.board?.me;
-  need(!me || (typeof me.t === 'string' && [...me.t].length <= MSG_MAX));
+  for (const [k, max] of [['me', MSG_MAX], ['pray', PRAY_MAX]]) {
+    const m = state.board?.[k];
+    need(!m || (typeof m.t === 'string' && [...m.t].length <= max));
+  }
   const { is_open } = await q.one('select is_open from forest_settings');
   need(is_open || u.is_owner, 'forest_closed', 403);
 
@@ -73,10 +89,13 @@ export const saveForest = ({ tab, n, rev, help, state, bills }, u) => tx(async (
     await q.run('update forests set bill = $2 where user_id = $1', [u.id, bill]);
     return { rev: old.rev, talent };
   }
-  const saved = await q.one(`insert into forests (user_id, state, tab, n, bill, help) values ($1, $2, $3, $4, $5, $6)
+  const saved = await q.one(
+    `insert into forests (user_id, state, tab, n, bill, help) values ($1, $2, $3, $4, $5, $6)
     on conflict (user_id) do update set state = excluded.state, tab = excluded.tab, n = excluded.n, bill = excluded.bill, help = greatest(forests.help, excluded.help),
       rev = forests.rev + 1, updated_at = now()
-    returning rev`, [u.id, JSON.stringify(state), tab, n, bill, help]);
+    returning rev`,
+    [u.id, JSON.stringify(state), tab, n, bill, help],
+  );
   return { rev: saved.rev, talent };
 });
 
@@ -96,15 +115,21 @@ export async function visitForest(a, u) {
 // 숲이 있는 교인들. 같은 목장, 같은 공동체, 요즘 가꾼 사람 순서다
 export async function forestPeople(_a, u) {
   await enter(u);
-  return db.rows(`select w.id, w.name, f.state->'look' as look, f.state->>'sky' as sky, f.state->'board'->'me'->>'t' as msg ${NEIGHBOR} left join groups g on g.id = w.farm_id
-    where w.id <> $1 order by coalesce(w.farm_id = $2, false) desc, coalesce(g.parent_id = $3, false) desc, f.updated_at desc limit 200`, [u.id, u.farm_id, u.community_id]);
+  return db.rows(
+    `select w.id, w.name, f.state->'look' as look, f.state->>'sky' as sky, f.state->'board'->'me'->>'t' as msg ${NEIGHBOR} left join groups g on g.id = w.farm_id
+    where w.id <> $1 order by coalesce(w.farm_id = $2, false) desc, coalesce(g.parent_id = $3, false) desc, f.updated_at desc limit 200`,
+    [u.id, u.farm_id, u.community_id],
+  );
 }
 
 export async function waterForest({ id: owner, plot, crop }, u) {
   await enter(u);
   need(within(plot, PLOTS) && priceOf('seed', String(crop)) && owner !== u.id);
   need(await db.one(`select 1 ${NEIGHBOR} where f.user_id = $1`, [owner]), 'gone', 404);
-  need(await db.run('insert into forest_helps (owner_id, user_id, plot, crop) values ($1, $2, $3, $4) on conflict do nothing', [owner, u.id, plot, crop]), 'forest_watered');
+  need(
+    await db.run('insert into forest_helps (owner_id, user_id, plot, crop) values ($1, $2, $3, $4) on conflict do nothing', [owner, u.id, plot, crop]),
+    'forest_watered',
+  );
 }
 
 export async function addForestNote(a, u) {
@@ -113,15 +138,23 @@ export async function addForestNote(a, u) {
   need(body && [...body].length <= NOTE_MAX && within(a.paper, PAPERS) && within(a.pen, PENS) && (!a.sticker || STICKERS.includes(a.sticker)) && a.id !== u.id);
   need(await db.one(`select 1 ${NEIGHBOR} where f.user_id = $1`, [a.id]), 'gone', 404);
   return tx(async (q) => {
-    const note = await q.one('insert into forest_notes (owner_id, author_id, body, paper, pen, sticker) values ($1, $2, $3, $4, $5, $6) returning id',
-      [a.id, u.id, body, a.paper, a.pen, a.sticker || null]);
+    const note = await q.one('insert into forest_notes (owner_id, author_id, body, paper, pen, sticker) values ($1, $2, $3, $4, $5, $6) returning id', [
+      a.id,
+      u.id,
+      body,
+      a.paper,
+      a.pen,
+      a.sticker || null,
+    ]);
     await q.run("insert into notifications (user_id, actor_id, kind) values ($1, $2, 'forest_note')", [a.id, u.id]);
     return note;
   });
 }
 
 // 내 게시판을 보았다고 적는다. last보다 나중에 붙은 것은 아직 보지 않은 것이다
-export const readForestNotes = async ({ last }, u) => { await db.run('update forest_notes set is_read = true where owner_id = $1 and not is_read and id <= $2', [u.id, id(last)]); };
+export const readForestNotes = async ({ last }, u) => {
+  await db.run('update forest_notes set is_read = true where owner_id = $1 and not is_read and id <= $2', [u.id, id(last)]);
+};
 
 export const thankForestNote = (a, u) => tx(async (q) => {
   const note = await q.one('update forest_notes set thanked = true where id = $1 and owner_id = $2 and not thanked returning author_id', [id(a.id), u.id]);
@@ -129,14 +162,21 @@ export const thankForestNote = (a, u) => tx(async (q) => {
 });
 
 // 게시판 주인과 쓴 사람이 뗄 수 있고, 대표 관리자도 문제가 있는 글을 뗄 수 있다
-export const deleteForestNote = async (a, u) => { await db.run('delete from forest_notes where id = $1 and ($2 in (owner_id, author_id) or $3)', [id(a.id), u.id, u.is_owner]); };
+export const deleteForestNote = async (a, u) => {
+  await db.run('delete from forest_notes where id = $1 and ($2 in (owner_id, author_id) or $3)', [id(a.id), u.id, u.is_owner]);
+};
 
 // 내 페이지의 말씀의숲 카드에 적을 소식. 아직 들어갈 수 없으면 null이라 카드가 보이지 않는다
 export async function forestDoor(_a, u) {
-  const { is_open, plots, notes } = await db.one(`select is_open, (select state->'plots' from forests where user_id = $1) as plots,
-    (select count(*) from forest_notes where owner_id = $1 and not is_read) as notes from forest_settings`, [u.id]);
+  const { is_open, plots, notes } = await db.one(
+    `select is_open, (select state->'plots' from forests where user_id = $1) as plots,
+    (select count(*) from forest_notes where owner_id = $1 and not is_read) as notes from forest_settings`,
+    [u.id],
+  );
   if (!is_open && !u.is_owner) return null;
   return plots ? { ...fieldNews(plots, Date.now()), notes } : { fresh: true };
 }
 
-export const openForest = async ({ on }) => { await db.run('update forest_settings set is_open = $1', [on === true]); };
+export const openForest = async ({ on }) => {
+  await db.run('update forest_settings set is_open = $1', [on === true]);
+};

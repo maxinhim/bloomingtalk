@@ -1,6 +1,7 @@
 import { priceOf } from '../../shared/forest.js';
 import { seenNotes } from './board.js';
 import { $, app, cardEl, sheetEl } from './dom.js';
+import { dressed } from './dress.js';
 import { asks } from './folk.js';
 import { setSky } from './forest.js';
 import { goal } from './goal.js';
@@ -61,6 +62,7 @@ export const closeSheet = () => {
   }
   ui.sheet = '';
   view();
+  if (ui.first) dressed();
 };
 // 카드 맨 위: 그림이 판 밖으로 살짝 나온다
 export const top = (img, t, s = '', more = '', hue = '') =>
@@ -98,7 +100,7 @@ export const pay = (...things) => {
   save();
   return true;
 };
-export const view = () => app.classList.toggle('busy', !!(ui.sheet || ui.mode));
+export const view = () => app.classList.toggle('busy', !!(ui.sheet || ui.mode && ui.mode !== 'tour'));
 const DOCK = [['paint', '꾸미기', 'deco'], ['bag', '소지품', 'bag'], ['me', '내 모습', 'look'], ['album', '도감', 'book'], ['folks', '이웃', 'near']];
 // 달란트 숫자는 주르륵 바뀐다
 let purseN = null;

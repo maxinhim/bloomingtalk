@@ -43,7 +43,7 @@ function lzRun() {
 // 이웃 단추에 그려진 두 사람
 const PAIR = [P.norm({ hair: 5, hc: 2, blush: 2, on: { hat: 'flower' } }), P.norm({ sex: 'm', hair: 0, hc: 1, lash: 0, on: { hat: 'beanie' } })];
 export const th = {
-  crop: (k) => W.thumb('c' + k, () => CROPS[k] ? K.fruit(k, 1) : K.ball(FRUIT[k][1])),
+  crop: (k) => W.thumb('c' + k, () => CROPS[k] ? K.fruit(k, 1) : K.ball(k, FRUIT[k][1])),
   seed: (k) => W.thumb('s' + k, () => K.crop(k, 0)),
   grown: (k, s) => W.thumb('g' + k + s, () => K.crop(k, LOOK[s])),
   flower: (c) => W.thumb('f' + c, () => K.flower(c), { pad: 1 }),
@@ -106,7 +106,7 @@ export const th = {
       return g;
     }, { cut: 1, up: .08, px: 208 }),
   flowerCut: (c) => W.thumb('fc' + c, () => K.flower(c), { cut: 1, px: 208 }),
-  cropCut: (k) => W.thumb('cc' + k, () => CROPS[k] ? K.fruit(k, 1) : K.ball(FRUIT[k][1]), { cut: 1, px: 208 }),
+  cropCut: (k) => W.thumb('cc' + k, () => CROPS[k] ? K.fruit(k, 1) : K.ball(k, FRUIT[k][1]), { cut: 1, px: 208 }),
   shellCut: (k) => W.thumb('sc' + k, () => K.shell(SHELLS[k][1]), { cut: 1, up: .9, px: 208 }),
   can: () =>
     W.thumb('ican', () => {
