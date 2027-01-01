@@ -1,20 +1,20 @@
 import { FULL } from '../../shared/forest.js';
 import { firstDye, rainFall } from './chapel.js';
 import { balloon, critStep, critTime, front, meet, spawnShells } from './creatures.js';
-import { $, cardEl, sheetEl, tags } from './dom.js';
+import { $, app, cardEl, sheetEl, tags } from './dom.js';
 import { entOf } from './dye.js';
 import { arrivals } from './folk.js';
 import { doorM, mustMark, rest, SEATM, wetness } from './forest.js';
 import { goal } from './goal.js';
 import { host } from './host.js';
-import { liveStep, liveTags, peerStep } from './live.js';
+import { lifted, liveStep, liveTags, peerStep } from './live.js';
 import * as K from './models.js';
 import { clamp, DECO, mesh, rnd } from './models.js';
 import { lefts, restCard, settle } from './plots.js';
 import { BOX, drop, ents, HOME, poke, scene, Z } from './scene.js';
 import { snd } from './sound.js';
 import { away, D, now, pick, S } from './state.js';
-import { keys } from './touch.js';
+import { cv, keys } from './touch.js';
 import { tourStep } from './tour.js';
 import { ui } from './ui-state.js';
 import { draw, still } from './ui.js';
@@ -32,6 +32,7 @@ let raf;
 export const stop = () => cancelAnimationFrame(raf);
 export function frame(ms) {
   raf = requestAnimationFrame(frame);
+  if (ui.typing && ms - last * 1000 < 30) return; // 말을 치는 동안에는 자판이 먼저 움직이게 반만 그린다
   const t = ms / 1000, dt = Math.min(.05, t - last || .016);
   last = t;
   const kx = (keys.ArrowRight || 0) - (keys.ArrowLeft || 0), kz = (keys.ArrowDown || 0) - (keys.ArrowUp || 0);
@@ -224,7 +225,11 @@ export function frame(ms) {
   zoomW += (z - zoomW) * Math.min(1, dt * 4);
   const base = W.eye.zoom;
   W.eye.zoom = base * zoomW;
-  if (ta) {
+  const seen = ui.typing ? app.clientHeight - lifted : 0;
+  if (seen && seen < cv.clientHeight - 120) { // 자판 위로 남은 곳의 가운데에 내가 보이게 한다
+    const y = W.toScreen(me.x, .8, me.z)[1];
+    W.look(me.x * .92, W.eye.z + clamp((y - seen * .52) / (W.unit() * .62), -4, 4), dt);
+  } else if (ta) {
     const y = W.toScreen(ta[0], ta[1], ta[2])[1], to = lk ? (66 + sheetEl.offsetTop) / 2 : (118 + cardEl.offsetTop) / 2;
     W.look(ta[0] * (lk ? 1 : .92), W.eye.z + clamp((y - to) / (W.unit() * .62), -4, 4), dt);
   } else { W.look(c.x * (ui.mode === 'brush' ? .7 : .92), c.z * .92 + (half ? (ui.sheet === 'deco' ? 4.6 : 5.3) * zoomW : ui.card ? 1.1 : .2), dt); }

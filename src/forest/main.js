@@ -64,9 +64,20 @@ async function start() {
   }
   try {
     setScene(W.init(cv));
-    const fit = () => W.resize(app.clientWidth, app.clientHeight);
+    // 말을 치는 동안 자판이 오르내릴 때마다 그림판의 크기를 바꾸면 느려진다. 그동안은 크기를 그대로 두고 아래쪽만 가려지게 한다
+    let w = 0, h = 0, t;
+    const fit = () => {
+      if (app.clientWidth === w && (ui.typing || app.clientHeight === h)) return;
+      W.resize(w = app.clientWidth, h = app.clientHeight);
+      cv.style.height = h + 'px';
+    };
     fit();
-    new ResizeObserver(fit).observe(app);
+    const later = () => {
+      clearTimeout(t);
+      app.clientWidth === w ? t = setTimeout(fit, 150) : fit();
+    };
+    new ResizeObserver(later).observe(app);
+    app.addEventListener('focusout', later);
     guest ? show(...guest) : show(S, null);
     drawAll();
     drawMe();
