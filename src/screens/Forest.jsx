@@ -2,6 +2,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import * as api from '../lib/api.js';
 import intro from '../assets/forest/intro.webp';
+import logo from '../assets/forest/logo.webp';
 import { errorText } from '../lib/format.js';
 import { back, go, holdLeaving } from '../lib/router.js';
 import { useApp } from '../ui.jsx';
@@ -10,8 +11,8 @@ import { useApp } from '../ui.jsx';
 let saving;
 export const forestSaved = () => Promise.resolve(saving).catch(() => {});
 
-// 숲으로 가는 단추가 보이는 화면에서 시작 화면의 그림을 미리 받아 둔다
-export const preloadForest = () => { new Image().src = intro; };
+// 숲으로 가는 단추가 보이는 화면에서 시작 화면의 그림과 로고를 미리 받아 둔다
+export const preloadForest = () => [intro, logo].forEach((src) => { new Image().src = src; });
 
 // 달란트 상점에 보여주는 지금의 내 숲. 보기만 하고 아무것도 바꾸거나 저장하지 않는다
 export function ForestView() {
