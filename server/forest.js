@@ -3,6 +3,7 @@ import { RULES } from '../shared/talent.js';
 import { nextBonus } from '../shared/streak.js';
 import { db, tx } from './db.js';
 import { need } from './fail.js';
+import { notify } from './push.js';
 import { lock, spend, streakOf, TODAY } from './wallet.js';
 
 // 말씀의숲. 숲을 어떻게 가꾸는지는 화면이 정해 통째로 보내고, 서버는 달란트와 다른 사람이 남긴 것(포스트잇, 물)을 맡는다
@@ -100,9 +101,19 @@ export const saveForest = ({ tab, n, rev, help, state, bills }, u) => tx(async (
   return { rev: saved.rev, talent };
 });
 
+// 놀러 왔다고 숲 주인에게 알린다. 여러 번 드나들어도 한 사람이 하루에 한 번만 알린다
+async function knock(owner, u) {
+  const first = await db.run(
+    `insert into notifications (user_id, actor_id, kind) select $1, $2, 'forest_visit' where not exists (
+      select 1 from notifications where user_id = $1 and actor_id = $2 and kind = 'forest_visit' and (created_at at time zone 'Asia/Seoul')::date = ${TODAY})`,
+    [owner, u.id],
+  );
+  if (first) notify([owner], { title: '말씀의숲', body: `${u.name}님이 내 숲에 놀러 왔어요`, tag: 'forest' });
+}
+
 // 다른 교인의 숲. 염료나 도감처럼 남에게 보이지 않는 것은 보내지 않는다
 export async function visitForest(a, u) {
-  await enter(u);
+  const is_open = await enter(u);
   const [row, notes, helps, mine] = await Promise.all([
     db.one(`select w.id, w.name, f.state ${NEIGHBOR} where f.user_id = $1`, [a.id]),
     notesOf(a.id),
@@ -110,6 +121,7 @@ export async function visitForest(a, u) {
     db.one(`select 1 from forest_helps where owner_id = $1 and user_id = $2 and day = ${TODAY}`, [a.id, u.id]),
   ]);
   need(row, 'gone', 404);
+  if (is_open && row.id !== u.id) await knock(row.id, u).catch((e) => console.error('forest visit', e.message));
   return { id: row.id, name: row.name, state: Object.fromEntries(SHOWN.map((k) => [k, row.state[k]])), notes, helps, watered: !!mine };
 }
 
@@ -148,8 +160,8 @@ export async function addForestNote(a, u) {
   const body = typeof a.body === 'string' ? a.body.trim() : '';
   need(body && [...body].length <= NOTE_MAX && within(a.paper, PAPERS) && within(a.pen, PENS) && (!a.sticker || STICKERS.includes(a.sticker)) && a.id !== u.id);
   need(await db.one(`select 1 ${NEIGHBOR} where f.user_id = $1`, [a.id]), 'gone', 404);
-  return tx(async (q) => {
-    const note = await q.one('insert into forest_notes (owner_id, author_id, body, paper, pen, sticker) values ($1, $2, $3, $4, $5, $6) returning id', [
+  const note = await tx(async (q) => {
+    const made = await q.one('insert into forest_notes (owner_id, author_id, body, paper, pen, sticker) values ($1, $2, $3, $4, $5, $6) returning id', [
       a.id,
       u.id,
       body,
@@ -158,8 +170,10 @@ export async function addForestNote(a, u) {
       a.sticker || null,
     ]);
     await q.run("insert into notifications (user_id, actor_id, kind) values ($1, $2, 'forest_note')", [a.id, u.id]);
-    return note;
+    return made;
   });
+  notify([a.id], { title: `${u.name}님의 방명록`, body, tag: 'forest' });
+  return note;
 }
 
 // 내 게시판을 보았다고 적는다. last보다 나중에 붙은 것은 아직 보지 않은 것이다

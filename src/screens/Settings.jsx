@@ -76,7 +76,7 @@ function PeekSwitch() {
   );
 }
 
-// 이 기기에서 휴대폰 알림(메시지, 차량 운행)을 받을지
+// 이 기기에서 휴대폰 알림(메시지, 차량 운행, 말씀의숲)을 받을지
 function PushSwitch() {
   const { say } = useApp();
   const [state, setState] = useState(pushState);
