@@ -16,9 +16,19 @@ import { SKIES } from './world.js';
 const PAGE = 20;
 let people = null;
 let shown = PAGE;
+const AGAIN = 20000; // 열어 둔 동안 온라인 표시를 새로 받는 간격
+let timer;
 export function nearSheet() {
   shown = PAGE;
   nearDraw();
+  nearLoad();
+}
+function nearAgain() {
+  clearTimeout(timer);
+  timer = setTimeout(() => ui.sheet === 'near' && (document.hidden ? nearAgain() : nearLoad()), AGAIN);
+}
+function nearLoad() {
+  nearAgain();
   neighbors().then((l) => {
     people = l;
     if (ui.sheet === 'near') nearDraw();
@@ -41,8 +51,8 @@ function nearDraw() {
       Math.min(i, 8) + 1
     }" data-a="visit" data-v="${f.id}"><span class="win" style="--a:${s.top};--b:${s.low};--g:${s.grass}"><img src="${
       th.half(f.look)
-    }" alt=""></span><span class="tx"><b>${f.name}</b><small class="msg">${
-      f.msg ? esc(f.msg) : '숲을 가꾸고 있어요'
+    }" alt=""></span><span class="tx"><b>${f.name}${f.online ? '<em class="on">온라인</em>' : ''}</b><small class="msg">${
+      f.online === 'out' ? '다른 숲에 놀러 가 있어요' : f.msg ? esc(f.msg) : '숲을 가꾸고 있어요'
     }</small><span class="gd">놀러 가기</span></span></button>`;
   }).join('');
   const rest = !people
