@@ -3,7 +3,7 @@ import { boardSheet, boardTap, noteCard, peel, penDraw, penSet, stick, thank, wr
 import { bookSheet, seeCard } from './book.js';
 import { churchTap } from './chapel.js';
 import { $, app, cardEl } from './dom.js';
-import { iam, lookSheet, LT, mine, otherSex, setSex, wornNow } from './dress.js';
+import { hideSale, iam, lookSheet, LT, mine, otherSex, setSex, wornNow } from './dress.js';
 import { dyeBar, paint, tapAny, tintCard } from './dye.js';
 import { addDye, folkTap, give, guestE } from './folk.js';
 import { boardE, churchE, drawAll, drawGrass, drawPlots, plotEnt, setSky } from './forest.js';
@@ -115,6 +115,7 @@ export const A = {
     closeCard();
     if (ui.sheet) closeSheet();
   },
+  hidesale: hideSale,
   plant(k) {
     const free = S.step === 0 && k === 'potato';
     if (!free && !pay(['seed', k])) return;

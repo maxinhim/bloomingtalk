@@ -8,7 +8,7 @@ import { ui } from './ui-state.js';
 // ── 서버에서 불러오고 저장하는 일 ──
 
 // 서버가 맡은 것: 달란트, 내 게시판의 포스트잇, 오늘 글을 쓰면 받을 달란트, 지금까지 단비가 된 글의 수
-export const net = { talent: 0, notes: [], reward: {}, rain: { total: 0, today: 0 }, is_open: false, helps: [] };
+export const net = { talent: 0, notes: [], reward: {}, rain: { total: 0, today: 0 }, is_open: false, helps: [], sale: null };
 // 함께 있는 사람이 있으면 가꾼 것을 바로 저장한다. 보는 사람은 저장된 숲을 받아 간다(live.js)
 export const quick = { on: false };
 
@@ -57,7 +57,7 @@ export async function load(force) {
     // 오늘 쓴 글은 단비로 받을 수 있게 남겨 둔다
     setS(r.state ? clean(r.state) : { ...fresh(), wrote: r.rain.total - r.rain.today });
   }
-  Object.assign(net, { talent: r.talent - owed(), notes: r.notes.map(noteOf), reward: r.reward, rain: r.rain, is_open: r.is_open });
+  Object.assign(net, { talent: r.talent - owed(), notes: r.notes.map(noteOf), reward: r.reward, rain: r.rain, is_open: r.is_open, sale: r.sale });
   // 이웃이 준 물을 받는다
   net.helps = r.helps.filter((h) => h.id > S.help).map((h) => ({ ...h, name: plain(h.name) }));
   if (net.helps.length) {
