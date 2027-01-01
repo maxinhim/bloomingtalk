@@ -41,6 +41,7 @@ export const signup = ({ avatar, ...fields }) => call('signup', { ...fields, ava
 export const login = (fields) => call('login', fields);
 export const logout = () => call('logout');
 export const saveMe = (name, farm) => call('saveMe', { name, farm });
+export const chooseFarm = (farm) => call('chooseFarm', { farm });
 export const changePassword = (current, next) => call('changePassword', { current, next });
 export const badges = () => call('badges');
 
@@ -247,3 +248,4 @@ export const saveJoinCode = (code, on) => call('saveJoinCode', { code, on });
 export const saveOrg = (fields) => call('saveOrg', fields);
 export const deleteOrg = (id) => call('deleteOrg', { id });
 export const importData = (data) => call('importData', data);
+export const newFarms = (data, check) => call('newFarms', { ...data, check });

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import * as api from '../lib/api.js';
 import { errorText } from '../lib/format.js';
-import { Avatar, BackHeader, communityName, Confirm, Empty, FarmPicker, Icon, realFarms, Segments, Sheet, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
+import { Avatar, BackHeader, communityName, Confirm, Empty, farmName, FarmPicker, Icon, realFarms, Segments, Sheet, useApp, useLoad, useWrong, Wait } from '../ui.jsx';
 import { Fold } from './Groups.jsx';
 
 // 관리자용: 공동체와 목장 편성, 교인 소속
@@ -40,6 +40,19 @@ export default function Org() {
     run(() => api.importData(content), '초기 자료를 넣었어요');
   }
 
+  // 새해 목장 명단 파일을 읽어, 무엇이 달라지는지 먼저 보여준다
+  async function readFarms(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const list = JSON.parse(await file.text());
+      setSheet({ type: 'farms', list, count: await api.newFarms(list, true) });
+    } catch (err) {
+      say(err instanceof SyntaxError || err.code === 'invalid' ? '새 목장 명단 파일이 아니에요' : errorText(err));
+    }
+  }
+
   const remove = ({ item, community }) => {
     const ids = community ? [item.id] : item.farms.map((f) => f.id);
     const count = members.filter((m) => ids.includes(m.farm_id)).length;
@@ -67,12 +80,19 @@ export default function Org() {
                 <div><b>{f.name}</b><span className="t">{f.leader ? `목자 ${f.leader}` : '목자 없음'}</span></div><span className="t" style={{ flex: 'none' }}>수정</span>
               </button>
             ))}
+            {c.farms.some((f) => f.is_old) && <p className="t">지난 목장. 교인이 새로 고를 수 없어요</p>}
+            {c.farms.filter((f) => f.is_old).map((f) => (
+              <button key={f.id} className="group" onClick={() => setSheet({ type: 'edit', item: f, community: c })}>
+                <div><b>{farmName(f)}</b><span className="t">남은 교인 {members.filter((m) => m.farm_id === f.id).length}명</span></div><span className="t" style={{ flex: 'none' }}>수정</span>
+              </button>
+            ))}
             <div className="two">
               {!c.is_dept && <button className="btn g" onClick={() => setSheet({ type: 'edit', community: c })}><Icon name="plus" size={18} />목장 추가</button>}
               <button className="btn g" onClick={() => setSheet({ type: 'edit', item: c })}>{c.is_dept ? '부서 수정' : '공동체 수정'}</button>
             </div>
           </Fold>
         ))}</div>}
+        {tab === 'org' && org?.length > 0 && <label className="btn soft upload">새 목장 명단 불러오기<input type="file" accept=".json,application/json" onChange={readFarms} /></label>}
         {tab === 'people' && <div className="list">{members?.map((m) => (
           <div className="member" key={m.id}>
             <Avatar name={m.name} photo={m.avatar} /><div><b>{m.name}</b><span className="t">{m.aff ?? '소속 없음'}</span></div>
@@ -83,6 +103,10 @@ export default function Org() {
       {sheet?.type === 'edit' && (
         <EditSheet {...sheet} onClose={close} onRemove={() => remove(sheet)}
           onSave={(fields) => run(() => api.saveOrg({ id: sheet.item?.id, community: sheet.community?.id, ...fields }), '저장했어요')} />
+      )}
+      {sheet?.type === 'farms' && (
+        <Confirm label="새 목장 명단" careful ok="바꾸기" note={`이어지는 목장 ${sheet.count.kept}개, 새 목장 ${sheet.count.added}개, 지난 목장이 되는 곳 ${sheet.count.old}개예요. 오늘부터 일주일 동안 교인들에게 새 목장을 고르라는 창이 떠요`}
+          onClose={close} onOk={() => run(() => api.newFarms(sheet.list), '새 목장으로 바꿨어요')}>{sheet.list.year}년 목장으로 바꿀까요?</Confirm>
       )}
       {sheet?.type === 'move' && (
         <MoveSheet org={org} member={sheet.member} onClose={close} onSave={(farm) => run(() => api.moveMember(sheet.member.id, farm), '소속을 바꿨어요')} />
