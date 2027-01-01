@@ -16,6 +16,9 @@ const WAYS = {
   thanks: { icon: KINDS.thanks.icon, to: 'write-thanks' },
   comment: { icon: 'talk', to: 'morning' },
   like: { icon: 'heart', to: 'morning' },
+  water: { icon: 'people', to: 'forest' },
+  crop: { icon: 'sprout', to: 'forest' },
+  balloon: { icon: 'gift', to: 'forest' },
 };
 const iconOf = (rule) => (rule === 'streak' ? 'flame' : WAYS[rule]?.icon ?? 'sprout');
 

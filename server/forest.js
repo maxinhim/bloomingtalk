@@ -5,7 +5,7 @@ import { db, tx } from './db.js';
 import { need } from './fail.js';
 import { AFF, AFF_NAME } from './posts.js';
 import { notify } from './push.js';
-import { lock, spend, streakOf, TODAY } from './wallet.js';
+import { lock, react, spend, streakOf, TODAY } from './wallet.js';
 
 // 말씀의숲. 숲을 어떻게 가꾸는지는 화면이 정해 통째로 보내고, 서버는 달란트와 다른 사람이 남긴 것(포스트잇, 물)을 맡는다
 
@@ -65,9 +65,20 @@ export async function forest(_a, u) {
   return { now: Date.now(), state: mine?.state ?? null, rev: mine?.rev ?? 0, talent, notes, helps, rain, reward, is_open };
 }
 
+// 숲에서 받는 달란트. 화면이 적어 보낸 것이라 나올 수 있는 만큼만 준다.
+// 풍선은 20시간마다 오고, 부탁은 한 사람에 하나씩이며 들어주면 12시간 뒤에 다음 사람이 온다
+const GAINS = {
+  balloon: "select count(*) = 0 as ok from ledger where user_id = $1 and rule = 'balloon' and created_at > now() - interval '19 hours'",
+  crop: `select count(*) < 7 as ok from ledger where user_id = $1 and rule = 'crop' and day = ${TODAY}`, // 성경 인물은 일곱이다
+};
+async function gain(q, user, rule) {
+  const { ok } = await q.one(GAINS[rule], [user]);
+  return ok ? react(q, user, rule) : 0;
+}
+
 // 숲의 모습을 저장하고, 그사이 산 것의 값을 한꺼번에 치른다.
 // 한 창(tab)에서 보낸 것은 n이 큰 것이 나중 것이다. 다른 창에서 먼저 저장했으면 rev가 달라 저장하지 않는다.
-// bills는 [번호, 종류, 이름]이다. 답을 받지 못해 다시 보낸 것은 번호를 보고 두 번 치르지 않는다
+// bills는 [번호, 종류, 이름]이고, 종류가 gain이면 받을 것이다. 답을 받지 못해 다시 보낸 것은 번호를 보고 두 번 치르지 않는다
 export const saveForest = ({ tab, n, rev, help, state, bills }, u) => tx(async (q) => {
   need(typeof tab === 'string' && Number.isSafeInteger(n) && Number.isSafeInteger(rev) && Number.isSafeInteger(help) && Array.isArray(bills) && bills.length <= 500);
   need(state && typeof state === 'object' && !Array.isArray(state) && Array.isArray(state.plots) && JSON.stringify(state).length <= STATE_MAX, 'forest_full');
@@ -83,7 +94,10 @@ export const saveForest = ({ tab, n, rev, help, state, bills }, u) => tx(async (
   const same = old?.tab === tab;
   need(same || (old?.rev ?? 0) === rev, 'forest_moved', 409);
   const due = bills.filter(([no]) => Number.isSafeInteger(no) && (!same || no > old.bill));
-  const prices = due.map(([, kind, key]) => priceOf(kind, String(key)));
+  const gains = due.filter(([, kind]) => kind === 'gain').map(([, , rule]) => rule);
+  need(gains.every((rule) => Object.hasOwn(GAINS, rule)));
+  for (const rule of gains) talent += await gain(q, u.id, rule);
+  const prices = due.filter(([, kind]) => kind !== 'gain').map(([, kind, key]) => priceOf(kind, String(key)));
   need(prices.every((p) => p > 0));
   const sum = prices.reduce((a, b) => a + b, 0);
   if (sum) talent = await spend(q, u.id, sum, '말씀의숲', 'forest');
@@ -147,14 +161,19 @@ export async function forestPeople(_a, u) {
   );
 }
 
+// 물을 주면 달란트를 받는다. 이웃마다 하루에 한 번이다
 export async function waterForest({ id: owner, plot, crop }, u) {
   await enter(u);
   need(within(plot, PLOTS) && priceOf('seed', String(crop)) && owner !== u.id);
   need(await db.one(`select 1 ${NEIGHBOR} where f.user_id = $1`, [owner]), 'gone', 404);
-  need(
-    await db.run('insert into forest_helps (owner_id, user_id, plot, crop) values ($1, $2, $3, $4) on conflict do nothing', [owner, u.id, plot, crop]),
-    'forest_watered',
-  );
+  return tx(async (q) => {
+    const { talent } = await lock(q, u.id);
+    need(
+      await q.run('insert into forest_helps (owner_id, user_id, plot, crop) values ($1, $2, $3, $4) on conflict do nothing', [owner, u.id, plot, crop]),
+      'forest_watered',
+    );
+    return { talent: talent + await react(q, u.id, 'water') };
+  });
 }
 
 export async function addForestNote(a, u) {

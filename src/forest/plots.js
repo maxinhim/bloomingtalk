@@ -10,7 +10,7 @@ import { clamp, CROPS, FLOWERS } from './models.js';
 import { ents, poke, pxz } from './scene.js';
 import { snd } from './sound.js';
 import { away, D, josa, now, S } from './state.js';
-import { save } from './sync.js';
+import { save, waterFor } from './sync.js';
 import { th } from './thumbs.js';
 import { mustGrow } from './trees.js';
 import { ui } from './ui-state.js';
@@ -57,8 +57,9 @@ async function pourFor(i, p) {
   if (fr) fr.wave = 2;
   again();
   try {
-    await host.api.waterForest({ id: who.id, plot: i, crop: p.k });
-    toast(`${who.name}님의 ${CROPS[p.k].name}에 물을 주었어요`);
+    const n = await waterFor(who.id, i, p.k);
+    toast(`${who.name}님의 ${CROPS[p.k].name}에 물을 주고 ${n}달란트를 받았어요`);
+    draw();
   } catch (e) {
     delete p.until;
     who.watered = e.code === 'forest_watered';

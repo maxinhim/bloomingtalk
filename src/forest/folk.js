@@ -5,10 +5,10 @@ import { CROPS, DECO, DYE, FLOWERS, FOLK, rnd } from './models.js';
 import { add, drop, ents, label, poke } from './scene.js';
 import { snd } from './sound.js';
 import { away, D, ITEM, josa, now, pick, S } from './state.js';
-import { save } from './sync.js';
+import { gain, save } from './sync.js';
 import { hex, th } from './thumbs.js';
 import { ui } from './ui-state.js';
-import { closeCard, draw, got, say, toast } from './ui.js';
+import { closeCard, draw, got, plus, say, toast } from './ui.js';
 import { me, open, roomy } from './walk.js';
 import * as W from './world.js';
 
@@ -120,19 +120,19 @@ export function give(k) {
   if (S.step === 5) S.step = 6;
   const gi = { 1: 0, 3: 1, 5: 2 }[p.h], g = !p.full && gi !== undefined ? o.gifts[gi] : null;
   if (p.h === 5) p.full = 1;
-  const c = newDye(), by = `${josa(o.name, '이', '가')} 고마워서 주는 선물이에요`;
+  const c = newDye(), by = `${josa(o.name, '이', '가')} 고마워서 주는 선물이에요`, coins = plus(gain('crop'));
   if (!g || k === 'lydia') addDye(c, 2);
   setTimeout(() => {
     if (g) {
       if (g.startsWith('hat:')) {
         const h = g.slice(4);
         if (!S.wear.includes(h)) S.wear.push(h);
-        got(th.wear(h), P.ITEMS[h].name, by, [['써 보기', 'wear', h]]);
+        got(th.wear(h), P.ITEMS[h].name, by, [['써 보기', 'wear', h]], coins);
       } else {
         S.stock[g] = (S.stock[g] || 0) + 1;
-        got(th.deco(g), DECO[g].name, k === 'lydia' ? `${FLOWERS[c][0]} 염료 2병도 함께 주었어요` : by, [['숲에 놓기', 'put', g], ['나중에', 'close', , 1]]);
+        got(th.deco(g), DECO[g].name, k === 'lydia' ? `${FLOWERS[c][0]} 염료 2병도 함께 주었어요` : by, [['숲에 놓기', 'put', g], ['나중에', 'close', , 1]], coins);
       }
-    } else { got(th.dye(c), FLOWERS[c][0] + ' 염료 2병', by, [['좋아요', 'close']]); }
+    } else { got(th.dye(c), FLOWERS[c][0] + ' 염료 2병', by, [['좋아요', 'close']], coins); }
     save();
   }, 700);
   if (S.guest.k === k) S.guest.done = now() + HOUR * 12;

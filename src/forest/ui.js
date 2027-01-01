@@ -78,6 +78,8 @@ export const say = (n, t, bs, o = {}) => {
     'say',
   );
 };
+// 함께 받은 달란트
+export const plus = (n) => `<span class="plus">${coin}${n}달란트도 받았어요</span>`;
 export const got = (img, t, s, bs, q = '') => {
   closeSheet();
   card(

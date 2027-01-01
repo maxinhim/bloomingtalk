@@ -1,4 +1,5 @@
 import { priceOf, STICKERS } from '../../shared/forest.js';
+import { RULES } from '../../shared/talent.js';
 import { clean, cleanLook } from './clean.js';
 import { host } from './host.js';
 import { fresh, growAll, receive, S, setClock, setS } from './state.js';
@@ -30,7 +31,7 @@ let loaded = false;
 export let rev = 0;
 let n = 0; // 이 창에서 몇 번째 저장인지
 let heard = 0; // 답을 받은 것 가운데 가장 나중 것
-let bills = []; // 아직 치르지 않은 것 [번호, 종류, 이름]
+let bills = []; // 아직 치르지 않은 것 [번호, 종류, 이름]. 종류가 gain이면 받을 것이다
 let bill = 0;
 let dirty = false;
 let since = 0; // 저장하지 않은 것이 생긴 때
@@ -40,7 +41,8 @@ let tell = () => {}; // 달란트가 바뀌었거나 저장에 문제가 있을 
 export const onNews = (fn) => {
   tell = fn;
 };
-const owed = () => bills.reduce((sum, [, kind, key]) => sum + priceOf(kind, key), 0);
+const cost = (kind, key) => kind === 'gain' ? -RULES[key].amount : priceOf(kind, key);
+const owed = () => bills.reduce((sum, [, kind, key]) => sum + cost(kind, key), 0);
 
 // 숲을 불러온다. 보던 숲을 서버에 있는 것으로 바꾸었으면 true다. 그대로 두고 소식만 받으려면 force를 주지 않는다
 export async function load(force) {
@@ -83,7 +85,18 @@ export async function neighbors() {
 // 산 것을 적어 두었다가 저장할 때 한꺼번에 치른다
 export function charge(kind, key) {
   bills.push([++bill, kind, key]);
-  net.talent -= priceOf(kind, key);
+  net.talent -= cost(kind, key);
+}
+// 숲에서 받는 달란트(crop, balloon)도 함께 적어 둔다. 받은 수를 돌려준다
+export function gain(rule) {
+  charge('gain', rule);
+  return RULES[rule].amount;
+}
+// 이웃에게 물을 주고 달란트를 받는다
+export async function waterFor(id, plot, crop) {
+  const r = await host.api.waterForest({ id, plot, crop });
+  net.talent = r.talent - owed();
+  return RULES.water.amount;
 }
 
 // 손을 멈추면 5초 뒤에, 계속 가꾸는 동안에도 30초마다 저장한다. 함께 있는 사람이 있으면 0.4초와 1.5초다. 화면을 떠날 때는 바로 저장한다(touch.js)
