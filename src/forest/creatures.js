@@ -6,10 +6,10 @@ import { clamp, CRIT, FLOWERS, mesh, rnd, SHELLS } from './models.js';
 import { add, drop, ents } from './scene.js';
 import { snd } from './sound.js';
 import { away, D, josa, now, pick, S, SHDYE } from './state.js';
-import { save } from './sync.js';
+import { gain, save } from './sync.js';
 import { th } from './thumbs.js';
 import { ui } from './ui-state.js';
-import { bagHop, draw, got, toast } from './ui.js';
+import { bagHop, draw, got, plus, toast } from './ui.js';
 import { me, open, walk } from './walk.js';
 import * as W from './world.js';
 
@@ -162,7 +162,8 @@ export function balloon() {
       addDye(s, 2);
       S.balAt = now() + 20 * HOUR;
       snd.yay();
-      got(th.dye(s), FLOWERS[s][0] + ' 염료 2병', '풍선에 실려 온 깜짝 선물이에요', [['좋아요', 'close']]);
+      got(th.dye(s), FLOWERS[s][0] + ' 염료 2병', '풍선에 실려 온 깜짝 선물이에요', [['좋아요', 'close']], plus(gain('balloon')));
+      draw();
       save();
     },
   });

@@ -32,7 +32,7 @@ export async function markLate(q, user, kind, day) {
   return late;
 }
 
-// 다른 사람 글에 누른 좋아요의 몫. 받은 만큼을 likes의 paid에 적어 두고, 되돌릴 때 그만큼 뺀다
+// 횟수를 부르는 쪽이 막는 것(좋아요, 숲에서 받는 것)의 몫. 좋아요는 받은 만큼을 likes의 paid에 적어 두고, 되돌릴 때 그만큼 뺀다
 export async function react(q, user, rule) {
   const { name, amount } = RULES[rule];
   await record(q, user, amount, name, rule);
