@@ -24,6 +24,14 @@ export async function earn(q, user, rule, day = null) {
   return r.amount;
 }
 
+// 지난 날짜로 쓴 글이면 true. 그날 기록이 없으면 0개로 적어 연속 기록만 잇는다
+export async function markLate(q, user, kind, day) {
+  await lock(q, user);
+  const { late, had } = await q.one(`select $3::date < ${TODAY} as late, exists (select 1 from ledger where user_id = $1 and rule = $2 and day = $3::date) as had`, [user, kind, day]);
+  if (late && !had) await record(q, user, 0, `어제 ${STREAK_KINDS[kind]}`, kind, day);
+  return late;
+}
+
 // 다른 사람 글에 누른 좋아요의 몫. 받은 만큼을 likes의 paid에 적어 두고, 되돌릴 때 그만큼 뺀다
 export async function react(q, user, rule) {
   const { name, amount } = RULES[rule];
