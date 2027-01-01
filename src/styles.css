@@ -463,7 +463,7 @@ main.chat>*{animation:none}
 .wallet:active{opacity:.75}
 .wallet em{font-style:normal;color:var(--brand);font-weight:600;font-size:var(--f15)}
 /* 내 달란트함: 지금의 내 숲 */
-.myforest{position:relative;height:clamp(220px,38dvh,400px);margin-top:12px;border-radius:var(--r16);overflow:hidden;isolation:isolate;background:#bfe3ee}
+.myforest{position:relative;height:clamp(220px,38dvh,400px);margin-top:12px;border-radius:var(--r16);overflow:hidden;isolation:isolate;background:#9fd6f5 url(./assets/forest/intro.webp) 50% 37%/cover}
 .myforest iframe{display:block;width:100%;height:100%;border:0;pointer-events:none}
 .myforest button{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:4px;padding:40px 16px 14px;color:#fff;font-weight:600;font-size:var(--f16);line-height:1.5;background:linear-gradient(transparent 68%,#1f140cb0)}
 .myforest button svg{margin-bottom:3px}
