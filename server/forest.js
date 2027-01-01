@@ -167,14 +167,15 @@ export async function forestHere({ room }, u) {
   return db.one(`select count(*) as others from forest_here where owner_id = $1 and user_id <> $2 and at > ${HERE}`, [room, u.id]);
 }
 
-// 숲이 있는 교인들. online은 지금 자기 숲에 있으면 home, 다른 숲에 놀러 가 있으면 out이다. 자기 숲에 있는 사람, 놀러 가 있는 사람, 같은 목장, 같은 공동체, 요즘 가꾼 사람 순서다
+// 숲이 있는 교인들. online은 지금 자기 숲에 있으면 home, 다른 숲에 놀러 가 있으면 out이고, 그때 host는 그 숲의 주인이다. 자기 숲에 있는 사람, 놀러 가 있는 사람, 같은 목장, 같은 공동체, 요즘 가꾼 사람 순서다
 export async function forestPeople(_a, u) {
   await enter(u);
   return db.rows(
     `select u.id, u.name, ${AFF_NAME}, s.state->'look' as look, s.state->>'sky' as sky, s.state->'board'->'me'->>'t' as msg,
       c.id as com, c.name || case when c.is_dept then '' else ' 공동체' end as com_name, case when not (f.is_pastor or f.is_dept) then f.id end as farm, f.name as farm_name,
-      case when h.owner_id = u.id then 'home' when h.owner_id is not null then 'out' end as online
-    from forests s join users u on u.id = s.user_id and u.status = 'approved' ${AFF} left join forest_here h on h.user_id = u.id and h.at > ${HERE}
+      case when h.owner_id = u.id then 'home' when h.owner_id is not null then 'out' end as online,
+      case when h.owner_id <> u.id then h.owner_id end as host, case when h.owner_id <> u.id then w.name end as host_name
+    from forests s join users u on u.id = s.user_id and u.status = 'approved' ${AFF} left join forest_here h on h.user_id = u.id and h.at > ${HERE} left join users w on w.id = h.owner_id
     where u.id <> $1 order by h.owner_id is null, h.owner_id <> u.id, coalesce(u.farm_id = $2, false) desc, coalesce(c.id = $3, false) desc, s.updated_at desc limit 1000`,
     [u.id, u.farm_id, u.community_id],
   );

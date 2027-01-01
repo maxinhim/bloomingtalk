@@ -148,7 +148,7 @@ header{left:0;right:0;top:var(--top);display:flex;align-items:center;gap:8px;pad
 /* 이웃: 둥근 창 안에 그 숲의 하늘과 사람이 보인다 */
 .wood>.scs.body{padding-top:2px}
 .nb{gap:15px;padding:14px 16px}.win{position:relative;flex:none;width:88px;height:104px;border-radius:44px 44px 16px 16px;overflow:hidden;background:linear-gradient(var(--a),var(--b) 78%)}.win::before{content:"";position:absolute;left:-30%;right:-30%;bottom:-40px;height:74px;border-radius:50%;background:var(--g)}.win img{position:absolute;left:-10%;bottom:-9%;width:120%}
-.nb .msg{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.nb .gd{height:38px;margin-top:8px;font-size:15px;background:var(--soft-go);color:var(--go)}
+.nb .msg{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.gds{display:flex;gap:7px}.nb .gd{height:38px;margin-top:8px;font-size:15px;background:var(--soft-go);color:var(--go)}.nb .gd.to{background:var(--go);color:#fff}
 .nb .aff{color:var(--sub)}
 .find{flex:none;display:flex;align-items:center;gap:9px;height:48px;margin:2px 0 4px;padding:0 15px;border-radius:99px;background:var(--well);color:var(--sub)}.find svg{flex:none}.find input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:none;background:none;color:var(--ink);font:inherit;font-size:17px;letter-spacing:inherit;user-select:text;-webkit-user-select:text;-webkit-appearance:none}.find input::placeholder{color:var(--sub);opacity:1}.find:focus-within{box-shadow:inset 0 0 0 2px var(--go)}
 .find~.subs{padding:4px 14px}.find~.subs:empty{display:none}.find~.subs button{flex:none}.find~.farm button{min-height:38px;font-size:15px;box-shadow:inset 0 0 0 1px var(--edge)}.find~.body{padding-top:8px}
