@@ -66,6 +66,7 @@ export const fresh = () => ({
   rains: 0, // 이 숲에 내린 단비
   wrote: 0, // 지금까지 단비로 받은 글
   help: 0, // 지금까지 받은 이웃의 물
+  gift: 0, // 지금까지 받은 이웃의 선물
   gave: { day: '', from: [] }, // 오늘 염료를 나눠 준 이웃
   board: { me: null, pray: null }, // 내 게시판의 한마디와 기도제목
 });

@@ -4,7 +4,7 @@ import * as P from './look.js';
 import * as K from './models.js';
 import { mesh, rnd } from './models.js';
 import { add, ents, label, SAFE, scene } from './scene.js';
-import { away, D } from './state.js';
+import { away, D, now } from './state.js';
 import { th } from './thumbs.js';
 import { say } from './ui.js';
 import * as W from './world.js';
@@ -42,7 +42,7 @@ export function friendEnt() {
     wait: 4,
     act: () => {
       const sky = SKIES[D.sky];
-      say(f.name, f.msg ? esc(f.msg.t) : '제 숲에 온 걸 환영해요. 천천히 둘러보세요!', [['포스트잇 쓰기', 'write', 'guest']], {
+      say(f.name, f.msg ? esc(f.msg.t) : '제 숲에 온 걸 환영해요. 천천히 둘러보세요!', [['포스트잇 쓰기', 'write', 'guest'], ['선물하기', 'gift', f.id, 1]], {
         p: f.look.sex === 'm' ? .88 : 1.15,
         img: th.bust(f.look, JSON.stringify(f.look)),
         c: sky.stars ? '#5a66b8' : sky.top,
@@ -129,7 +129,10 @@ export const roomy = (e) =>
       d: Math.min(...[me, ...ents.filter((o) => o !== e && (o.pet || o.solid || o.layer === 'plot'))].map((o) => Math.hypot(o.x - x, o.z - z)), z < -1.6 ? .1 : 9),
     };
   }).sort((a, b) => b.d - a.d)[0];
+// 춤추거나 앉거나 손잡은 것을 그친다
+export const rise = () => Object.assign(me, { act: '', y: 0, mate: null });
 export const goTo = (x, z, r, cb) => {
+  rise();
   ({ x, z } = open(x, z));
   {
     const l = W.inland(x, z);
@@ -147,6 +150,7 @@ export function pose(o, m, t, dt) {
   m.hop = Math.max(0, (m.hop || 0) - dt);
   o.position.set(m.x, (m.y || 0) + Math.abs(Math.cos(t * 13)) * .05 * m.w + (m.hop ? Math.abs(Math.sin(t * 9)) * .3 : 0), m.z);
   o.rotation.y = m.a;
+  o.rotation.z = 0;
   if (o.legL) {
     const q = o.long ? .45 : .95;
     o.legL.rotation.x = k * q;
@@ -181,6 +185,46 @@ export function pose(o, m, t, dt) {
     o.armR.rotation.z = q;
   } else { o.armL.rotation.z = 0; }
   if (m.can) m.can.visible = m.pour > 0;
+  const free = !(m.fold || m.clap || m.cheer || m.wave || m.pour || m.lift); // 감정표현은 춤추거나 앉아서도 한다
+  if (m.arm && free) (m.arm > 0 ? o.armR : o.armL).rotation.z = .75 * m.arm; // 손잡은 쪽 팔을 든다
+  if (m.act === 'sit') {
+    if (o.legL) o.legL.rotation.x = o.legR.rotation.x = o.long ? -1.1 : -1.4;
+    if (free) o.armL.rotation.x = o.armR.rotation.x = -.45;
+  }
+  if (m.act === 'dance' && !m.to) dancing(o, m, free);
+}
+// 1분에 120박. 여덟 박마다 춤이 바뀐다
+export const beatOf = () => now() / 500;
+function dancing(o, m, free) {
+  const b = beatOf(), step = Math.floor(b / 8) % 4, up = Math.abs(Math.sin(b * Math.PI)), side = Math.sin(b * Math.PI / 2), { armL: l, armR: r } = o;
+  const arms = (lx, lz, rx, rz) => {
+    if (!free) return;
+    l.rotation.set(lx, 0, -lz);
+    r.rotation.set(rx, 0, rz);
+  };
+  const kick = (q) => {
+    if (!o.legL) return;
+    o.legL.rotation.x = -Math.max(0, q) * (o.long ? .4 : .9);
+    o.legR.rotation.x = Math.min(0, q) * (o.long ? .4 : .9);
+  };
+  o.position.y += up * .07;
+  o.rotation.z = side * .09;
+  o.head.rotation.z = -side * .16;
+  if (step === 0) { // 두 팔을 들고 좌우로 흔든다
+    o.position.x += side * .13;
+    arms(1, 2.3 - side * .4, 1, 2.3 + side * .4);
+    kick(side);
+  } else if (step === 1) { // 팔을 벌리고 한 바퀴씩 돈다
+    o.rotation.y += b % 4 / 4 * 6.283;
+    arms(0, 1.35, 0, 1.35);
+  } else if (step === 2) { // 팔을 번갈아 뻗으며 뛴다
+    o.position.y += up * .16;
+    side > 0 ? arms(1, 2.5, 0, .5) : arms(0, .5, 1, 2.5);
+    kick(-side);
+  } else { // 손뼉을 치며 발을 찬다
+    arms(-1.45, -.1 - up * .45, -1.45, -.1 - up * .45);
+    kick(Math.sin(b * Math.PI));
+  }
 }
 export function clearSpot() {
   const big = ents.filter((e) => /^(tree|must|woods)$/.test(e.layer)),

@@ -1,4 +1,4 @@
-import { fieldNews, MSG_MAX, NOTE_MAX, PAPERS, PENS, PLOTS, PRAY_MAX, priceOf, SHOWN, STICKERS } from '../shared/forest.js';
+import { fieldNews, FIRE, MSG_MAX, NOTE_MAX, PAPERS, PENS, PLOTS, PRAY_MAX, priceOf, SHOWN, STICKERS, WATERS } from '../shared/forest.js';
 import { RULES } from '../shared/talent.js';
 import { nextBonus } from '../shared/streak.js';
 import { db, tx } from './db.js';
@@ -43,10 +43,21 @@ const helpsOf = (owner) =>
     [owner],
   );
 
+const GIFTS = `select g.id, g.item, a.name from forest_gifts g join users a on a.id = g.user_id
+  where g.owner_id = $1 and g.id > $2 order by g.id limit 50`;
+// 이웃이 선물한 소품 가운데 아직 받지 않은 것. after는 마지막으로 받은 번호다
+export const forestGifts = ({ after }, u) => {
+  need(Number.isSafeInteger(after) && after >= 0);
+  return db.rows(GIFTS, [u.id, after]);
+};
+// 모닥불에 모인 달란트와, 타고 있으면 꺼지는 때
+const FIRE_NOW = "paid, case when until > now() then (extract(epoch from until) * 1000)::bigint else 0 end as until";
+const fireOf = async (owner) => await db.one(`select ${FIRE_NOW} from forest_fires where owner_id = $1`, [owner]) ?? { paid: 0, until: 0 };
+
 // 내 숲을 열 때 필요한 것 모두
 export async function forest(_a, u) {
   const is_open = await enter(u);
-  const [mine, { talent }, notes, helps, wrote, rain, streaks, sale] = await Promise.all([
+  const [mine, { talent }, notes, helps, wrote, rain, streaks, sale, gifts, fire] = await Promise.all([
     db.one('select state, rev from forests where user_id = $1', [u.id]),
     db.one('select talent from users where id = $1', [u.id]),
     notesOf(u.id),
@@ -64,10 +75,12 @@ export async function forest(_a, u) {
       `select coalesce((select sum(amount) from ledger where user_id = $1 and note = '말씀의숲 차액 환불'), 0)::int as back from forest_settings where sale_until > now()`,
       [u.id],
     ),
+    db.rows(GIFTS.replace('$2', `coalesce((select (state->>'gift')::bigint from forests where user_id = $1), 0)`), [u.id]),
+    fireOf(u.id),
   ]);
   // 오늘 쓰면 받을 달란트. 이미 받았으면 0이다
   const reward = Object.fromEntries(RAINS.map((rule, i) => [rule, wrote.find((w) => w.rule === rule)?.n > 0 ? 0 : RULES[rule].amount + nextBonus(streaks[i])]));
-  return { now: Date.now(), state: mine?.state ?? null, rev: mine?.rev ?? 0, talent, notes, helps, rain, reward, is_open, sale: sale ?? null };
+  return { now: Date.now(), state: mine?.state ?? null, rev: mine?.rev ?? 0, talent, notes, helps, rain, reward, is_open, sale: sale ?? null, gifts, fire };
 }
 
 // 숲에서 받는 달란트. 화면이 적어 보낸 것이라 나올 수 있는 만큼만 준다.
@@ -134,15 +147,16 @@ async function knock(owner, u) {
 // 다른 교인의 숲. 염료나 도감처럼 남에게 보이지 않는 것은 보내지 않는다
 export async function visitForest(a, u) {
   const is_open = await enter(u);
-  const [row, notes, helps, mine] = await Promise.all([
+  const [row, notes, helps, { waters }, fire] = await Promise.all([
     db.one(`select w.id, w.name, f.state, f.rev ${NEIGHBOR} where f.user_id = $1`, [a.id]),
     notesOf(a.id),
     helpsOf(a.id),
-    db.one(`select 1 from forest_helps where owner_id = $1 and user_id = $2 and day = ${TODAY}`, [a.id, u.id]),
+    db.one(`select count(*) as waters from forest_helps where owner_id = $1 and user_id = $2 and day = ${TODAY}`, [a.id, u.id]),
+    fireOf(a.id),
   ]);
   need(row, 'gone', 404);
   if (is_open && row.id !== u.id) await knock(row.id, u).catch((e) => console.error('forest visit', e.message));
-  return { id: row.id, name: row.name, rev: row.rev, state: Object.fromEntries(SHOWN.map((k) => [k, row.state[k]])), notes, helps, watered: !!mine };
+  return { id: row.id, name: row.name, rev: row.rev, state: Object.fromEntries(SHOWN.map((k) => [k, row.state[k]])), notes, helps, waters, watered: waters >= WATERS, fire };
 }
 
 // 지금 이 숲에 있다고 적고, 함께 있는 사람의 수를 돌려준다. room이 없으면 숲을 떠난 것이다
@@ -166,19 +180,56 @@ export async function forestPeople(_a, u) {
   );
 }
 
-// 물을 주면 달란트를 받는다. 이웃마다 하루에 한 번이다
+// 물을 주면 달란트를 받는다. 이웃마다 하루에 WATERS번까지다
 export async function waterForest({ id: owner, plot, crop }, u) {
   await enter(u);
   need(within(plot, PLOTS) && priceOf('seed', String(crop)) && owner !== u.id);
   need(await db.one(`select 1 ${NEIGHBOR} where f.user_id = $1`, [owner]), 'gone', 404);
   return tx(async (q) => {
     const { talent } = await lock(q, u.id);
-    need(
-      await q.run('insert into forest_helps (owner_id, user_id, plot, crop) values ($1, $2, $3, $4) on conflict do nothing', [owner, u.id, plot, crop]),
-      'forest_watered',
-    );
+    const { n } = await q.one(`select count(*) as n from forest_helps where owner_id = $1 and user_id = $2 and day = ${TODAY}`, [owner, u.id]);
+    need(n < WATERS, 'forest_watered');
+    await q.run('insert into forest_helps (owner_id, user_id, plot, crop) values ($1, $2, $3, $4)', [owner, u.id, plot, crop]);
     return { talent: talent + await react(q, u.id, 'water') };
   });
+}
+
+// 모닥불에 달란트를 보탠다. 누가 보태든 다 모이면 불이 붙는다
+export async function feedForestFire({ id: owner }, u) {
+  await enter(u);
+  need(await db.one(`select 1 ${NEIGHBOR} where f.user_id = $1`, [owner]), 'gone', 404);
+  return tx(async (q) => {
+    await q.run('insert into forest_fires (owner_id) values ($1) on conflict do nothing', [owner]);
+    const { until } = await q.one(`select ${FIRE_NOW} from forest_fires where owner_id = $1 for update`, [owner]);
+    need(!until, 'forest_lit');
+    const talent = await spend(q, u.id, FIRE.step, '말씀의숲 모닥불', 'forest');
+    const fire = await q.one(
+      `update forest_fires set paid = case when paid + $2::int >= $3::int then 0 else paid + $2::int end,
+        until = case when paid + $2::int >= $3::int then now() + $4::int * interval '1 millisecond' end where owner_id = $1 returning ${FIRE_NOW}`,
+      [owner, FIRE.step, FIRE.goal, FIRE.time],
+    );
+    return { fire, talent };
+  });
+}
+
+// 소지품에 넣어 둔 소품 하나를 이웃에게 준다. 보낸 사람의 저장된 숲에서 빼고, 받는 사람은 숲을 열 때 받는다
+export async function giveForestItem({ id: to, item }, u) {
+  await enter(u);
+  need(typeof item === 'string' && item.length <= 30 && to !== u.id);
+  need(await db.one(`select 1 ${NEIGHBOR} where f.user_id = $1`, [to]), 'gone', 404);
+  const rev = await tx(async (q) => {
+    const mine = await q.one("select rev, state->'stock'->$2::text as n from forests where user_id = $1 for update", [u.id, item]);
+    need(mine?.n > 0, 'forest_no_item');
+    const next = await q.one(
+      `update forests set state = jsonb_set(state, array['stock', $2::text], to_jsonb($3::int)), rev = rev + 1, tab = 'gift', updated_at = now() where user_id = $1 returning rev`,
+      [u.id, item, mine.n - 1],
+    );
+    await q.run('insert into forest_gifts (owner_id, user_id, item) values ($1, $2, $3)', [to, u.id, item]);
+    await q.run("insert into notifications (user_id, actor_id, kind) values ($1, $2, 'forest_gift')", [to, u.id]);
+    return next.rev;
+  });
+  notify([to], { title: '말씀의숲', body: `${u.name}님이 소품을 선물했어요`, tag: 'forest' });
+  return { rev };
 }
 
 export async function addForestNote(a, u) {

@@ -6,6 +6,7 @@ import { redraw } from './forest.js';
 import { host } from './host.js';
 import * as P from './look.js';
 import { clamp } from './models.js';
+import { heard, hearDo, mirror, peerCard, playOver, playStep } from './play.js';
 import { add, drop, label, poke } from './scene.js';
 import { snd } from './sound.js';
 import { away, S } from './state.js';
@@ -42,7 +43,7 @@ const EMO = {
   sad: ['슬퍼요', { bow: 3 }],
 };
 
-const peers = new Map(); // 사람 번호 → 함께 있는 사람
+export const peers = new Map(); // 사람 번호 → 함께 있는 사람
 const mine = { bub: null, until: 0 };
 let room = null;
 let ws = null;
@@ -64,14 +65,14 @@ let unsent = []; // 잇는 동안 한 말. 이어지면 보낸다
 
 const plain = (t) => String(t).replace(/[<>&"'`]/g, '').slice(0, 20);
 const spot = (v) => Number.isFinite(v) ? clamp(v, -12, 12) : 0;
-const send = (m) => conn && ws?.readyState === 1 && ws.send(JSON.stringify(m));
+export const send = (m) => conn && ws?.readyState === 1 && ws.send(JSON.stringify(m));
 // 입은 것과 그 색만 보낸다
 const lookNow = () => {
   const on = Object.values(S.look.on);
   return { ...S.look, dye: Object.fromEntries(Object.entries(S.look.dye).filter(([k]) => on.includes(k))) };
 };
 // 내 숲에 있으면 저장한 숲의 번호(v)도 함께 알린다. 놀러 온 사람은 번호가 오르면 숲을 다시 받는다
-const at = () => ({ ...(!away && { v: rev }), x: +me.x.toFixed(2), z: +me.z.toFixed(2), a: +me.a.toFixed(2), ...(me.to && { tx: +me.to.x.toFixed(2), tz: +me.to.z.toFixed(2) }) });
+const at = () => ({ ...(!away && { v: rev }), x: +me.x.toFixed(2), z: +me.z.toFixed(2), a: +me.a.toFixed(2), ...(me.to && { tx: +me.to.x.toFixed(2), tz: +me.to.z.toFixed(2) }), ...(me.act && { p: me.act, y: +(me.y || 0).toFixed(2), h: me.mate ?? undefined }) });
 
 // ── 잇고 끊기 ──
 // 새 연결이 준비될 때까지는 쓰던 연결을 그대로 쓴다
@@ -113,6 +114,7 @@ function forget() {
   log.textContent = '';
   asides = 0;
   if (away) away.here = false;
+  playOver();
   paint();
 }
 async function ask() {
@@ -165,8 +167,13 @@ function hear(m) {
     speak(p, text);
     write(p.name, text);
     snd.pop();
+    heard(p, text);
   }
-  if (m.t === 'emo' && Object.hasOwn(EMO, m.k)) act(p, p.e, m.k);
+  if (m.t === 'do') hearDo(p, m);
+  if (m.t === 'emo' && Object.hasOwn(EMO, m.k)) {
+    act(p, p.e, m.k);
+    mirror(p.id, m.k, p.e);
+  }
 }
 // 숲 주인이 가꾼 것을 받아 와 화면에 옮긴다
 let newest = 0;
@@ -175,7 +182,7 @@ async function follow(v) {
   newest = v;
   if (following) return;
   following = true;
-  const who = away, mark = () => who.watered + ',' + who.notes.length;
+  const who = away, mark = () => who.waters + ',' + who.notes.length;
   try {
     for (let got, was; away === who && got !== newest;) {
       [got, was] = [newest, mark()];
@@ -184,7 +191,7 @@ async function follow(v) {
       // 받는 사이에 내가 물을 주었거나 글을 남겼으면 다시 받는다
       if (was !== mark()) { got = 0; }
       else {
-        redraw(o, { ...now, watered: now.watered || who.watered });
+        redraw(o, now);
         draw();
       }
     }
@@ -226,7 +233,7 @@ function stand(p) {
     o: P.me(p.look),
     act: () => {
       me.a = Math.atan2(e.x - me.x, e.z - me.z);
-      emote('wave');
+      peerCard(p);
     },
   });
   p.pos = e; // 숲을 새로 그려도 서 있던 자리에 다시 선다
@@ -242,6 +249,9 @@ function dressUp(p, look) {
 }
 function move(e, m) {
   const x = spot(m.x), z = spot(m.z), far = Math.hypot(x - e.x, z - e.z), go = Number.isFinite(m.tx);
+  Object.assign(e, { act: /^(dance|sit|hand)$/.test(m.p) ? m.p : '', y: m.p === 'sit' && Number.isFinite(m.y) ? clamp(m.y, -.4, .6) : 0, mate: m.p === 'hand' ? m.h : null });
+  if (e.act === 'sit') return Object.assign(e, { x, z, ex: 0, ez: 0, to: null, face: spot(m.a) });
+  if (e.act === 'hand' && far < 1.2) return Object.assign(e, { ex: 0, ez: 0, face: null }); // 이끄는 사람의 옆을 내 화면에서 따라간다(play.js)
   e.face = go ? null : spot(m.a);
   if (far > 2.5) Object.assign(e, { x, z, ex: 0, ez: 0 });
   else if (go) Object.assign(e, { ex: x - e.x, ez: z - e.z }); // 어긋난 만큼은 걸으며 맞춘다
@@ -254,14 +264,14 @@ export function peerStep(e, dt, t) {
   e.z += e.ez * k;
   e.ex *= 1 - k;
   e.ez *= 1 - k;
-  walk(e, dt, SPEED);
+  walk(e, dt, e.act === 'hand' ? SPEED * 1.25 : SPEED);
   if (!e.to && e.face !== null) e.a = e.face;
   pose(e.o, e, t, dt);
 }
 // 숲에 막 왔을 때 먼저 온 사람과 겹쳐 서지 않게 비켜 선다. 여럿이 한꺼번에 오면 또 겹칠 수 있어 몇 번 살핀다
 const free = (x, z) => ![...peers.values()].some(({ e }) => Math.hypot((e.to ?? e).x - x, ((e.to ?? e).z - z) * .6) < 1);
 function aside() {
-  if (me.to || ui.mode || ui.sheet || free(me.x, me.z)) return;
+  if (me.to || me.act || ui.mode || ui.sheet || free(me.x, me.z)) return;
   const turn = Math.random() * 6.283;
   for (let i = 0; i < 24; i++) {
     const r = 1.2 + Math.floor(i / 8) * .8, x = me.x + Math.cos(turn + i * .785) * r * 1.2, z = me.z + Math.sin(turn + i * .785) * r;
@@ -290,12 +300,17 @@ function speak(p, text) {
   el.textContent = text;
   bubble(p, el, 4500 + text.length * 90);
 }
-function act(p, body, k) {
+// 머리 위에 그림 하나를 띄운다. p가 없으면 나다
+export function showPic(p, k, alt = '') {
   const el = new Image();
   el.src = emoPic(k);
-  el.alt = EMO[k][0];
+  el.alt = alt;
   el.className = 'emo';
-  bubble(p, el, 3200);
+  bubble(p ?? mine, el, 3200);
+  (p ?? mine).pic = k;
+}
+function act(p, body, k) {
+  showPic(p, k, EMO[k][0]);
   Object.assign(body, EMO[k][1]);
   if (k === 'love') W.burst(body.x, 1.4, body.z, { n: 12, c: ['#ff7189', '#ffb0be', '#fff'], up: 2, sp: 1 });
 }
@@ -312,6 +327,7 @@ export function emote(k) {
   if (!Object.hasOwn(EMO, k)) return;
   act(mine, me, k);
   send({ t: 'emo', k });
+  mirror(host.me.id, k, me);
 }
 export function emotes() {
   emos.innerHTML ||= Object.entries(EMO).map(([k, [l]]) => `<button type="button" data-a="emo" data-v="${k}" aria-label="${l}"><img src="${emoPic(k)}" alt=""></button>`).join('');
@@ -324,6 +340,7 @@ form.addEventListener('submit', (e) => {
   conn ? send({ t: 'say', m: text }) : unsent.push(text);
   speak(mine, text);
   write('나', text);
+  heard(null, text);
   log.scrollTop = log.scrollHeight;
   snd.pop();
   input.value = '';
@@ -343,6 +360,7 @@ form.addEventListener('pointerdown', (e) => e.target.closest('button') && e.prev
 // 다른 곳을 누르면 감정표현을 접는다
 app.addEventListener('pointerdown', (e) => form.contains(e.target) || (emos.hidden = true));
 $('#live [data-a=emotes]').innerHTML = `<img src="${emoPic('joy')}" alt="">`;
+$('#live [data-a=hub]').innerHTML = `<img src="${emoPic('hand')}" alt="">`;
 // 아이폰의 자판은 화면을 줄이지 않고 덮는다. 덮은 만큼 말하는 칸을 올린다
 const vv = parent.visualViewport;
 export let lifted = 0;
@@ -357,6 +375,7 @@ function paint() {
   quick.on = on;
   form.hidden = !n;
   if (!n) {
+    playOver();
     emos.hidden = true;
     input.blur();
   }
@@ -364,8 +383,9 @@ function paint() {
 }
 
 // ── 화면을 그릴 때마다 ──
-export function liveStep() {
+export function liveStep(dt) {
   if (host.view || document.hidden) return;
+  playStep(dt);
   const now = Date.now(), idle = now - touched, where = away ? away.id : host.me.id;
   if (idle > ASLEEP) return leaveLive();
   if (where !== room) {
@@ -392,8 +412,8 @@ export function liveStep() {
   if (!conn) return;
   // 걸음이 바뀌면 알리고, 걷는 동안에는 1초마다 자리를 맞춘다
   const a = at(), gap = now - sent.on, go = a.tx !== undefined;
-  const turned = go !== (sent.tx !== undefined) || go && Math.hypot(a.tx - sent.tx, a.tz - sent.tz) > .05 || !go && Math.hypot(a.x - sent.x, a.z - sent.z) > .05;
-  if (turned && gap > 180 || go && gap > SEC || a.v !== sent.v || gap > BEAT) {
+  const turned = a.p !== sent.p || a.h !== sent.h || a.y !== sent.y || go !== (sent.tx !== undefined) || go && Math.hypot(a.tx - sent.tx, a.tz - sent.tz) > .05 || !go && Math.hypot(a.x - sent.x, a.z - sent.z) > .05;
+  if (turned && gap > (me.act === 'hand' ? 500 : 180) || go && gap > SEC || a.v !== sent.v || gap > BEAT) {
     send({ t: go ? 'go' : 'at', ...a });
     sent = { ...a, look: sent.look, on: now };
   }

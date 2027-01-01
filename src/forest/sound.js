@@ -136,6 +136,9 @@ export const snd = {
   }),
   leaf: one(() => play(pick(M.leaf), { v: .085, rate: rnd(.92, 1.04) })),
   paper: one(() => play(pick(M.paper), { v: .11, rate: rnd(.96, 1.06) })),
+  // 춤과 합주에 쓰는 음 하나. 배경 음악의 조를 따르지 않는다
+  tune: (k, m, v = .15) => note(k, m - root, { v, len: k === 'mar' ? .5 : k === 'glo' ? 1.1 : .42, fade: .2 }),
+  beat: () => note('piz', 72 - root, { v: .1, len: .12 }),
   rain: one(() => play(M.rain[0], { v: .085 })),
   bell: one(() => note('bel', 64, { v: .17 })),
   // 말소리 대신 관악기 몇 음. p가 클수록 목소리가 높다
@@ -206,6 +209,11 @@ export const sound = {
   on,
   count: () => n,
   row: (i) => row = i,
+  // 춤추는 동안 배경 음악을 줄인다
+  duck(low) {
+    const v = low ? .06 : .5;
+    if (ac && muG.v !== v) muG.gain.setTargetAtTime(muG.v = v, ac.currentTime, .3);
+  },
   // 하늘이 바뀌면 그 하늘에 맞는 곡으로 천천히 넘어간다
   sky(k) {
     if (k === sky) return;

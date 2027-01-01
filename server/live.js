@@ -12,7 +12,7 @@ import { sameOrigin } from './rpc.js';
 
 const PATH = '/api/live';
 const LIFE = 285000; // Vercel이 5분에 끊기 전에 먼저 닫는다. 화면은 그보다 앞서 새로 잇는다
-const KINDS = new Set(['hi', 'me', 'who', 'go', 'at', 'look', 'say', 'emo']);
+const KINDS = new Set(['hi', 'me', 'who', 'go', 'at', 'look', 'say', 'emo', 'do']);
 const BURST = 20; // 한꺼번에 보낼 수 있는 수와 1초마다 다시 차는 수
 const REFILL = 8;
 const ROOM_MAX = 30;

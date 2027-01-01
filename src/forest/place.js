@@ -5,6 +5,7 @@ import { blocked, drawFences, drawGrass, drawItem, gk } from './forest.js';
 import { btn } from './html.js';
 import * as K from './models.js';
 import { DECO, FLOWERS, mesh } from './models.js';
+import { canSit, sitOn } from './play.js';
 import { ents, poke, scene, Z } from './scene.js';
 import { snd } from './sound.js';
 import { away, gaveToday, now, S } from './state.js';
@@ -36,6 +37,7 @@ export function itemTap(i) {
   } else { snd.pop(); }
   if (i.t === 'fountain' || i.t === 'pond') W.burst(i.x, .9, i.z, { n: 16, c: ['#9be2f2', '#fff'], up: 2.6, sp: 1 });
   if (away) {
+    if (canSit(i)) return sitOn(i);
     if (i.t !== 'flower' || i.c === 'white') return;
     const from = gaveToday();
     if (from.includes(away.id)) return toast('염료는 한 사람에게 하루에 한 병만 얻을 수 있어요');

@@ -16,6 +16,7 @@ const TEXT = {
   poll_end: (a) => ` ${a.item}`,
   forest_note: () => '님이 내 말씀의숲에 방명록을 남겼어요',
   forest_visit: () => '님이 내 말씀의숲에 놀러 왔어요',
+  forest_gift: () => '님이 말씀의숲 소품을 선물했어요',
   forest_thanks: () => '님이 내 포스트잇에 고마운 마음을 전했어요',
 };
 export const alertText = (a) => TEXT[a.kind]?.(a) ?? '님의 새 소식이 있어요';
@@ -27,7 +28,7 @@ export const openAlert = (a) => {
   else if (a.kind === 'ride_off') go('rides');
   else if (a.ride_id) go(`ride-${a.ride_id}`);
   else if (a.poll_id) go(`poll-${a.poll_id}`);
-  else if (a.kind === 'forest_note' || a.kind === 'forest_visit') go('forest');
+  else if (a.kind === 'forest_note' || a.kind === 'forest_visit' || a.kind === 'forest_gift') go('forest');
   else if (a.kind === 'forest_thanks') go(`forest-${a.actor_id}`);
   else go(`post-${a.post_id}`);
 };

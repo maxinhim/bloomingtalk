@@ -1,4 +1,4 @@
-import { FULL, HOUR, priceOf } from '../../shared/forest.js';
+import { FULL, HOUR, priceOf, WATERS } from '../../shared/forest.js';
 import { rainSoon } from './chapel.js';
 import { $, $$, cardEl } from './dom.js';
 import { HUE } from './dye.js';
@@ -9,7 +9,7 @@ import { btn, coin, X } from './html.js';
 import { clamp, CROPS, FLOWERS } from './models.js';
 import { ents, poke, pxz } from './scene.js';
 import { snd } from './sound.js';
-import { away, D, josa, now, S } from './state.js';
+import { away, D, josa, now, S, SOON } from './state.js';
 import { save, waterFor } from './sync.js';
 import { th } from './thumbs.js';
 import { mustGrow } from './trees.js';
@@ -29,8 +29,8 @@ const block = (i) => {
 export function plotTap(i) {
   const p = D.plots[i];
   if (away) {
-    if (!thirsty(p)) return snd.pop();
-    return away.watered ? toast('물은 하루에 한 번만 나눌 수 있어요') : pourFor(i, p);
+    if (!p || p.s >= FULL) return snd.pop();
+    return away.watered ? toast(`한 이웃에게는 하루에 ${WATERS}번까지 물을 나눌 수 있어요`) : pourFor(i, p);
   }
   ui.sel = i;
   if (!p) {
@@ -52,17 +52,20 @@ export function plotTap(i) {
 // 이웃의 밭에 물을 준다. 서버가 받아 두었다가 주인이 숲을 열 때 건넨다
 async function pourFor(i, p) {
   const who = away, again = () => away === who && (ents.forEach((e) => e.layer === 'plot' && wetness(e)), draw());
-  who.watered = true;
+  const was = p.until;
+  who.watered = ++who.waters >= WATERS;
   pour(i, p);
+  if (was) p.until = was - SOON * HOUR; // 자라고 있는 밭은 조금 빨리 자란다
   if (fr) fr.wave = 2;
   again();
   try {
     const n = await waterFor(who.id, i, p.k);
-    toast(`${who.name}님의 ${CROPS[p.k].name}에 물을 주고 ${n}달란트를 받았어요`);
+    toast(`${who.name}님의 ${CROPS[p.k].name}에 물을 주고 ${n}달란트를 받았어요${who.watered ? '' : ` (오늘 ${WATERS - who.waters}번 더 줄 수 있어요)`}`);
     draw();
   } catch (e) {
-    delete p.until;
+    was ? p.until = was : delete p.until;
     who.watered = e.code === 'forest_watered';
+    who.waters = who.watered ? WATERS : who.waters - 1;
     again();
     toast(host.errorText(e));
   }

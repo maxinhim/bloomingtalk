@@ -213,6 +213,9 @@ export const readForestNotes = (last) => call('readForestNotes', { last });
 export const thankForestNote = (id) => call('thankForestNote', { id });
 export const deleteForestNote = (id) => call('deleteForestNote', { id });
 export const forestHere = (room) => call('forestHere', { room });
+export const forestGifts = (after) => call('forestGifts', { after });
+export const feedForestFire = (id) => call('feedForestFire', { id });
+export const giveForestItem = (fields) => call('giveForestItem', fields);
 export const openForest = (on) => call('openForest', { on });
 
 // 1:1 채팅과 휴대폰 알림
