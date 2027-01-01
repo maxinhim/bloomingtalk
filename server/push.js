@@ -38,8 +38,9 @@ export async function dropPush({ endpoint }, me) {
   await db.run('delete from push_devices where endpoint = $1 and user_id = $2', [endpoint, me.id]);
 }
 
+// message는 모두에게 같은 알림이거나, 받는 사람의 번호로 알림을 만드는 함수
 async function send(userIds, message) {
-  const devices = await db.rows(`select d.endpoint, d.p256dh, d.auth from push_devices d join sessions s on s.token_hash = d.session_hash
+  const devices = await db.rows(`select d.user_id, d.endpoint, d.p256dh, d.auth from push_devices d join sessions s on s.token_hash = d.session_hash
     join users u on u.id = d.user_id where d.user_id = any($1::uuid[]) and s.expires_at > now() and u.status = 'approved'`, [userIds]);
   if (!devices.length) return;
   const { public: publicKey, private: privateKey } = await loadKey();
@@ -47,8 +48,8 @@ async function send(userIds, message) {
     vapidDetails: { subject: `https://${host ?? 'localhost'}`, publicKey, privateKey }, TTL: 24 * 3600, urgency: 'high', timeout: 8000,
   };
   const gone = [];
-  await Promise.all(devices.map(({ endpoint, p256dh, auth }) => webpush
-    .sendNotification({ endpoint, keys: { p256dh, auth } }, JSON.stringify(message), options)
+  await Promise.all(devices.map(({ user_id, endpoint, p256dh, auth }) => webpush
+    .sendNotification({ endpoint, keys: { p256dh, auth } }, JSON.stringify(typeof message === 'function' ? message(user_id) : message), options)
     .catch((e) => {
       if ([404, 410].includes(e.statusCode)) gone.push(endpoint);
       else console.error('push', new URL(endpoint).hostname, e.statusCode ?? e.message);

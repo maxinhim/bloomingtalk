@@ -14,7 +14,7 @@ const Contact = ({ text }) => (
 );
 
 export default function Post({ id, tab }) {
-  const { me, say } = useApp();
+  const { me, say, gain } = useApp();
   const [post, setPost] = useState(undefined);
   const [comments, setComments] = useState([]);
   const [failed, setFailed] = useState(null);
@@ -67,7 +67,7 @@ export default function Post({ id, tab }) {
     if (body) run(() => api.addComment(id, body), ({ earned }) => {
       setText('');
       end.current?.scrollIntoView({ block: 'end' });
-      if (earned) say(`달란트 ${earned}개를 받았어요`);
+      if (earned) gain(earned, '댓글을 썼어요');
     });
   };
 

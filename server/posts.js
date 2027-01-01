@@ -1,3 +1,4 @@
+import { waitUntil } from '@vercel/functions';
 import { db, tx } from './db.js';
 import { need } from './fail.js';
 import { purgePhotos, shows } from './photo.js';
@@ -5,7 +6,7 @@ import { MAX_PHOTOS } from '../shared/photo.js';
 import { RULES } from '../shared/talent.js';
 import { MEDAL_KINDS } from '../shared/medal.js';
 import { STREAK_KINDS } from '../shared/streak.js';
-import { earn, keepItems, markLate, payStreak, react, streakOf, takeBack, TODAY, unreact } from './wallet.js';
+import { earn, keepItems, markLate, payStreak, react, shareTalent, streakOf, takeBack, TODAY, unreact } from './wallet.js';
 
 const KINDS = ['morning', 'thanks', 'share', 'comm'];
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -116,7 +117,7 @@ async function readPhotos(q, a, old, me) {
 }
 
 export async function savePost(a, me) {
-  const { result, gone } = await tx(async (q) => {
+  const { result, gone, shared } = await tx(async (q) => {
     const old = a.id ? await mustOwn(q, a.id, me) : null;
     const kind = old?.kind ?? a.kind;
     need(KINDS.includes(kind));
@@ -131,6 +132,7 @@ export async function savePost(a, me) {
     need(kind !== 'comm' || f.body || f.photo_id);
     let earned = 0;
     let grown = null;
+    let shared = null;
     let postId = old?.id;
     const keys = Object.keys(f);
     if (old) {
@@ -151,6 +153,7 @@ export async function savePost(a, me) {
       earned = late ? 0 : await earn(q, me.id, kind, f.day);
       if (kind in STREAK_KINDS) {
         const streak = earned ? await payStreak(q, me.id, kind, f.day) : { count: (await streakOf(q, me.id, kind, f.day)).count, grew: false, bonus: 0 };
+        if (earned) shared = f.day;
         earned += streak.bonus;
         await q.run('update posts set paid = $2 where id = $1', [postId, earned]);
         grown = { kind, streak, written: (await medalsOf(q, me.id))[kind] };
@@ -159,8 +162,10 @@ export async function savePost(a, me) {
     const removed = photosOf(old).filter((x) => !photos.includes(x));
     if (removed.length) await q.run('delete from photos where id = any($1::uuid[])', [removed]);
     const narrowed = old && (f.is_private || f.audience_id) && !old.is_private && !old.audience_id;
-    return { result: { id: postId, earned, grown }, gone: narrowed ? photosOf(old) : removed };
+    return { result: { id: postId, earned, grown }, gone: narrowed ? photosOf(old) : removed, shared };
   });
+  // 답을 먼저 보내고 나눈다. 실패해도 글은 그대로 남는다
+  if (shared) waitUntil(shareTalent(me, result.grown.kind, shared).catch((e) => console.error('share talent', e.message)));
   await purgePhotos(gone);
   return result;
 }
@@ -194,13 +199,15 @@ export const setLike = (a, me) => tx(async (q) => {
   const p = await mustSee(q, a.id, me);
   if (!a.on) {
     const old = await q.one('delete from likes where post_id = $1 and user_id = $2 returning paid', [p.id, me.id]);
-    return void (old && await unreact(q, me.id, 'like', old.paid, '좋아요 해제'));
+    if (old) await unreact(q, me.id, 'like', old.paid, '좋아요 해제');
+    return { earned: 0 };
   }
   const added = await q.run('insert into likes (post_id, user_id, paid) values ($1, $2, $3) on conflict do nothing', [p.id, me.id, p.author_id === me.id ? 0 : RULES.like.amount]);
-  if (!added || p.author_id === me.id) return;
-  await react(q, me.id, 'like');
+  if (!added || p.author_id === me.id) return { earned: 0 };
+  const earned = await react(q, me.id, 'like');
   await q.run(`insert into notifications (user_id, actor_id, post_id, kind) select $1, $2, $3, 'like'
     where not exists (select 1 from notifications where post_id = $3 and actor_id = $2 and kind = 'like')`, [p.author_id, me.id, p.id]);
+  return { earned };
 });
 
 // 댓글 -------------------------------------------------------------------

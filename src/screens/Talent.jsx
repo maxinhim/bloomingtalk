@@ -1,26 +1,10 @@
-// 내 달란트: 가진 달란트, 오늘 모으는 방법, 받고 쓴 내역
-import { useState } from 'react';
+// 모으는 방법: 오늘 달란트를 더 받을 수 있는 일들. 가진 달란트와 내역은 내 달란트함(Shop.jsx)에 있다
 import * as api from '../lib/api.js';
-import { koreaDay, pastDay } from '../lib/dates.js';
-import { clock } from '../lib/format.js';
-import { KINDS } from '../lib/kinds.js';
 import { go } from '../lib/router.js';
-import { LOG_PAGE, RULES } from '../../shared/talent.js';
+import { RULES } from '../../shared/talent.js';
 import { BONUS, BONUS_MAX, nextBonus, nextCount } from '../../shared/streak.js';
-import { BackHeader, COIN, Empty, Icon, Segments, useLoad, Wait } from '../ui.jsx';
-import { Wallet } from './Shop.jsx';
-
-// 규칙마다 아이콘과, 눌렀을 때 바로 할 수 있는 화면. 규칙을 더하면 여기에도 한 줄 더한다
-const WAYS = {
-  morning: { icon: KINDS.morning.icon, to: 'write-morning' },
-  thanks: { icon: KINDS.thanks.icon, to: 'write-thanks' },
-  comment: { icon: 'talk', to: 'morning' },
-  like: { icon: 'heart', to: 'morning' },
-  water: { icon: 'people', to: 'forest' },
-  crop: { icon: 'sprout', to: 'forest' },
-  balloon: { icon: 'gift', to: 'forest' },
-};
-const iconOf = (rule) => (rule === 'streak' ? 'flame' : WAYS[rule]?.icon ?? 'sprout');
+import { BackHeader, COIN, Icon, useLoad, Wait } from '../ui.jsx';
+import { iconOf, WAYS } from './TalentLog.jsx';
 
 // 규칙마다 오늘 몇 번 남았고, 지금 하면 몇 개를 받는지. 묵상과 감사일기에는 연속 보너스까지 넣는다. daily가 없으면 횟수 제한이 없다
 function todo(data) {
@@ -31,7 +15,7 @@ function todo(data) {
     const note = bonus ? `${nextCount(streak)}일 연속 보너스 ${bonus}개 포함`
       : r.daily === 1 ? '하루 첫 글에 받아요'
         : r.daily ? `오늘 ${r.daily}번 중 ${done}번 받았어요` : r.hint ?? '할 때마다 받아요';
-    return { key, name: r.name, amount: r.amount + bonus, note, left: r.daily ? Math.max(0, r.daily - done) : Infinity };
+    return { key, name: r.name, amount: r.amount + bonus, note, given: r.given, left: r.daily ? Math.max(0, r.daily - done) : Infinity };
   });
 }
 
@@ -39,8 +23,14 @@ function Ways({ data }) {
   const ways = todo(data);
   return (
     <>
-      <div className="wayhead"><h2 className="sect">모으는 방법</h2>{data.earned > 0 && <span className="t">오늘 <b>{data.earned}개</b> 받았어요</span>}</div>
-      {ways.map((w) => (w.left > 0 ? (
+      <div className="wayhead"><span className="t">{data.earned > 0 ? <>오늘 <b>{data.earned}개</b> 받았어요</> : '오늘은 아직 받은 달란트가 없어요'}</span></div>
+      {ways.map((w) => (w.given ? (
+        <div className="deed" key={w.key}>
+          <span className="orb"><Icon name={iconOf(w.key)} size={22} /></span>
+          <span><b>{w.name}</b><span className="t">{w.note}</span></span>
+          <span className="get"><img src={COIN} alt="달란트" />+{w.amount}</span>
+        </div>
+      ) : w.left > 0 ? (
         <button className="deed" key={w.key} onClick={() => go(WAYS[w.key]?.to ?? 'morning')}>
           <span className="orb"><Icon name={iconOf(w.key)} size={22} /></span>
           <span><b>{w.name}</b><span className="t">{w.note}</span></span>
@@ -62,82 +52,16 @@ function Ways({ data }) {
   );
 }
 
-const FILTERS = [['all', '전체'], ['in', '받음'], ['out', '씀']];
-const NONE = { all: '아직 내역이 없어요', in: '아직 받은 달란트가 없어요', out: '아직 쓴 달란트가 없어요' };
-
-function byDay(rows) {
-  const days = [];
-  for (const x of rows) {
-    const date = koreaDay(x.created_at);
-    if (days.at(-1)?.date !== date) days.push({ date, lines: [] });
-    days.at(-1).lines.push(x);
-  }
-  return days;
-}
-
-function Line({ line: x }) {
-  return (
-    <div className="deed">
-      <span className={`orb ${x.amount < 0 ? 'out' : ''}`}><Icon name={x.rule ? iconOf(x.rule) : x.note.endsWith('구매') ? 'shop' : 'refresh'} size={22} /></span>
-      <span><b>{x.note}</b><span className="t">{x.times > 1 ? `${x.times}번 받았어요` : clock(x.created_at)}</span></span>
-      <span className={`sum ${x.amount > 0 ? 'in' : ''}`}>{x.amount > 0 ? '+' : '−'}{Math.abs(x.amount)}</span>
-    </div>
-  );
-}
-
-function History({ first }) {
-  const [filter, setFilter] = useState('all');
-  const [lists, setLists] = useState({ all: { rows: first, more: first.length === LOG_PAGE } });
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const list = lists[filter];
-
-  async function load(key) {
-    setBusy(true);
-    setFailed(false);
-    try {
-      const next = await api.getTalentLog(key, lists[key]?.rows.at(-1)?.id);
-      setLists((all) => {
-        const old = all[key]?.rows ?? [];
-        const last = old.at(-1)?.id ?? Infinity; // 같은 것을 두 번 불러와도 겹치지 않게 한다
-        return { ...all, [key]: { rows: [...old, ...next.filter((x) => x.id < last)], more: next.length === LOG_PAGE } };
-      });
-    } catch {
-      setFailed(true);
-    }
-    setBusy(false);
-  }
-  const choose = (key) => {
-    setFilter(key);
-    setFailed(false);
-    if (!lists[key]) load(key);
-  };
-
-  return (
-    <>
-      <div className="loghead"><h2 className="sect">받고 쓴 내역</h2><Segments options={FILTERS} value={filter} onChange={choose} /></div>
-      <Wait ready={!!list} failed={failed} onRetry={() => load(filter)} />
-      {list?.rows.length === 0 && <Empty>{NONE[filter]}</Empty>}
-      {list && byDay(list.rows).map((d) => (
-        <section className="logday" key={d.date}><h3>{pastDay(d.date)}</h3>{d.lines.map((x) => <Line key={x.id} line={x} />)}</section>
-      ))}
-      {list?.more && <button className="link" disabled={busy} onClick={() => load(filter)}>{failed ? '다시 불러오기' : '더 보기'}</button>}
-    </>
-  );
-}
-
 export default function Talent() {
   const { data, failed, load } = useLoad(api.getTalent);
   return (
     <>
-      <BackHeader title="내 달란트" fallback="shop" />
+      <BackHeader title="달란트 모으는 방법" fallback="shop" />
       <main>
         <Wait ready={!!data} failed={failed} onRetry={load} />
         {data && (
           <>
-            <Wallet label="지금 가진 달란트" talent={data.talent} to="shop">상점 가기</Wallet>
             <Ways data={data} />
-            <History first={data.log} />
             <p className="note">달란트는 앱 안에서만 쓰고 돈으로 사고팔 수 없어요</p>
           </>
         )}

@@ -23,10 +23,10 @@ const ALERT = `select n.id, n.kind, n.item, n.is_read, n.created_at, n.actor_id,
     from notifications n join users a on a.id = n.actor_id left join posts p on p.id = n.post_id left join groups g on g.id = n.group_id left join rides r on r.id = n.ride_id left join polls v on v.id = n.poll_id
     where n.user_id = $1 and ${SHOWN} and (p.id is null or ${posts.VISIBLE})`;
 
-// 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트, 승인 대기(대표 관리자), 차량 배정을 기다리는 인원(관리자), 아직 하지 않은 투표. forest_news는 말씀의숲 안내 창을 띄울 때인지, farm_news는 새 목장을 고르라는 창을 띄울 때면 그 해.
+// 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트와 달란트함을 연 뒤에 받은 것이 있는지, 아직 알리지 않은 나눔 달란트, 승인 대기(대표 관리자), 차량 배정을 기다리는 인원(관리자), 아직 하지 않은 투표. forest_news는 말씀의숲 안내 창을 띄울 때인지, farm_news는 새 목장을 고르라는 창을 띄울 때면 그 해.
 // news는 아직 보지 않은 것 가운데 종류마다 가장 나중 것 하나다
 async function badges(_a, u) {
-  const { activity, room, direct: talk, deal: item, due, ...counts } = await db.one(`select talent,
+  const { activity, room, direct: talk, deal: item, due, ...counts } = await db.one(`select talent, coalesce(talent_at > talent_seen, false) as talent_new, gift_new,
     (select count(*) from notifications n where user_id = $1 and not is_read and ${SHOWN}) as unread, ${UNREAD} as messages,
     case when $3 then (select count(*) from users where status = 'pending') else 0 end as pending,
     case when $4 then (select coalesce(sum(a.people), 0) from ride_asks a join rides r on r.id = a.ride_id
@@ -50,22 +50,35 @@ async function alerts(_a, u) {
 // 달란트 내역을 새것부터. 하루에 여러 번 받거나 쓰는 것(댓글, 말씀의숲 등)은 날마다 한 줄로 합쳐 times에 횟수(도로 빠진 것은 뺀다)를 적고, 받았다가 도로 빠져 0이 된 줄은 뺀다.
 // filter가 in이면 받은 것만, out이면 쓴 것만, before가 있으면 그보다 앞의 것
 const OFTEN = [...Object.keys(RULES).filter((r) => RULES[r].daily !== 1), 'sticker', 'forest']; // sticker는 없애기 전의 내역
+const UNITS = Object.entries(RULES).filter(([, r]) => r.given).map(([rule, r]) => `when '${rule}' then amount / ${r.amount}`).join(' '); // 하루치를 한 줄에 더해 적는 것은 개수로 횟수를 센다
 const talentLog = ({ filter, before }, u) => db.rows(`select max(id) as id, rule, coalesce(max(note) filter (where amount > 0), max(note)) as note, sum(amount) as amount, max(created_at) as created_at,
-    sum(sign(amount))::int as times
+    sum(case rule ${UNITS} else sign(amount) end)::int as times
   from ledger where user_id = $1
   group by rule, case when rule = any($4) then day::text else id::text end
   having ($2::bigint is null or max(id) < $2) and case $3 when 'in' then sum(amount) > 0 when 'out' then sum(amount) < 0 else sum(amount) <> 0 end
   order by 1 desc limit ${LOG_PAGE}`, [u.id, Number.isSafeInteger(before) ? before : null, filter ?? 'all', OFTEN]);
 
+// 내 달란트함을 연다. seen은 지난번에 연 때라서, 그 뒤에 받은 것이 새로 받은 것이다
+async function talentBox(_a, u) {
+  const log = await talentLog({}, u);
+  const { seen } = await db.one(`with old as (select talent_seen from users where id = $1 for update)
+    update users set talent_seen = now(), gift_new = 0 from old where id = $1 returning old.talent_seen as seen`, [u.id]);
+  return { log, seen };
+}
+
+// 아직 알리지 않은 나눔 달란트를 꺼낸다. 여러 기기를 써도 한 번만 알린다
+const takeGift = (_a, u) => db.one(`with old as (select gift_new from users where id = $1 for update)
+  update users set gift_new = 0 from old where id = $1 returning old.gift_new as amount`, [u.id]);
+
 async function talent(_a, u) {
-  const [{ talent: total }, log, done, { earned }, morning, thanks] = await Promise.all([
+  const [{ talent: total }, done, { earned }, morning, thanks] = await Promise.all([
     db.one('select talent from users where id = $1', [u.id]),
-    talentLog({}, u),
     db.rows(`select rule, sum(sign(amount))::int as n from ledger where user_id = $1 and rule is not null and day = ${TODAY} group by rule`, [u.id]),
     db.one(`select coalesce(sum(amount), 0) as earned from ledger where user_id = $1 and rule <> 'forest' and day = ${TODAY}`, [u.id]),
     streakOf(db, u.id, 'morning'), streakOf(db, u.id, 'thanks'),
   ]);
-  return { talent: total, log, earned, streak: { morning, thanks }, today: Object.fromEntries(Object.keys(RULES).map((r) => [r, done.find((d) => d.rule === r)?.n ?? 0])) };
+  // 내역은 달란트함으로 옮겼다. 새로 고치지 않은 예전 화면이 멈추지 않게 빈 채로 보낸다
+  return { talent: total, log: [], earned, streak: { morning, thanks }, today: Object.fromEntries(Object.keys(RULES).map((r) => [r, done.find((d) => d.rule === r)?.n ?? 0])) };
 }
 
 async function streak(_a, u) {
@@ -77,7 +90,7 @@ async function streak(_a, u) {
 const OPEN = { me, org: groups.org, joinInfo: auth.joinInfo };
 const ACCOUNT = { signup: auth.signup, login: auth.login, logout: auth.logout };
 const MEMBER = {
-  badges, alerts, talent, talentLog, streak, changePassword: auth.changePassword,
+  badges, alerts, talent, talentLog, talentBox, takeGift, streak, changePassword: auth.changePassword,
   posts: posts.posts, post: posts.post, savePost: posts.savePost, deletePost: posts.deletePost, setShareStatus: posts.setShareStatus,
   setLike: posts.setLike, comments: posts.comments, addComment: posts.addComment, deleteComment: posts.deleteComment,
   profile: posts.profile, boards: posts.boards, sermon: posts.sermon, latestSermon: posts.latestSermon,

@@ -156,6 +156,8 @@ export const say = (id, body) => call('say', { id, body });
 export const listAlerts = () => call('alerts');
 export const getTalent = () => call('talent');
 export const getTalentLog = (filter, before) => call('talentLog', { filter, before });
+export const openTalentBox = () => call('talentBox');
+export const takeGift = () => call('takeGift');
 export const getStreak = () => call('streak');
 
 // 메인 화면의 교회 광고

@@ -452,7 +452,7 @@ main.chat>*{animation:none}
 .my .bub{background:var(--brand);color:var(--onbrand);border-radius:18px 6px 18px 18px}
 .my.next .bub{border-radius:var(--r16)}
 
-/* 달란트와 상점 */
+/* 달란트 */
 .purse{position:relative;isolation:isolate;display:flex;align-items:center;gap:4px;min-height:44px;padding:0 10px 0 8px;color:var(--gold);font-weight:600;font-size:var(--f13);font-variant-numeric:tabular-nums}
 .purse::before{content:"";position:absolute;inset:9px 0;border-radius:var(--pill);background:var(--goldbg);z-index:-1}
 .purse img{width:15px;height:15px;filter:saturate(.75)}
@@ -462,16 +462,11 @@ main.chat>*{animation:none}
 .wallet b{font-size:var(--f24);font-weight:600;font-variant-numeric:tabular-nums}
 .wallet:active{opacity:.75}
 .wallet em{font-style:normal;color:var(--brand);font-weight:600;font-size:var(--f15)}
-/* 달란트 상점: 지금의 내 숲과 달란트를 쓰러 가는 두 곳 */
+/* 내 달란트함: 지금의 내 숲 */
 .myforest{position:relative;height:clamp(220px,38dvh,400px);margin-top:12px;border-radius:var(--r16);overflow:hidden;isolation:isolate;background:#bfe3ee}
 .myforest iframe{display:block;width:100%;height:100%;border:0;pointer-events:none}
 .myforest button{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:4px;padding:40px 16px 14px;color:#fff;font-weight:600;font-size:var(--f16);line-height:1.5;background:linear-gradient(transparent 68%,#1f140cb0)}
 .myforest button svg{margin-bottom:3px}
-.spend{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.spend button{display:grid;justify-items:center;padding:14px 10px 16px;border-radius:var(--r16);background:var(--fill);font-size:var(--f16);line-height:1.5}
-.spend button:active{opacity:.75}
-.spend img{width:72px;height:72px;margin-bottom:4px;object-fit:contain}
-.spend b{font-weight:600}
 .swipe>.tabs{position:sticky;top:-4px;z-index:2;background:var(--page)}
 #sheet .scroll{max-height:46vh;overflow-y:auto;display:grid;gap:8px;padding:2px}
 #sheet .t{text-align:center}
@@ -506,7 +501,15 @@ main.chat>*{animation:none}
 .loghead .seg button::after{content:"";position:absolute;inset:-7px 0}
 .logday h3{margin:0;padding:14px 0 2px;color:var(--mute);font-size:var(--f14);font-weight:500}
 .logday .sum{flex:none;color:var(--mute);font-weight:600;font-variant-numeric:tabular-nums}
-.logday .sum.in{color:var(--brand)}
+.logday .got .orb{background:var(--goldbg);color:var(--gold)}
+.logday .fresh{display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:var(--alert);vertical-align:middle}
+.purse .dot.new{top:7px;right:-1px}
+/* 달란트를 받았다는 안내. 동전이 한 번 톡 튀어 오른다 */
+#toast.coins{gap:8px;padding:8px 18px 8px 10px;border-radius:var(--pill);background:var(--pop);color:var(--sub);box-shadow:0 0 0 1px var(--line),0 8px 24px #3d2a5a24;animation:coins .35s var(--ease)}
+.coins img{width:28px;height:28px;animation:coin .6s .12s var(--ease) backwards}
+.coins b{color:var(--gold);font-size:var(--f18);font-weight:700;font-variant-numeric:tabular-nums}
+@keyframes coins{from{opacity:0;transform:translateY(-10px) scale(.96)}}
+@keyframes coin{0%{transform:translateY(7px) scale(.7)}55%{transform:translateY(-4px) scale(1.1)}}
 .rows{margin:0 -16px;border-top:8px solid var(--fill);background:var(--card)}
 .sect+.rows{border-top:1px solid var(--rule)}
 .rows button{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:0 16px;text-align:left}
