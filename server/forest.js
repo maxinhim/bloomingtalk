@@ -12,7 +12,7 @@ const RAINS = ['morning', 'thanks']; // 이 글을 쓰면 단비가 내린다
 const NEIGHBOR = "from forests f join users w on w.id = f.user_id and w.status = 'approved'";
 
 // 모든 교인에게 열기 전에는 대표 관리자만 들어온다
-async function enter(u) {
+export async function enter(u) {
   const { is_open } = await db.one('select is_open from forest_settings');
   need(is_open || u.is_owner, 'forest_closed', 403);
   return is_open;
@@ -110,6 +110,14 @@ export async function visitForest(a, u) {
   ]);
   need(row, 'gone', 404);
   return { id: row.id, name: row.name, state: Object.fromEntries(SHOWN.map((k) => [k, row.state[k]])), notes, helps, watered: !!mine };
+}
+
+// 지금 이 숲에 있다고 적고, 함께 있는 사람의 수를 돌려준다. room이 없으면 숲을 떠난 것이다
+export async function forestHere({ room }, u) {
+  if (!room) return void await db.run('delete from forest_here where user_id = $1', [u.id]);
+  await enter(u);
+  await db.run('insert into forest_here (user_id, owner_id) values ($1, $2) on conflict (user_id) do update set owner_id = excluded.owner_id, at = now()', [u.id, room]);
+  return db.one("select count(*) as others from forest_here where owner_id = $1 and user_id <> $2 and at > now() - interval '45 seconds'", [room, u.id]);
 }
 
 // 숲이 있는 교인들. 같은 목장, 같은 공동체, 요즘 가꾼 사람 순서다

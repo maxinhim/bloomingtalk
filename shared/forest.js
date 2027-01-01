@@ -163,6 +163,7 @@ export const FULL = 3; // 세 번 자라면 열매가 익는다
 export const PLOTS = 8; // 땅을 모두 넓혔을 때 밭의 칸 수
 export const MSG_MAX = 80; // 내 게시판의 한마디
 export const PRAY_MAX = 200; // 내 게시판의 기도제목
+export const TALK_MAX = 60; // 숲에 함께 있는 사람에게 하는 말
 export const NOTE_MAX = 60; // 포스트잇
 export const STICKERS = ['heart', 'tulip', 'pinkfly', 'sheep', 'dove', 'berry', 'bee', 'whale', 'pinkshell', 'turtle'];
 export const PAPERS = 6;

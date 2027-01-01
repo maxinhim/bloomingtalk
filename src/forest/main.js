@@ -14,6 +14,7 @@ import { $, app } from './dom.js';
 import { hello } from './dress.js';
 import { drawAll } from './forest.js';
 import { host } from './host.js';
+import { leaveLive } from './live.js';
 import { frame, stop } from './loop.js';
 import { scene, setScene } from './scene.js';
 import { sound } from './sound.js';
@@ -129,6 +130,7 @@ window.forest = {
   back: A.back,
   leave() {
     settleUp();
+    leaveLive();
     stop();
     sound.close();
     W.close();

@@ -7,6 +7,7 @@ import { arrivals } from './folk.js';
 import { doorM, mustMark, rest, SEATM, wetness } from './forest.js';
 import { goal } from './goal.js';
 import { host } from './host.js';
+import { liveStep, liveTags, peerStep } from './live.js';
 import * as K from './models.js';
 import { clamp, DECO, mesh, rnd } from './models.js';
 import { lefts, restCard, settle } from './plots.js';
@@ -41,6 +42,7 @@ export function frame(ms) {
     else me.to = { x: c.x, z: c.z, r: .05 };
   }
   walk(me, dt, 3.5);
+  liveStep();
   pose(me.o, me, t, dt);
   if (me.w > .5 && (stepT -= dt) < 0) {
     stepT = .24;
@@ -69,6 +71,11 @@ export function frame(ms) {
     }
     if (e.layer === 'shell' && !ui.mode && !ui.sheet && Math.hypot(me.x - e.x, me.z - e.z) < e.touch) {
       meet(e);
+      continue;
+    }
+    if (e.live) {
+      peerStep(e, dt, t);
+      e.o.scale.set(1 - q * .5, 1 + q, 1 - q * .5);
       continue;
     }
     if (e.pet) {
@@ -236,6 +243,7 @@ export function frame(ms) {
       e.tag.style.display = ui.mode || ui.sheet ? 'none' : '';
     }
   }
+  liveTags();
   const g = !ui.card && !ui.sheet && !ui.mode && S.step < 7 && goal()?.[1]?.();
   if (g) {
     if (!mark) {

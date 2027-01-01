@@ -9,6 +9,7 @@ import { addDye, folkTap, give, guestE } from './folk.js';
 import { boardE, churchE, drawAll, drawGrass, drawPlots, plotEnt, setSky } from './forest.js';
 import { goal } from './goal.js';
 import { host } from './host.js';
+import { emote, emotes } from './live.js';
 import * as P from './look.js';
 import { FLOWERS } from './models.js';
 import { door, nearMore, nearSheet, setCard, travel } from './near.js';
@@ -439,6 +440,8 @@ export const A = {
     draw();
     save();
   },
+  emotes,
+  emo: emote,
   visit: travel,
   leave() {
     travel(null);

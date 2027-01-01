@@ -25,7 +25,7 @@ export function drawMe() {
 export function friendEnt() {
   fr = null;
   const f = away;
-  if (!f) return;
+  if (!f || f.here) return; // 주인이 정말 와 있으면 대신 서 있지 않는다(live.js)
   const o = P.me(f.look);
   fr = add({
     layer: 'friend',
@@ -52,7 +52,7 @@ export function friendEnt() {
   label(fr, `<div class="who">${f.name}</div>`, 1.7);
 }
 const solidPush = (m, self) => {
-  for (const e of ents) {
+  if (!m.live) for (const e of ents) { // 다른 사람은 제 화면에서 이미 비켜 갔다
     const so = e.solid || (m !== me && e.layer === 'plot' ? .46 : 0);
     if (!so || e === self || (m.free && e.layer !== 'throne')) continue;
     const dx = m.x - e.x, dz = m.z - e.z, d = Math.hypot(dx, dz), r = so + .24;
@@ -144,7 +144,8 @@ export const goTo = (x, z, r, cb) => {
 };
 export function pose(o, m, t, dt) {
   const k = Math.sin(t * 13) * m.w;
-  o.position.set(m.x, (m.y || 0) + Math.abs(Math.cos(t * 13)) * .05 * m.w, m.z);
+  m.hop = Math.max(0, (m.hop || 0) - dt);
+  o.position.set(m.x, (m.y || 0) + Math.abs(Math.cos(t * 13)) * .05 * m.w + (m.hop ? Math.abs(Math.sin(t * 9)) * .3 : 0), m.z);
   o.rotation.y = m.a;
   if (o.legL) {
     const q = o.long ? .45 : .95;
@@ -154,14 +155,31 @@ export function pose(o, m, t, dt) {
   o.armL.rotation.x = -k * .8;
   const idle = Math.sin(t * 2.2) * .02;
   o.head.position.y = (o.hy ?? .72) + idle;
+  m.bow = Math.max(0, (m.bow || 0) - dt);
+  m.clap = Math.max(0, (m.clap || 0) - dt);
+  m.cheer = Math.max(0, (m.cheer || 0) - dt);
+  m.fold = Math.max(0, (m.fold || 0) - dt);
   o.head.rotation.z = Math.sin(t * 1.1) * .03;
+  o.head.rotation.x = m.bow ? .38 : 0;
   o.torso.scale.y = 1 + idle * .5;
   m.pour = Math.max(0, (m.pour || 0) - dt);
   m.wave = Math.max(0, (m.wave || 0) - dt);
   m.lift = Math.max(0, (m.lift || 0) - dt);
-  o.armR.rotation.x = m.pour ? -1.25 : m.lift ? -2.7 : k * .8;
+  o.armR.rotation.x = m.pour ? -1.25 : m.lift ? -2.7 : m.wave ? 1 : k * .8;
   o.armR.rotation.z = m.wave ? 2.5 + Math.sin(t * 14) * .3 : 0;
   o.armL.rotation.x = m.lift ? -2.7 : o.armL.rotation.x;
+  // 두 손을 앞으로 모은다. 손뼉을 칠 때는 벌렸다 모은다
+  if (m.fold || m.clap) {
+    const q = m.clap ? .32 + Math.sin(t * 20) * .22 : .5;
+    o.armL.rotation.x = o.armR.rotation.x = m.clap ? -1.5 : -1.75;
+    o.armL.rotation.z = q;
+    o.armR.rotation.z = -q;
+  } else if (m.cheer) { // 두 팔을 들고 흔든다
+    const q = 2.4 + Math.sin(t * 7) * .25;
+    o.armL.rotation.x = o.armR.rotation.x = 1; // 머리에 가리지 않게 앞으로 내민다
+    o.armL.rotation.z = -q;
+    o.armR.rotation.z = q;
+  } else { o.armL.rotation.z = 0; }
   if (m.can) m.can.visible = m.pour > 0;
 }
 export function clearSpot() {

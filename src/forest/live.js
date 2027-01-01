@@ -1,0 +1,375 @@
+import { TALK_MAX } from '../../shared/forest.js';
+import { cleanLook } from './clean.js';
+import { $, app, tags } from './dom.js';
+import { emoPic } from './files.js';
+import { host } from './host.js';
+import * as P from './look.js';
+import { clamp } from './models.js';
+import { add, drop, label, poke } from './scene.js';
+import { snd } from './sound.js';
+import { away, S } from './state.js';
+import { ui } from './ui-state.js';
+import { toast } from './ui.js';
+import { fr, friendEnt, goTo, me, pose, walk } from './walk.js';
+import * as W from './world.js';
+
+// ── 같은 숲에 있는 사람들과 실시간으로 함께 놀기 ──
+// 혼자일 때는 몇 초마다 누가 왔는지만 묻고(무료 사용량을 아낀다), 누가 있으면 WebSocket(server/live.js)으로 잇는다.
+// 걸음은 어디에서 어디로 가는지만 주고받고, 걷는 모습은 저마다의 화면이 그린다
+
+const SEC = 1000;
+const ASK = { alone: 6 * SEC, still: 30 * SEC, together: 20 * SEC };
+const STILL = 120 * SEC; // 이만큼 만지지 않으면 드물게 묻고
+const ASLEEP = 300 * SEC; // 이만큼 만지지 않으면 숲을 떠난 것으로 친다
+const RENEW = 270 * SEC; // 서버가 5분이면 끊으므로 그 전에 새로 잇는다
+const LOST = 45 * SEC; // 이만큼 소식이 없는 사람은 떠난 것으로 친다
+const BEAT = 15 * SEC;
+const BLINK = 5 * SEC; // 잠깐 끊긴 사람을 기다려 주는 시간
+const SPEED = 3.5;
+const NAME = 35; // 이름표의 높이
+
+// 감정표현: 이름과 몸짓
+const EMO = {
+  wave: ['안녕', { wave: 2 }],
+  joy: ['신나요', { hop: 2.1 }],
+  love: ['사랑해요', { wave: 1.2, hop: .7 }],
+  laugh: ['하하하', { hop: 1.4 }],
+  clap: ['박수', { clap: 2.4 }],
+  praise: ['할렐루야', { cheer: 2.4 }],
+  pray: ['기도할게요', { fold: 3, bow: 3 }],
+  sad: ['슬퍼요', { bow: 3 }],
+};
+
+const peers = new Map(); // 사람 번호 → 함께 있는 사람
+const mine = { bub: null, until: 0 };
+let room = null;
+let ws = null;
+let next = null; // 잇는 중인 것
+let conn = ''; // 서버가 붙여 준 내 연결의 이름. 비어 있으면 아직 말할 수 없다
+let born = 0;
+let asked = 0;
+let asking = false;
+let others = 0; // 마지막으로 물었을 때 함께 있던 사람의 수
+let aloneAt = 0;
+let retry = 0;
+let wait = SEC;
+let touched = Date.now();
+let asides = 0; // 비켜 설 자리를 앞으로 몇 번 더 살필지
+let asideAt = 0;
+let sent = {}; // 마지막으로 보낸 걸음과 모습
+const form = $('#live'), input = $('#live input'), emos = $('#emos');
+
+const plain = (t) => String(t).replace(/[<>&"'`]/g, '').slice(0, 20);
+const spot = (v) => Number.isFinite(v) ? clamp(v, -12, 12) : 0;
+const send = (m) => conn && ws?.readyState === 1 && ws.send(JSON.stringify(m));
+// 입은 것과 그 색만 보낸다
+const lookNow = () => {
+  const on = Object.values(S.look.on);
+  return { ...S.look, dye: Object.fromEntries(Object.entries(S.look.dye).filter(([k]) => on.includes(k))) };
+};
+const at = () => ({ x: +me.x.toFixed(2), z: +me.z.toFixed(2), a: +me.a.toFixed(2), ...(me.to && { tx: +me.to.x.toFixed(2), tz: +me.to.z.toFixed(2) }) });
+
+// ── 잇고 끊기 ──
+// 새 연결이 준비될 때까지는 쓰던 연결을 그대로 쓴다
+function connect() {
+  const s = next = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/live?room=${room}`);
+  s.onmessage = ({ data }) => {
+    const m = JSON.parse(data);
+    if (m.t !== 'ok') return ws === s && hear(m);
+    if (next === s) next = null;
+    else if (ws !== s) return s.close(); // 그사이 숲을 떠났다
+    const old = ws;
+    ws = s;
+    conn = m.c;
+    born = Date.now();
+    wait = SEC;
+    sent = { ...at(), look: JSON.stringify(lookNow()), on: born };
+    send({ t: 'hi', ...at(), look: lookNow() });
+    if (old !== s) old?.close();
+  };
+  s.onclose = () => {
+    if (next === s) next = null;
+    else if (ws === s) ws = null, conn = '';
+    else return;
+    retry = Date.now() + wait;
+    wait = Math.min(wait * 2, 30 * SEC);
+  };
+}
+function hangUp() {
+  const all = [ws, next];
+  ws = next = null;
+  conn = '';
+  all.forEach((s) => s?.close());
+}
+function forget() {
+  for (const p of peers.values()) p.e.dead || drop(p.e);
+  peers.clear();
+  asides = 0;
+  if (away) away.here = false;
+  paint();
+}
+async function ask() {
+  const where = room;
+  asked = Date.now();
+  asking = true;
+  try {
+    const r = await host.api.forestHere(where);
+    if (where === room) others = r.others;
+  } catch {}
+  asking = false;
+}
+// 숲을 떠나거나 화면을 끌 때. 돌아오면 liveStep이 다시 잇는다
+export function leaveLive() {
+  if (!room) return;
+  room = null;
+  hangUp();
+  forget();
+  host.api.forestHere(null).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => document.hidden && leaveLive());
+addEventListener('pagehide', leaveLive);
+for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => touched = Date.now(), true);
+
+// ── 들은 것 ──
+function hear(m) {
+  if (m.id === host.me.id) return; // 다른 기기로 들어온 나
+  const p = peers.get(m.id);
+  if (m.t === 'bye') {
+    if (p && p.c === m.c) p.gone = Date.now() + BLINK; // 다시 잇는 중일 수 있다
+    return;
+  }
+  if (m.t === 'who') return send({ t: 'me', to: m.c, ...at(), look: lookNow() });
+  if (m.t === 'hi') send({ t: 'me', to: m.c, ...at(), look: lookNow() });
+  if (m.t === 'hi' || m.t === 'me') {
+    if (p) {
+      Object.assign(p, { c: m.c, gone: 0, seen: Date.now() });
+      dressUp(p, m.look);
+      return move(p.e, m);
+    }
+    return meet(m);
+  }
+  if (!p) return send({ t: 'who', to: m.c });
+  p.seen = Date.now();
+  if (m.t === 'go' || m.t === 'at') move(p.e, m);
+  if (m.t === 'look') dressUp(p, m.look);
+  if (m.t === 'say' && typeof m.m === 'string') {
+    speak(p, [...m.m].slice(0, TALK_MAX).join(''));
+    snd.pop();
+  }
+  if (m.t === 'emo' && Object.hasOwn(EMO, m.k)) act(p, p.e, m.k);
+}
+function meet(m) {
+  const p = { id: m.id, c: m.c, name: plain(m.name), look: cleanLook(m.look), seen: Date.now(), gone: 0, bub: null, until: 0 };
+  p.pos = { x: spot(m.x), z: spot(m.z), a: spot(m.a) };
+  peers.set(p.id, p);
+  if (away?.id === p.id) {
+    away.here = true;
+    if (fr && !fr.dead) drop(fr);
+  }
+  stand(p);
+  move(p.e, m);
+  paint();
+  if (m.t === 'hi') {
+    p.e.wave = 1.5;
+    snd.pop();
+    toast(`<b>${p.name}님</b>이 ${away ? '이 숲에 왔어요' : '놀러 왔어요'}`);
+  } else if (!asides) {
+    asides = 4;
+    asideAt = Date.now() + 500;
+  }
+}
+function part(p) {
+  peers.delete(p.id);
+  if (!p.e.dead) drop(p.e);
+  if (away?.id === p.id) {
+    away.here = false;
+    friendEnt();
+  }
+  paint();
+}
+function stand(p) {
+  const e = p.e = add({
+    layer: 'peer', live: 1, h: .9, r: .6, near: 1.15, w: 0, to: null, ex: 0, ez: 0, ...p.pos,
+    o: P.me(p.look),
+    act: () => {
+      me.a = Math.atan2(e.x - me.x, e.z - me.z);
+      emote('wave');
+    },
+  });
+  p.pos = e; // 숲을 새로 그려도 서 있던 자리에 다시 선다
+  label(e, `<div class="fk"><div class="who">${p.name}</div></div>`, 1.7);
+  if (p.bub) e.tag.firstChild.prepend(p.bub);
+}
+function dressUp(p, look) {
+  const l = cleanLook(look);
+  if (JSON.stringify(l) === JSON.stringify(p.look)) return;
+  p.look = l;
+  if (!p.e.dead) drop(p.e);
+  stand(p);
+}
+function move(e, m) {
+  const x = spot(m.x), z = spot(m.z), far = Math.hypot(x - e.x, z - e.z), go = Number.isFinite(m.tx);
+  e.face = go ? null : spot(m.a);
+  if (far > 2.5) Object.assign(e, { x, z, ex: 0, ez: 0 });
+  else if (go) Object.assign(e, { ex: x - e.x, ez: z - e.z }); // 어긋난 만큼은 걸으며 맞춘다
+  else e.ex = e.ez = 0;
+  e.to = go ? { x: spot(m.tx), z: spot(m.tz), r: .05 } : far > .05 ? { x, z, r: .04 } : null;
+}
+export function peerStep(e, dt, t) {
+  const k = Math.min(1, dt * 5);
+  e.x += e.ex * k;
+  e.z += e.ez * k;
+  e.ex *= 1 - k;
+  e.ez *= 1 - k;
+  walk(e, dt, SPEED);
+  if (!e.to && e.face !== null) e.a = e.face;
+  pose(e.o, e, t, dt);
+}
+// 숲에 막 왔을 때 먼저 온 사람과 겹쳐 서지 않게 비켜 선다. 여럿이 한꺼번에 오면 또 겹칠 수 있어 몇 번 살핀다
+const free = (x, z) => ![...peers.values()].some(({ e }) => Math.hypot((e.to ?? e).x - x, ((e.to ?? e).z - z) * .6) < 1);
+function aside() {
+  if (me.to || ui.mode || ui.sheet || free(me.x, me.z)) return;
+  const turn = Math.random() * 6.283;
+  for (let i = 0; i < 24; i++) {
+    const r = 1.2 + Math.floor(i / 8) * .8, x = me.x + Math.cos(turn + i * .785) * r * 1.2, z = me.z + Math.sin(turn + i * .785) * r;
+    if (z > .9 && free(x, z) && W.inland(x, z) < .85) return goTo(x, z, .08, () => me.a = 0);
+  }
+}
+
+// ── 말풍선과 감정표현 ──
+function bubble(p, el, ms) {
+  p.bub?.remove();
+  p.bub = el;
+  p.until = Date.now() + ms;
+  if (p === mine) {
+    if (!mine.tag) {
+      mine.tag = document.createElement('div');
+      mine.tag.className = 'tag';
+      mine.tag.innerHTML = '<div class="fk"></div>';
+    }
+    mine.tag.firstChild.replaceChildren(el);
+  } else if (!p.e.dead) { p.e.tag.firstChild.prepend(el); }
+}
+function speak(p, text) {
+  const el = document.createElement('div');
+  el.className = 'bub';
+  el.textContent = text;
+  bubble(p, el, 4500 + text.length * 90);
+}
+function act(p, body, k) {
+  const el = new Image();
+  el.src = emoPic(k);
+  el.alt = EMO[k][0];
+  el.className = 'emo';
+  bubble(p, el, 3200);
+  Object.assign(body, EMO[k][1]);
+  if (k === 'love') W.burst(body.x, 1.4, body.z, { n: 12, c: ['#ff7189', '#ffb0be', '#fff'], up: 2, sp: 1 });
+}
+export function emote(k) {
+  emos.hidden = true;
+  if (!Object.hasOwn(EMO, k)) return;
+  act(mine, me, k);
+  send({ t: 'emo', k });
+}
+export function emotes() {
+  emos.innerHTML ||= Object.entries(EMO).map(([k, [l]]) => `<button type="button" data-a="emo" data-v="${k}"><img src="${emoPic(k)}" alt="">${l}</button>`).join('');
+  emos.hidden = !emos.hidden;
+}
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = [...input.value.trim()].slice(0, TALK_MAX).join('');
+  if (!text) return;
+  if (!conn) return toast('다시 잇는 중이에요. 잠시 뒤에 보내 주세요');
+  send({ t: 'say', m: text });
+  speak(mine, text);
+  snd.pop();
+  input.value = '';
+});
+input.maxLength = TALK_MAX;
+input.addEventListener('focus', () => emos.hidden = true);
+$('#live [data-a=emotes]').innerHTML = `<img src="${emoPic('joy')}" alt="">`;
+// 아이폰의 자판은 화면을 줄이지 않고 덮는다. 덮은 만큼 말하는 칸을 올린다
+const vv = parent.visualViewport;
+const lift = () => app.style.setProperty('--kb', Math.max(0, Math.round(parent.innerHeight - vv.height - vv.offsetTop)) + 'px');
+if (vv) for (const k of ['resize', 'scroll']) vv.addEventListener(k, lift);
+addEventListener('pagehide', () => vv && ['resize', 'scroll'].forEach((k) => vv.removeEventListener(k, lift)));
+
+// 함께 있는 사람이 있을 때만 말하는 칸을 보여 준다
+function paint() {
+  const n = peers.size;
+  form.hidden = !n;
+  if (!n) {
+    emos.hidden = true;
+    input.blur();
+  }
+  input.placeholder = n === 1 ? `${[...peers.values()][0].name}님에게 말하기` : `함께 있는 ${n}명에게 말하기`;
+}
+
+// ── 화면을 그릴 때마다 ──
+export function liveStep() {
+  if (host.view || document.hidden) return;
+  const now = Date.now(), idle = now - touched, where = away ? away.id : host.me.id;
+  if (idle > ASLEEP) return leaveLive();
+  if (where !== room) {
+    hangUp();
+    forget();
+    room = where;
+    asked = others = retry = aloneAt = 0;
+    wait = SEC;
+  }
+  if (!asking && now - asked > (peers.size ? ASK.together : idle > STILL ? ASK.still : ASK.alone)) ask();
+  if (peers.size || others) aloneAt = now;
+  if (now - aloneAt > 30 * SEC) { if (ws || next) hangUp(); }
+  else if (!next && now > retry && (!ws || now - born > RENEW)) { connect(); }
+
+  for (const p of peers.values()) {
+    if (p.gone && now > p.gone || now - p.seen > LOST) part(p);
+    else if (p.e.dead) stand(p);
+  }
+  if (asides && now > asideAt) {
+    asides--;
+    asideAt = now + 1200;
+    aside();
+  }
+  if (!conn) return;
+  // 걸음이 바뀌면 알리고, 걷는 동안에는 1초마다 자리를 맞춘다
+  const a = at(), gap = now - sent.on, go = a.tx !== undefined;
+  const turned = go !== (sent.tx !== undefined) || go && Math.hypot(a.tx - sent.tx, a.tz - sent.tz) > .05 || !go && Math.hypot(a.x - sent.x, a.z - sent.z) > .05;
+  if (turned && gap > 180 || go && gap > SEC || gap > BEAT) {
+    send({ t: go ? 'go' : 'at', ...a });
+    sent = { ...a, look: sent.look, on: now };
+  }
+  if (!ui.sheet) {
+    const l = S.look !== sent.ref || now - sent.lookAt > SEC ? JSON.stringify(lookNow()) : sent.look;
+    if (l !== sent.look) send({ t: 'look', look: lookNow() });
+    Object.assign(sent, { look: l, ref: S.look, lookAt: now });
+  }
+}
+// 말풍선을 머리 위에 두고, 화면 밖으로 나가지 않게 옆으로, 서로 가리지 않게 위로 민다
+export function liveTags() {
+  const now = Date.now(), all = [];
+  for (const p of [mine, ...peers.values()]) {
+    if (!p.bub) continue;
+    if (now > p.until) {
+      p.bub.remove();
+      p.bub = null;
+      if (p === mine) mine.tag.remove();
+      continue;
+    }
+    const body = p === mine ? me : p.e, [x, y] = W.toScreen(body.x, (body.y || 0) + 1.7, body.z);
+    if (p === mine) {
+      if (!mine.tag.parentNode) tags.append(mine.tag);
+      mine.tag.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+      mine.tag.style.display = ui.mode || ui.sheet ? 'none' : '';
+    }
+    const w = p.bub.offsetWidth, h = p.bub.offsetHeight + 6, half = w / 2 + 8, out = x < -20 || x > app.clientWidth + 20;
+    const mid = out ? x : clamp(x, half, app.clientWidth - half);
+    p.bub.style.setProperty('--sx', (mid - x).toFixed(1) + 'px');
+    all.push({ p, w, h, mid, y: p === mine ? y : y - NAME });
+  }
+  all.sort((a, b) => b.y - a.y).forEach((b, i) => {
+    const from = b.y;
+    for (const o of all.slice(0, i)) if (Math.abs(o.mid - b.mid) < (o.w + b.w) / 2 && b.y > o.y - o.h && b.y - b.h < o.y) b.y = o.y - o.h;
+    b.p.bub.style.setProperty('--sy', (b.y - from).toFixed(1) + 'px');
+  });
+}
