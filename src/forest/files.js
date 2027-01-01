@@ -12,4 +12,6 @@ import sign2 from '../assets/forest/sign2.webp';
 export { coin, fx, holiday, laidback, night, sign1, sign2, snow, wish };
 
 const dex = import.meta.glob('../assets/forest/dex/*.webp', { eager: true, query: '?url', import: 'default' });
+const emo = import.meta.glob('../assets/forest/emo/*.webp', { eager: true, query: '?url', import: 'default' });
+export const emoPic = (k) => emo[`../assets/forest/emo/${k}.webp`];
 export const critPic = (k) => dex[`../assets/forest/dex/${k}.webp`];

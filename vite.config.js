@@ -7,8 +7,9 @@ const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 const siteUrl = { name: 'site-url', transformIndexHtml: (html) => html.replaceAll('%SITE_URL%', host ? `https://${host}` : '') };
 
 // Vercel 없이 실행할 때 api 폴더의 함수를 대신 불러준다
-const serveApi = ({ middlewares, config }) => {
+const serveApi = ({ middlewares, config, httpServer }) => {
   process.env.DATABASE_URL ??= loadEnv('', config.root, '').DATABASE_URL;
+  import(pathToFileURL(`${config.root}/server/live.js`).href).then(({ attach }) => attach(httpServer));
   middlewares.use('/api', async (req, res) => {
     const name = new URL(req.url, 'http://x').pathname.slice(1);
     const handler = ['rpc', 'photo'].includes(name) && (await import(pathToFileURL(`${config.root}/api/${name}.js`).href))[req.method];

@@ -85,7 +85,7 @@ const MEMBER = {
   inbox, person, direct, sayDirect, openDeal, deal, dealChat, sayDeal, pushKey, savePush, dropPush, notice: notices.notice,
   rides: rides.rides, ride: rides.ride, askRide: rides.askRide, dropRideAsk: rides.dropRideAsk, drive: rides.drive, dropDrive: rides.dropDrive,
   polls: polls.polls, poll: polls.poll, vote: polls.vote, addPollOption: polls.addPollOption,
-  forest: forest.forest, saveForest: forest.saveForest, visitForest: forest.visitForest, forestPeople: forest.forestPeople, waterForest: forest.waterForest, forestDoor: forest.forestDoor,
+  forest: forest.forest, saveForest: forest.saveForest, visitForest: forest.visitForest, forestPeople: forest.forestPeople, waterForest: forest.waterForest, forestDoor: forest.forestDoor, forestHere: forest.forestHere,
   addForestNote: forest.addForestNote, readForestNotes: forest.readForestNotes, thankForestNote: forest.thankForestNote, deleteForestNote: forest.deleteForestNote,
 };
 const ADMIN = {

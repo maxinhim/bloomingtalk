@@ -54,7 +54,7 @@ async function pourFor(i, p) {
   const who = away, again = () => away === who && (ents.forEach((e) => e.layer === 'plot' && wetness(e)), draw());
   who.watered = true;
   pour(i, p);
-  fr.wave = 2;
+  if (fr) fr.wave = 2;
   again();
   try {
     await host.api.waterForest({ id: who.id, plot: i, crop: p.k });
