@@ -46,7 +46,7 @@ const helpsOf = (owner) =>
 // 내 숲을 열 때 필요한 것 모두
 export async function forest(_a, u) {
   const is_open = await enter(u);
-  const [mine, { talent }, notes, helps, wrote, rain, streaks] = await Promise.all([
+  const [mine, { talent }, notes, helps, wrote, rain, streaks, sale] = await Promise.all([
     db.one('select state, rev from forests where user_id = $1', [u.id]),
     db.one('select talent from users where id = $1', [u.id]),
     notesOf(u.id),
@@ -59,10 +59,15 @@ export async function forest(_a, u) {
       [u.id, RAINS],
     ),
     Promise.all(RAINS.map((rule) => streakOf(db, u.id, rule))),
+    // 값이 내렸다고 알리는 동안에만 있다. back은 전에 산 것의 차액으로 돌려받은 달란트
+    db.one(
+      `select coalesce((select sum(amount) from ledger where user_id = $1 and note = '말씀의숲 차액 환불'), 0)::int as back from forest_settings where sale_until > now()`,
+      [u.id],
+    ),
   ]);
   // 오늘 쓰면 받을 달란트. 이미 받았으면 0이다
   const reward = Object.fromEntries(RAINS.map((rule, i) => [rule, wrote.find((w) => w.rule === rule)?.n > 0 ? 0 : RULES[rule].amount + nextBonus(streaks[i])]));
-  return { now: Date.now(), state: mine?.state ?? null, rev: mine?.rev ?? 0, talent, notes, helps, rain, reward, is_open };
+  return { now: Date.now(), state: mine?.state ?? null, rev: mine?.rev ?? 0, talent, notes, helps, rain, reward, is_open, sale: sale ?? null };
 }
 
 // 숲에서 받는 달란트. 화면이 적어 보낸 것이라 나올 수 있는 만큼만 준다.

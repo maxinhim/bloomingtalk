@@ -11,7 +11,7 @@ import { boardNews } from './board.js';
 import { rainSoon } from './chapel.js';
 import { ready } from './church.js';
 import { $, app } from './dom.js';
-import { hello } from './dress.js';
+import { hello, saleCard } from './dress.js';
 import { drawAll } from './forest.js';
 import { host } from './host.js';
 import { leaveLive } from './live.js';
@@ -83,6 +83,7 @@ async function start() {
   await wait(650);
   if (host.view) return;
   if (!away) (S.step || S.guide > 2) && host.open ? A[host.open]() : hello();
+  if (!away) saleCard();
   news();
 }
 
