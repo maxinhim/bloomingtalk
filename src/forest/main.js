@@ -16,6 +16,7 @@ import { drawAll } from './forest.js';
 import { host } from './host.js';
 import { leaveLive } from './live.js';
 import { frame, stop } from './loop.js';
+import { unwrap } from './play.js';
 import { scene, setScene } from './scene.js';
 import { sound } from './sound.js';
 import { away, S, show } from './state.js';
@@ -48,6 +49,7 @@ function news() {
   rainSoon();
   const names = [...new Set(net.helps.map((h) => h.name))];
   if (names.length) toast(`<b>${names[0]}님</b>${names.length > 1 ? ` 외 ${names.length - 1}명` : ''}이 밭에 물을 주었어요`, th.can());
+  unwrap(net.gifts.splice(0));
   boardNews();
 }
 

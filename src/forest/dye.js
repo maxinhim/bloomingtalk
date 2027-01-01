@@ -10,6 +10,7 @@ import * as K from './models.js';
 import { DECO, DYE, FLOWERS, FOLK } from './models.js';
 import { AROUND } from './place.js';
 import { dots, lefts } from './plots.js';
+import { canSit } from './play.js';
 import { BOX, drop, ents, HOME, LAND, poke, scene, TREES, Z } from './scene.js';
 import { snd } from './sound.js';
 import { away, D, FRUIT, MUSTN, S } from './state.js';
@@ -134,7 +135,7 @@ export function tintCard(a) {
     img = i.t === 'flower' ? th.flower(i.c) : i.t.startsWith('big') ? th.big(i.t.slice(4), i.d) : th.deco(i.t, i.d);
     name = nameOf(i);
     sub = DECO[i.t]?.ref || '';
-    bt = btn('옮기기', 'move', '', 'lite') + (i.t === 'flower' ? '' : btn('넣어 두기', 'stow', '', 'lite'));
+    bt = (canSit(i) ? btn('앉기', 'sit') : '') + btn('옮기기', 'move', '', 'lite') + (i.t === 'flower' ? '' : btn('넣어 두기', 'stow', '', 'lite'));
   }
   if (a.k === 'tree') {
     img = th.wood(a.i, S.tdye[a.i]);

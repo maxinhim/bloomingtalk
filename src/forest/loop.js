@@ -10,6 +10,7 @@ import { host } from './host.js';
 import { lifted, liveStep, liveTags, peerStep } from './live.js';
 import * as K from './models.js';
 import { clamp, DECO, mesh, rnd } from './models.js';
+import { fireLight } from './play.js';
 import { lefts, restCard, settle } from './plots.js';
 import { BOX, drop, ents, HOME, poke, scene, Z } from './scene.js';
 import { snd } from './sound.js';
@@ -42,8 +43,8 @@ export function frame(ms) {
     if (c.dead || c.gone) me.chase = null, me.to = null;
     else me.to = { x: c.x, z: c.z, r: .05 };
   }
-  walk(me, dt, 3.5);
-  liveStep();
+  walk(me, dt, me.act === 'hand' ? 4.4 : 3.5);
+  liveStep(dt);
   pose(me.o, me, t, dt);
   if (me.w > .5 && (stepT -= dt) < 0) {
     stepT = .24;
@@ -239,6 +240,7 @@ export function frame(ms) {
       ...D.items.filter((i) => DECO[i.t]?.glow).map((i) => [i.x, DECO[i.t].glow * Z.item + .25, i.z + .3]),
       [HOME[0] + .2, .8, HOME[1] + 1.6],
       [BOX[0], .8, BOX[1] + 1.3],
+      ...fireLight(),
     ]);
   }
   for (const e of ents) {

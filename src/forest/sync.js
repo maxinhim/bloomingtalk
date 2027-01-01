@@ -1,6 +1,6 @@
 import { priceOf, STICKERS } from '../../shared/forest.js';
 import { RULES } from '../../shared/talent.js';
-import { clean, cleanLook } from './clean.js';
+import { clean, cleanLook, isDeco } from './clean.js';
 import { host } from './host.js';
 import { fresh, growAll, receive, S, setClock, setS } from './state.js';
 import { ui } from './ui-state.js';
@@ -8,7 +8,7 @@ import { ui } from './ui-state.js';
 // ── 서버에서 불러오고 저장하는 일 ──
 
 // 서버가 맡은 것: 달란트, 내 게시판의 포스트잇, 오늘 글을 쓰면 받을 달란트, 지금까지 단비가 된 글의 수
-export const net = { talent: 0, notes: [], reward: {}, rain: { total: 0, today: 0 }, is_open: false, helps: [], sale: null };
+export const net = { talent: 0, notes: [], reward: {}, rain: { total: 0, today: 0 }, is_open: false, helps: [], sale: null, gifts: [], fire: null };
 // 함께 있는 사람이 있으면 가꾼 것을 바로 저장한다. 보는 사람은 저장된 숲을 받아 간다(live.js)
 export const quick = { on: false };
 
@@ -37,6 +37,8 @@ let dirty = false;
 let since = 0; // 저장하지 않은 것이 생긴 때
 let timer;
 let failing = false;
+let sending; // 보내고 있는 저장
+let hold = false; // 선물을 주는 동안
 let tell = () => {}; // 달란트가 바뀌었거나 저장에 문제가 있을 때 화면에 알린다
 export const onNews = (fn) => {
   tell = fn;
@@ -57,7 +59,8 @@ export async function load(force) {
     // 오늘 쓴 글은 단비로 받을 수 있게 남겨 둔다
     setS(r.state ? clean(r.state) : { ...fresh(), wrote: r.rain.total - r.rain.today });
   }
-  Object.assign(net, { talent: r.talent - owed(), notes: r.notes.map(noteOf), reward: r.reward, rain: r.rain, is_open: r.is_open, sale: r.sale });
+  Object.assign(net, { talent: r.talent - owed(), notes: r.notes.map(noteOf), reward: r.reward, rain: r.rain, is_open: r.is_open, sale: r.sale, fire: r.fire });
+  net.gifts.push(...await takeGifts(r.gifts));
   // 이웃이 준 물을 받는다
   net.helps = r.helps.filter((h) => h.id > S.help).map((h) => ({ ...h, name: plain(h.name) }));
   if (net.helps.length) {
@@ -72,7 +75,7 @@ export async function visit(id) {
   const r = await host.api.visitForest(id), o = clean(r.state);
   receive(o, r.helps);
   growAll(o);
-  return [o, { id: r.id, rev: r.rev, name: plain(r.name), look: o.look, msg: o.board.me, pray: o.board.pray, notes: r.notes.map(noteOf), watered: r.watered }];
+  return [o, { id: r.id, rev: r.rev, name: plain(r.name), look: o.look, msg: o.board.me, pray: o.board.pray, notes: r.notes.map(noteOf), waters: r.waters, watered: r.watered, fire: r.fire }];
 }
 
 export async function neighbors() {
@@ -99,6 +102,36 @@ export async function waterFor(id, plot, crop) {
   return RULES.water.amount;
 }
 
+// 이웃이 선물한 소품을 소지품에 넣고, 새로 받은 것을 돌려준다
+export async function takeGifts(list) {
+  list = (list ?? await host.api.forestGifts(S.gift)).filter((g) => g.id > S.gift);
+  if (!list.length) return [];
+  const got = list.filter((g) => isDeco(g.item));
+  for (const { item } of got) S.stock[item] = (S.stock[item] || 0) + 1;
+  S.gift = list.at(-1).id;
+  save();
+  return got.map((g) => ({ ...g, name: plain(g.name) }));
+}
+// 소지품의 소품 하나를 이웃에게 준다. 서버는 저장된 숲에서 빼므로, 먼저 저장하고 답이 올 때까지 다른 저장을 미룬다
+export async function giveItem(id, item) {
+  await sending;
+  await push();
+  hold = true;
+  try {
+    rev = (await host.api.giveForestItem({ id, item })).rev;
+    S.stock[item]--;
+  } finally {
+    hold = false;
+  }
+  save();
+}
+// 모닥불에 달란트를 보태고, 모닥불이 어떻게 되었는지 돌려준다
+export async function feedFire(id) {
+  const r = await host.api.feedForestFire(id);
+  net.talent = r.talent - owed();
+  return r.fire;
+}
+
 // 손을 멈추면 5초 뒤에, 계속 가꾸는 동안에도 30초마다 저장한다. 함께 있는 사람이 있으면 0.4초와 1.5초다. 화면을 떠날 때는 바로 저장한다(touch.js)
 export function save() {
   if (host.view) return; // 상점의 미리보기는 아무것도 바꾸지 않는다
@@ -114,7 +147,11 @@ const whole = () => ui.draft?.item ? { ...S, items: [...S.items, ui.draft.item] 
 export async function push() {
   clearTimeout(timer);
   if (!dirty) return;
+  if (hold) return void (timer = setTimeout(push, 200));
   dirty = false;
+  await (sending = store());
+}
+async function store() {
   const no = ++n, last = bill;
   try {
     const r = await host.api.saveForest({ tab, n: no, rev, help: S.help, state: whole(), bills });

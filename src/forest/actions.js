@@ -13,6 +13,7 @@ import { emote, emotes } from './live.js';
 import * as P from './look.js';
 import { FLOWERS } from './models.js';
 import { door, nearIn, nearMore, nearSheet, setCard, travel } from './near.js';
+import * as play from './play.js';
 import { brushBar, draftMove, dropIt, placing, undraft } from './place.js';
 import { harvest, water, waterCard } from './plots.js';
 import { drop, ents, poke } from './scene.js';
@@ -444,13 +445,37 @@ export const A = {
   },
   emotes,
   emo: emote,
+  // 함께하기(play.js)
+  hub: play.hubCard,
+  emo1(k) {
+    closeCard();
+    emote(k);
+  },
+  invite: play.invite,
+  yes: () => play.answer(true),
+  no: () => play.answer(false),
+  dance: () => play.dance(),
+  sit: () => play.sitOn(ui.sel),
+  fire: play.fireCard,
+  feed: play.feed,
+  throw: play.throwHand,
+  decks: play.deckCard,
+  topic: play.newTopic,
+  vote: play.vote,
+  quiz: play.newQuiz,
+  endplay: play.endPlay,
+  band: play.band,
+  tool2: play.nextTool,
+  gift: play.giftCard,
+  gift1: play.giftSure,
+  gift2: play.giftSend,
   visit: travel,
   leave() {
     travel(null);
   },
 };
 // 두 번 눌려 두 번 사는 일을 막는다
-const ONCE = /^(plot|land|thank|peel|stick|buysky|buywear|wdye|kit|give|pick|drop|take|tint|water|mustwater|visit|leave|paper|door|iam)$/;
+const ONCE = /^(plot|land|thank|peel|stick|buysky|buywear|wdye|kit|give|pick|drop|take|tint|water|mustwater|visit|leave|paper|door|iam|invite|feed|throw|gift2)$/;
 let onceT = 0;
 app.addEventListener('click', (e) => {
   if (e.target === cardEl && /^(got|note|see)$/.test(ui.card) && performance.now() - cardAt > 350) return snd.close(), closeCard();

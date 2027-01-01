@@ -17,7 +17,7 @@ const map = (v, key, val) => Object.fromEntries(Object.entries(obj(v)).filter(([
 const color = (c) => has(FLOWERS, c) ? c : null;
 const count = (n) => int(n, 0, 99999);
 const isFruit = (k) => has(CROPS, k) || has(FRUIT, k);
-const isDeco = (t) => typeof t === 'string' && (has(DECO, t) || t.startsWith('big:') && has(CROPS, t.slice(4)));
+export const isDeco = (t) => typeof t === 'string' && (has(DECO, t) || t.startsWith('big:') && has(CROPS, t.slice(4)));
 const isCell = (k) => /^-?\d{1,2},-?\d{1,2}$/.test(k);
 const isPaint = (k) => /^((rock|wood|plot)\d{1,2}|sand|sea|cloud|board|(path|fence):-?\d{1,2},-?\d{1,2})$/.test(k) || k.startsWith('folk:') && has(FOLK, k.slice(5));
 
@@ -128,6 +128,7 @@ export function clean(v) {
     rains: count(q.rains),
     wrote: count(q.wrote),
     help: num(q.help, 0, Number.MAX_SAFE_INTEGER),
+    gift: num(q.gift, 0, Number.MAX_SAFE_INTEGER),
     gave: { day: String(q.gave?.day ?? ''), from: list(q.gave?.from, (x) => typeof x === 'string') },
     board: { me: letter(board.me, MSG_MAX), pray: letter(board.pray, PRAY_MAX) },
   };
