@@ -201,12 +201,12 @@ textarea.tx{width:100%;resize:none;outline:none;user-select:text;-webkit-user-se
 #load{inset:0;display:flex;flex-direction:column;align-items:center;gap:9px;padding:calc(var(--top) + 14px) 24px calc(var(--bottom) + 24px);background:#9fd6f5 url(../assets/forest/intro.webp) 50% 100%/cover;color:#fff;font-size:17px;font-weight:700;text-align:center;transition:opacity .5s;z-index:10}#load.gone{opacity:0;pointer-events:none}
 /* 로고는 그림 속 십자가(그림 아래에서 너비의 1.3배 높이) 위까지만 커진다 */#load h1{margin:0;line-height:0;filter:drop-shadow(0 5px 8px #1f4a5a40)}#load h1 img{height:min(calc(100vh - 1.3*max(100vw,48.65vh) - var(--top) - 26px),92vw);min-height:120px}
 #load>p{margin-top:auto;text-shadow:0 0 6px #2a140a,0 1px 3px #2a140a}#load>i{width:min(64%,260px);height:14px;padding:3px;border-radius:99px;background:#fff;box-shadow:0 4px 12px #2a140a59}#load>i::before{content:"";display:block;height:100%;width:calc(var(--n,.08)*100%);min-width:8px;border-radius:99px;background:var(--leaf);transition:width .45s var(--soft)}
-#load svg{display:none}#load .say{margin:auto;padding:26px 22px 22px;width:min(100%,320px);border-radius:28px;background:var(--page);box-shadow:var(--lift);color:var(--ink);font-size:18px}
-.mini #load{justify-content:center;padding:24px;background:linear-gradient(#9fd6f5,#eaf8ff);color:#5a3a25}.mini #load>:is(h1,i){display:none}.mini #load>p{margin:0;text-shadow:none}.mini #load svg{display:block}.mini #load g{transform-origin:50% 84%;animation:sway 1.5s ease-in-out infinite alternate}@keyframes sway{from{transform:rotate(-4.5deg)}to{transform:rotate(4.5deg)}}
+#load .say{margin:auto;padding:26px 22px 22px;width:min(100%,320px);border-radius:28px;background:var(--page);box-shadow:var(--lift);color:var(--ink);font-size:18px}
+/* 내 달란트함의 미리보기에서는 같은 그림을 교회와 하늘이 보이게 자르고, 막대는 바깥의 '들어가기' 글자 위에 둔다 */.mini #load{gap:6px;padding:8px 16px 54px;background-position:50% 37%;font-size:14px}.mini #load h1 img{height:30vh;min-height:0}.mini #load>i{width:min(46%,180px);height:10px;padding:2px}
 @media(max-height:700px){#sheet{height:58%}#sheet.mid{height:62%}.roof{height:54px}.roof .x{top:6px}.dyeb,.sexs{top:-60px}
 .sc{min-height:112px;padding-top:9px;padding-bottom:9px}.sc>img{width:80px;height:80px}.scs{gap:9px}.rainy{padding-top:10px}.win{width:80px;height:94px}.nb.bd>img{width:66px;height:66px}
 .setl{gap:7px}.setl button{min-height:46px}.note.big{min-height:210px}.big textarea.tx{min-height:112px!important}.tabs img{width:36px;height:36px}.tabs button{padding-bottom:5px}.tabs.txt button{min-height:44px}.wood{padding-bottom:max(11px,var(--bottom))}.foot{padding-top:11px}}
 @media(max-width:370px){.btn{font-size:17px}.subs button{padding:0 11px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}#toast p,#toast p.long{animation:out .3s 2.5s forwards!important}}
-/* 달란트 상점의 미리보기: 숲만 보인다 */
+/* 내 달란트함의 미리보기: 숲만 보인다 */
 .view>:not(#c,#load),.mini #load .btns{display:none}
