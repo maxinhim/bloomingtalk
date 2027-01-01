@@ -8,6 +8,7 @@ import { lock, spend, streakOf, TODAY } from './wallet.js';
 // 말씀의숲. 숲을 어떻게 가꾸는지는 화면이 정해 통째로 보내고, 서버는 달란트와 다른 사람이 남긴 것(포스트잇, 물)을 맡는다
 
 const STATE_MAX = 60000; // 숲 하나의 크기(글자 수). 가득 꾸며도 2만 자쯤이다
+const HERE = "now() - interval '45 seconds'"; // 이 뒤로 숲에 있다고 적은 사람은 지금 숲에 있다
 const RAINS = ['morning', 'thanks']; // 이 글을 쓰면 단비가 내린다
 const NEIGHBOR = "from forests f join users w on w.id = f.user_id and w.status = 'approved'";
 
@@ -117,15 +118,17 @@ export async function forestHere({ room }, u) {
   if (!room) return void await db.run('delete from forest_here where user_id = $1', [u.id]);
   await enter(u);
   await db.run('insert into forest_here (user_id, owner_id) values ($1, $2) on conflict (user_id) do update set owner_id = excluded.owner_id, at = now()', [u.id, room]);
-  return db.one("select count(*) as others from forest_here where owner_id = $1 and user_id <> $2 and at > now() - interval '45 seconds'", [room, u.id]);
+  return db.one(`select count(*) as others from forest_here where owner_id = $1 and user_id <> $2 and at > ${HERE}`, [room, u.id]);
 }
 
-// 숲이 있는 교인들. 같은 목장, 같은 공동체, 요즘 가꾼 사람 순서다
+// 숲이 있는 교인들. online은 지금 자기 숲에 있으면 home, 다른 숲에 놀러 가 있으면 out이다. 자기 숲에 있는 사람, 놀러 가 있는 사람, 같은 목장, 같은 공동체, 요즘 가꾼 사람 순서다
 export async function forestPeople(_a, u) {
   await enter(u);
   return db.rows(
-    `select w.id, w.name, f.state->'look' as look, f.state->>'sky' as sky, f.state->'board'->'me'->>'t' as msg ${NEIGHBOR} left join groups g on g.id = w.farm_id
-    where w.id <> $1 order by coalesce(w.farm_id = $2, false) desc, coalesce(g.parent_id = $3, false) desc, f.updated_at desc limit 200`,
+    `select w.id, w.name, f.state->'look' as look, f.state->>'sky' as sky, f.state->'board'->'me'->>'t' as msg,
+      case when h.owner_id = w.id then 'home' when h.owner_id is not null then 'out' end as online
+    ${NEIGHBOR} left join groups g on g.id = w.farm_id left join forest_here h on h.user_id = w.id and h.at > ${HERE}
+    where w.id <> $1 order by h.owner_id is null, h.owner_id <> w.id, coalesce(w.farm_id = $2, false) desc, coalesce(g.parent_id = $3, false) desc, f.updated_at desc limit 200`,
     [u.id, u.farm_id, u.community_id],
   );
 }

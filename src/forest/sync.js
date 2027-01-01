@@ -72,7 +72,7 @@ export async function visit(id) {
 }
 
 export async function neighbors() {
-  return (await host.api.forestPeople()).map((p) => ({ id: p.id, name: plain(p.name), look: cleanLook(p.look), sky: p.sky, msg: p.msg }));
+  return (await host.api.forestPeople()).map((p) => ({ id: p.id, name: plain(p.name), look: cleanLook(p.look), sky: p.sky, msg: p.msg, online: p.online }));
 }
 
 // 산 것을 적어 두었다가 저장할 때 한꺼번에 치른다
