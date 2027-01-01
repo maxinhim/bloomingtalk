@@ -3,6 +3,7 @@ import { RULES } from '../shared/talent.js';
 import { nextBonus } from '../shared/streak.js';
 import { db, tx } from './db.js';
 import { need } from './fail.js';
+import { AFF, AFF_NAME } from './posts.js';
 import { notify } from './push.js';
 import { lock, spend, streakOf, TODAY } from './wallet.js';
 
@@ -137,10 +138,11 @@ export async function forestHere({ room }, u) {
 export async function forestPeople(_a, u) {
   await enter(u);
   return db.rows(
-    `select w.id, w.name, f.state->'look' as look, f.state->>'sky' as sky, f.state->'board'->'me'->>'t' as msg,
-      case when h.owner_id = w.id then 'home' when h.owner_id is not null then 'out' end as online
-    ${NEIGHBOR} left join groups g on g.id = w.farm_id left join forest_here h on h.user_id = w.id and h.at > ${HERE}
-    where w.id <> $1 order by h.owner_id is null, h.owner_id <> w.id, coalesce(w.farm_id = $2, false) desc, coalesce(g.parent_id = $3, false) desc, f.updated_at desc limit 200`,
+    `select u.id, u.name, ${AFF_NAME}, s.state->'look' as look, s.state->>'sky' as sky, s.state->'board'->'me'->>'t' as msg,
+      c.id as com, c.name || case when c.is_dept then '' else ' 공동체' end as com_name, case when not (f.is_pastor or f.is_dept) then f.id end as farm, f.name as farm_name,
+      case when h.owner_id = u.id then 'home' when h.owner_id is not null then 'out' end as online
+    from forests s join users u on u.id = s.user_id and u.status = 'approved' ${AFF} left join forest_here h on h.user_id = u.id and h.at > ${HERE}
+    where u.id <> $1 order by h.owner_id is null, h.owner_id <> u.id, coalesce(u.farm_id = $2, false) desc, coalesce(c.id = $3, false) desc, s.updated_at desc limit 1000`,
     [u.id, u.farm_id, u.community_id],
   );
 }

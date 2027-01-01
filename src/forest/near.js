@@ -1,14 +1,14 @@
-import { $ } from './dom.js';
+import { $, sheetEl } from './dom.js';
 import { hello } from './dress.js';
 import { drawAll } from './forest.js';
 import { host } from './host.js';
-import { esc, NEXTI, svg, X } from './html.js';
+import { esc, FIND, NEXTI, svg, X } from './html.js';
 import { snd, sound } from './sound.js';
 import { away, S, show } from './state.js';
 import { neighbors, net, visit } from './sync.js';
 import { th } from './thumbs.js';
 import { ui } from './ui-state.js';
-import { card, closeCard, closeSheet, draw, sheet, stall, toast } from './ui.js';
+import { card, closeCard, closeSheet, draw, paintH, sheet, stall, toast } from './ui.js';
 import { drawMe, fr, me } from './walk.js';
 import { SKIES } from './world.js';
 
@@ -18,10 +18,72 @@ let people = null;
 let shown = PAGE;
 const AGAIN = 20000; // 열어 둔 동안 온라인 표시를 새로 받는 간격
 let timer;
+let word = ''; // 찾는 이름
+let com = null; // 고른 공동체와 목장
+let farm = null;
 export function nearSheet() {
   shown = PAGE;
+  word = '';
+  com = farm = null;
+  sheet(
+    'near',
+    stall(
+      '이웃 숲',
+      `<label class="find">${svg(FIND, 21, 2.6)}<input type="search" enterkeyhint="search" autocomplete="off" placeholder="이름으로 찾기" aria-label="이름으로 찾기"></label><div class="subs com"></div><div class="subs farm"></div><div class="body scs"></div>`,
+    ),
+    'tall',
+  );
+  const input = $('#sheet .find input');
+  input.addEventListener('input', () => {
+    word = input.value.replace(/\s/g, '');
+    com = farm = null; // 이름은 모든 이웃에서 찾는다
+    nearTop();
+  });
+  input.addEventListener('keydown', (e) => e.key === 'Enter' && !e.isComposing && input.blur());
   nearDraw();
   nearLoad();
+}
+// 공동체와 목장 고르기. 'c12'는 공동체, 'f34'는 목장, 빈 값은 모두이다
+export function nearIn(v) {
+  const id = +v.slice(1);
+  if (v[0] === 'f') { farm = id; com = people.find((p) => p.farm === id)?.com ?? null; }
+  else { com = id || null; farm = null; }
+  word = $('#sheet .find input').value = '';
+  nearTop();
+}
+function nearTop() {
+  shown = PAGE;
+  sheetEl.classList.remove('first');
+  nearDraw();
+  $('#sheet .body').scrollTop = 0;
+}
+// 첫소리만 쳐도 찾고, 아직 받침을 치지 않은 마지막 글자도 찾는다
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+const like = (c, q, last) => {
+  if (c === q) return true;
+  const n = c.charCodeAt(0) - 44032, m = q.charCodeAt(0) - 44032;
+  if (n < 0 || n > 11171) return false;
+  return CHO.includes(q) ? CHO[Math.floor(n / 588)] === q : last && m >= 0 && m % 28 === 0 && n - n % 28 === m;
+};
+const named = (name, q) => {
+  const a = [...name.replace(/\s/g, '').toLowerCase()], b = [...q.toLowerCase()];
+  return a.some((_, i) => i + b.length <= a.length && b.every((c, j) => like(a[i + j], c, j === b.length - 1)));
+};
+// 이웃이 있는 공동체나 목장만, 내가 속한 곳을 앞에 두고 보여 준다
+const places = (list, id, name, mine) =>
+  [...new Map(list.filter((p) => p[id]).map((p) => [p[id], p[name]]))].sort(([a], [b]) => (b === mine) - (a === mine) || a - b);
+function subsDraw() {
+  const { me } = host, own = me.is_pastor || me.is_dept ? null : me.farm_id, all = people ?? [];
+  const chip = (v, l, on) => `<button data-a="nearIn" data-v="${v}" class="${on ? 'on' : ''}" aria-pressed="${!!on}">${l}</button>`;
+  const coms = places(all, 'com', 'comName', me.community_id), farms = com ? places(all.filter((p) => p.com === com), 'farm', 'farmName', own) : [];
+  paintH(
+    $('#sheet .subs.com'),
+    coms.length
+      ? chip('', '전체', !com) + (all.some((p) => p.farm && p.farm === own) ? chip('f' + own, '내 목장', farm && farm === own) : '')
+        + coms.map(([id, l]) => chip('c' + id, l, id === com && !(farm && farm === own))).join('')
+      : '',
+  );
+  paintH($('#sheet .subs.farm'), farms.length ? chip('c' + com, '모든 목장', !farm) + farms.map(([id, l]) => chip('f' + id, l, id === farm)).join('') : '');
 }
 function nearAgain() {
   clearTimeout(timer);
@@ -38,20 +100,24 @@ function nearLoad() {
 }
 export function nearMore() {
   shown += PAGE;
+  sheetEl.classList.remove('first');
   nearDraw();
 }
+// 이름을 치는 동안에도 온라인 표시를 새로 받으므로, 찾는 칸은 두고 달라진 곳만 바꾼다
 function nearDraw() {
+  subsDraw();
+  const all = people?.filter((p) => word ? named(p.name, word) : farm ? p.farm === farm : !com || p.com === com);
   const nw = net.notes.filter((n) => n.x).length, ns = net.notes.length;
   const mine = `<button class="sc nb bd" data-a="board"><img src="${th.board(S.paint.board, 3)}" alt=""><span class="tx"><b>내 게시판${
     nw ? `<em class="nw">새 글 ${nw}</em>` : ''
   }</b><small>${ns ? `포스트잇 ${ns}장` : '방문한 사람에게 한마디 쓰기'}</small></span>${svg(NEXTI, 20, 2.8)}</button>`;
-  const list = people?.slice(0, shown).map((f, i) => {
+  const list = all?.slice(0, shown).map((f, i) => {
     const s = SKIES[f.sky] ?? SKIES.spring;
     return `<button class="sc nb" style="--i:${
       Math.min(i, 8) + 1
     }" data-a="visit" data-v="${f.id}"><span class="win" style="--a:${s.top};--b:${s.low};--g:${s.grass}"><img src="${
       th.half(f.look)
-    }" alt=""></span><span class="tx"><b>${f.name}${f.online ? '<em class="on">온라인</em>' : ''}</b><small class="msg">${
+    }" alt=""></span><span class="tx"><b>${f.name}${f.online ? '<em class="on">온라인</em>' : ''}</b>${f.aff ? `<small class="aff">${f.aff}</small>` : ''}<small class="msg">${
       f.online === 'out' ? '다른 숲에 놀러 가 있어요' : f.msg ? esc(f.msg) : '숲을 가꾸고 있어요'
     }</small><span class="gd">놀러 가기</span></span></button>`;
   }).join('');
@@ -59,10 +125,12 @@ function nearDraw() {
     ? '<p class="note1 wait">이웃을 찾는 중이에요</p>'
     : !people.length
     ? `<div class="blank"><img src="${th.crit('dove')}" alt="">아직 숲을 연 이웃이 없어요</div>`
-    : people.length > shown
+    : !all.length
+    ? `<div class="blank"><img src="${th.crit('dove')}" alt="">${word ? '그런 이름의 이웃이 없어요' : '이곳에는 숲을 연 이웃이 없어요'}</div>`
+    : all.length > shown
     ? '<button class="btn lite" data-a="nearMore">더 보기</button>'
     : '';
-  sheet('near', stall('이웃 숲', `<div class="body scs">${mine}${list ?? ''}${rest}</div>`), 'mid');
+  paintH($('#sheet .body'), `${word || com ? '' : mine}${list ?? ''}${rest}`);
 }
 
 export function setCard(sure) {

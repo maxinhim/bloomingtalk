@@ -12,7 +12,7 @@ import { host } from './host.js';
 import { emote, emotes } from './live.js';
 import * as P from './look.js';
 import { FLOWERS } from './models.js';
-import { door, nearMore, nearSheet, setCard, travel } from './near.js';
+import { door, nearIn, nearMore, nearSheet, setCard, travel } from './near.js';
 import { brushBar, draftMove, dropIt, placing, undraft } from './place.js';
 import { harvest, water, waterCard } from './plots.js';
 import { drop, ents, poke } from './scene.js';
@@ -303,6 +303,7 @@ export const A = {
   book: bookSheet,
   near: nearSheet,
   nearMore,
+  nearIn,
   door,
   iam,
   sky(k) {
