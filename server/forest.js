@@ -115,14 +115,14 @@ async function knock(owner, u) {
 export async function visitForest(a, u) {
   const is_open = await enter(u);
   const [row, notes, helps, mine] = await Promise.all([
-    db.one(`select w.id, w.name, f.state ${NEIGHBOR} where f.user_id = $1`, [a.id]),
+    db.one(`select w.id, w.name, f.state, f.rev ${NEIGHBOR} where f.user_id = $1`, [a.id]),
     notesOf(a.id),
     helpsOf(a.id),
     db.one(`select 1 from forest_helps where owner_id = $1 and user_id = $2 and day = ${TODAY}`, [a.id, u.id]),
   ]);
   need(row, 'gone', 404);
   if (is_open && row.id !== u.id) await knock(row.id, u).catch((e) => console.error('forest visit', e.message));
-  return { id: row.id, name: row.name, state: Object.fromEntries(SHOWN.map((k) => [k, row.state[k]])), notes, helps, watered: !!mine };
+  return { id: row.id, name: row.name, rev: row.rev, state: Object.fromEntries(SHOWN.map((k) => [k, row.state[k]])), notes, helps, watered: !!mine };
 }
 
 // 지금 이 숲에 있다고 적고, 함께 있는 사람의 수를 돌려준다. room이 없으면 숲을 떠난 것이다

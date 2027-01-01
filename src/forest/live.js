@@ -2,14 +2,16 @@ import { TALK_MAX } from '../../shared/forest.js';
 import { cleanLook } from './clean.js';
 import { $, app, tags } from './dom.js';
 import { emoPic } from './files.js';
+import { redraw } from './forest.js';
 import { host } from './host.js';
 import * as P from './look.js';
 import { clamp } from './models.js';
 import { add, drop, label, poke } from './scene.js';
 import { snd } from './sound.js';
 import { away, S } from './state.js';
+import { push, quick, rev, visit } from './sync.js';
 import { ui } from './ui-state.js';
-import { toast } from './ui.js';
+import { draw, toast } from './ui.js';
 import { fr, friendEnt, goTo, me, pose, walk } from './walk.js';
 import * as W from './world.js';
 
@@ -67,7 +69,8 @@ const lookNow = () => {
   const on = Object.values(S.look.on);
   return { ...S.look, dye: Object.fromEntries(Object.entries(S.look.dye).filter(([k]) => on.includes(k))) };
 };
-const at = () => ({ x: +me.x.toFixed(2), z: +me.z.toFixed(2), a: +me.a.toFixed(2), ...(me.to && { tx: +me.to.x.toFixed(2), tz: +me.to.z.toFixed(2) }) });
+// 내 숲에 있으면 저장한 숲의 번호(v)도 함께 알린다. 놀러 온 사람은 번호가 오르면 숲을 다시 받는다
+const at = () => ({ ...(!away && { v: rev }), x: +me.x.toFixed(2), z: +me.z.toFixed(2), a: +me.a.toFixed(2), ...(me.to && { tx: +me.to.x.toFixed(2), tz: +me.to.z.toFixed(2) }) });
 
 // ── 잇고 끊기 ──
 // 새 연결이 준비될 때까지는 쓰던 연결을 그대로 쓴다
@@ -134,6 +137,7 @@ for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => touched = 
 function hear(m) {
   if (m.id === host.me.id) return; // 다른 기기로 들어온 나
   const p = peers.get(m.id);
+  if (m.id === away?.id && m.v > away.rev) follow(m.v);
   if (m.t === 'bye') {
     if (p && p.c === m.c) p.gone = Date.now() + BLINK; // 다시 잇는 중일 수 있다
     return;
@@ -157,6 +161,29 @@ function hear(m) {
     snd.pop();
   }
   if (m.t === 'emo' && Object.hasOwn(EMO, m.k)) act(p, p.e, m.k);
+}
+// 숲 주인이 가꾼 것을 받아 와 화면에 옮긴다
+let newest = 0;
+let following = false;
+async function follow(v) {
+  newest = v;
+  if (following) return;
+  following = true;
+  const who = away, mark = () => who.watered + ',' + who.notes.length;
+  try {
+    for (let got, was; away === who && got !== newest;) {
+      [got, was] = [newest, mark()];
+      const [o, now] = await visit(who.id);
+      if (away !== who) break;
+      // 받는 사이에 내가 물을 주었거나 글을 남겼으면 다시 받는다
+      if (was !== mark()) { got = 0; }
+      else {
+        redraw(o, { ...now, watered: now.watered || who.watered });
+        draw();
+      }
+    }
+  } catch {} // 주인이 다음에 보내는 번호를 듣고 다시 받는다
+  following = false;
 }
 function meet(m) {
   const p = { id: m.id, c: m.c, name: plain(m.name), look: cleanLook(m.look), seen: Date.now(), gone: 0, bub: null, until: 0 };
@@ -189,7 +216,7 @@ function part(p) {
 }
 function stand(p) {
   const e = p.e = add({
-    layer: 'peer', live: 1, h: .9, r: .6, near: 1.15, w: 0, to: null, ex: 0, ez: 0, ...p.pos,
+    layer: 'peer', live: 1, h: .9, r: .6, near: 1.15, w: 0, to: null, ex: 0, ez: 0, ...p.pos, dead: 0,
     o: P.me(p.look),
     act: () => {
       me.a = Math.atan2(e.x - me.x, e.z - me.z);
@@ -296,7 +323,9 @@ addEventListener('pagehide', () => vv && ['resize', 'scroll'].forEach((k) => vv.
 
 // 함께 있는 사람이 있을 때만 말하는 칸을 보여 준다
 function paint() {
-  const n = peers.size;
+  const n = peers.size, on = n > 0 && !away;
+  if (on && !quick.on) push(); // 아직 저장하지 않은 것을 막 온 사람에게 보여 준다
+  quick.on = on;
   form.hidden = !n;
   if (!n) {
     emos.hidden = true;
@@ -335,7 +364,7 @@ export function liveStep() {
   // 걸음이 바뀌면 알리고, 걷는 동안에는 1초마다 자리를 맞춘다
   const a = at(), gap = now - sent.on, go = a.tx !== undefined;
   const turned = go !== (sent.tx !== undefined) || go && Math.hypot(a.tx - sent.tx, a.tz - sent.tz) > .05 || !go && Math.hypot(a.x - sent.x, a.z - sent.z) > .05;
-  if (turned && gap > 180 || go && gap > SEC || gap > BEAT) {
+  if (turned && gap > 180 || go && gap > SEC || a.v !== sent.v || gap > BEAT) {
     send({ t: go ? 'go' : 'at', ...a });
     sent = { ...a, look: sent.look, on: now };
   }
