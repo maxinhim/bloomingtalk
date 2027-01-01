@@ -118,8 +118,10 @@ function nearDraw() {
     }" data-a="visit" data-v="${f.id}"><span class="win" style="--a:${s.top};--b:${s.low};--g:${s.grass}"><img src="${
       th.half(f.look)
     }" alt=""></span><span class="tx"><b>${f.name}${f.online ? '<em class="on">온라인</em>' : ''}</b>${f.aff ? `<small class="aff">${f.aff}</small>` : ''}<small class="msg">${
-      f.online === 'out' ? '다른 숲에 놀러 가 있어요' : f.msg ? esc(f.msg) : '숲을 가꾸고 있어요'
-    }</small><span class="gd">놀러 가기</span></span></button>`;
+      f.host ? f.host === host.me.id ? '내 숲에 놀러 와 있어요' : `${f.hostName}님의 숲에 놀러 가 있어요` : f.msg ? esc(f.msg) : '숲을 가꾸고 있어요'
+    }</small><span class="gds"><span class="gd">놀러 가기</span>${
+      f.host && f.host !== host.me.id && f.host !== away?.id ? `<span class="gd to" data-a="visit" data-v="${f.host}">따라가기</span>` : ''
+    }</span></span></button>`;
   }).join('');
   const rest = !people
     ? '<p class="note1 wait">이웃을 찾는 중이에요</p>'

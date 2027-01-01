@@ -80,7 +80,7 @@ export async function visit(id) {
 
 export async function neighbors() {
   return (await host.api.forestPeople()).map((p) => ({
-    id: p.id, name: plain(p.name), look: cleanLook(p.look), sky: p.sky, msg: p.msg, online: p.online,
+    id: p.id, name: plain(p.name), look: cleanLook(p.look), sky: p.sky, msg: p.msg, online: p.online, host: p.host, hostName: plain(p.host_name ?? ''),
     aff: plain(p.aff ?? ''), com: p.com, comName: plain(p.com_name ?? ''), farm: p.farm, farmName: plain(p.farm_name ?? ''),
   }));
 }
