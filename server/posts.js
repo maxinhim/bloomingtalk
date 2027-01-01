@@ -81,7 +81,7 @@ async function readAudience(q, a, old, me) {
   // 고칠 때 범위를 바꾸지 않았으면, 그사이 소속이 바뀌었어도 처음 고른 모임을 지킨다
   const pick = a.audience === 'farm' && me.is_pastor && !me.is_dept && a.farm ? id(a.farm) : null;
   if (pick && pick !== old?.audience_id) {
-    need(await q.one("select 1 from groups where id = $1 and parent_id = $2 and type = 'farm' and not is_pastor", [pick, me.community_id]), 'farm_required');
+    need(await q.one("select 1 from groups where id = $1 and parent_id = $2 and type = 'farm' and not is_pastor and not is_old", [pick, me.community_id]), 'farm_required');
     return { is_private: false, audience_id: pick };
   }
   const kept = old?.audience_id && await q.one('select id from groups where id = $1 and type = $2', [old.audience_id, a.audience]);

@@ -23,7 +23,7 @@ const ALERT = `select n.id, n.kind, n.item, n.is_read, n.created_at, n.actor_id,
     from notifications n join users a on a.id = n.actor_id left join posts p on p.id = n.post_id left join groups g on g.id = n.group_id left join rides r on r.id = n.ride_id left join polls v on v.id = n.poll_id
     where n.user_id = $1 and ${SHOWN} and (p.id is null or ${posts.VISIBLE})`;
 
-// 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트, 승인 대기(대표 관리자), 차량 배정을 기다리는 인원(관리자), 아직 하지 않은 투표. forest_news는 말씀의숲 안내 창을 띄울 때인지.
+// 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트, 승인 대기(대표 관리자), 차량 배정을 기다리는 인원(관리자), 아직 하지 않은 투표. forest_news는 말씀의숲 안내 창을 띄울 때인지, farm_news는 새 목장을 고르라는 창을 띄울 때면 그 해.
 // news는 아직 보지 않은 것 가운데 종류마다 가장 나중 것 하나다
 async function badges(_a, u) {
   const { activity, room, direct: talk, deal: item, due, ...counts } = await db.one(`select talent,
@@ -32,6 +32,7 @@ async function badges(_a, u) {
     case when $4 then (select coalesce(sum(a.people), 0) from ride_asks a join rides r on r.id = a.ride_id
       where a.stop is null and r.day >= (now() at time zone 'Asia/Seoul')::date) else 0 end as waiting,
     (select is_open and news_until > now() from forest_settings) as forest_news,
+    (select year from farm_news where until > now() and coalesce(users.farm_at < since, true)) as farm_news,
     ${polls.UNVOTED} as polls, ${polls.DUE} as due,
     (select row_to_json(x) from (${ALERT} and not n.is_read order by n.id desc limit 1) x) as activity,
     ${NEWEST}
@@ -81,7 +82,7 @@ const MEMBER = {
   setLike: posts.setLike, comments: posts.comments, addComment: posts.addComment, deleteComment: posts.deleteComment,
   profile: posts.profile, boards: posts.boards, sermon: posts.sermon, latestSermon: posts.latestSermon,
   groups: groups.groups, people: groups.people, circle: groups.circle, saveClub: groups.saveClub, deleteClub: groups.deleteClub,
-  applyClub: groups.applyClub, leaveClub: groups.leaveClub, answerClub: groups.answerClub, chat: groups.chat, say: groups.say, saveMe: groups.saveMe, setAvatar,
+  applyClub: groups.applyClub, leaveClub: groups.leaveClub, answerClub: groups.answerClub, chat: groups.chat, say: groups.say, saveMe: groups.saveMe, chooseFarm: auth.chooseFarm, setAvatar,
   inbox, person, direct, sayDirect, openDeal, deal, dealChat, sayDeal, pushKey, savePush, dropPush, notice: notices.notice,
   rides: rides.rides, ride: rides.ride, askRide: rides.askRide, dropRideAsk: rides.dropRideAsk, drive: rides.drive, dropDrive: rides.dropDrive,
   polls: polls.polls, poll: polls.poll, vote: polls.vote, addPollOption: polls.addPollOption,
@@ -92,7 +93,7 @@ const ADMIN = {
   saveNotice: notices.saveNotice,
   saveRide: rides.saveRide, setRideOpen: rides.setRideOpen, deleteRide: rides.deleteRide, savePlan: rides.savePlan, seatAsk: rides.seatAsk, oldPlans: rides.oldPlans, rideBook: rides.rideBook, dropRideBook: rides.dropRideBook,
   savePoll: polls.savePoll, closePoll: polls.closePoll, deletePoll: polls.deletePoll, pollMissing: polls.pollMissing,
-  saveSermon: posts.saveSermon, deleteSermon: posts.deleteSermon, saveOrg: groups.saveOrg, deleteOrg: groups.deleteOrg, importData: groups.importData,
+  saveSermon: posts.saveSermon, deleteSermon: posts.deleteSermon, saveOrg: groups.saveOrg, deleteOrg: groups.deleteOrg, importData: groups.importData, newFarms: groups.newFarms,
   members: groups.members, moveMember: groups.moveMember,
 };
 

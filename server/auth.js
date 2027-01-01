@@ -60,7 +60,7 @@ async function limit(key, max, minutes) {
 
 // 교육부서의 교역자 자리는 여기서 고를 수 없다. 대표 관리자가 setPastor로만 지정한다
 async function checkFarm(q, farm) {
-  need(Number.isSafeInteger(farm) && await q.one("select 1 from groups where id = $1 and type = 'farm' and not (is_dept and is_pastor)", [farm]), 'farm_required');
+  need(Number.isSafeInteger(farm) && await q.one("select 1 from groups where id = $1 and type = 'farm' and not is_old and not (is_dept and is_pastor)", [farm]), 'farm_required');
 }
 
 // 새로 들어온 모임의 지난 대화는 읽은 것으로 친다
@@ -77,9 +77,15 @@ export async function setFarm(q, user, farm) {
   await placeUser(q, user, old, farm);
 }
 
+// 새해 목장을 고른다. 쓰던 목장을 그대로 골라도 고른 것으로 치지만, 명단에서 빠진 목장은 안 된다
+export const chooseFarm = (a, me) => tx(async (q) => {
+  await setFarm(q, me.id, a.farm);
+  need(await q.run('update users u set farm_at = now() from groups g where u.id = $1 and g.id = u.farm_id and not g.is_old', [me.id]), 'farm_required');
+});
+
 // 소속을 옮기고, 새로 들어간 모임의 지난 대화를 읽은 것으로 친다. old는 옮기기 전의 farm_id를 가진 행
 export async function placeUser(q, user, old, farm) {
-  await q.run('update users set farm_id = $2 where id = $1', [user, farm]);
+  await q.run('update users set farm_id = $2, farm_at = now() where id = $1', [user, farm]);
   const { parent_id } = await q.one('select parent_id from groups where id = $1', [farm]);
   const before = old.farm_id && await q.one('select parent_id from groups where id = $1', [old.farm_id]);
   await startReading(q, user, before?.parent_id === parent_id ? [farm] : [farm, parent_id]);

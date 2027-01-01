@@ -11,9 +11,9 @@ const id = (v) => { const n = Number(v); need(Number.isSafeInteger(n) && n > 0);
 // 공동체와 목장 -------------------------------------------------------------
 
 export async function org() {
-  const rows = await db.rows("select id, type, parent_id, name, leader, is_pastor, is_dept from groups where type <> 'club' order by is_pastor, id");
+  const rows = await db.rows("select id, type, parent_id, name, leader, is_pastor, is_dept, is_old from groups where type <> 'club' order by is_pastor, seq nulls last, id");
   return rows.filter((g) => g.type === 'community').map(({ id: cid, name, is_dept }) => ({
-    id: cid, name, is_dept, farms: rows.filter((f) => f.parent_id === cid).map((f) => ({ id: f.id, name: f.name, leader: f.leader, is_pastor: f.is_pastor })),
+    id: cid, name, is_dept, farms: rows.filter((f) => f.parent_id === cid).map((f) => ({ id: f.id, name: f.name, leader: f.leader, is_pastor: f.is_pastor, is_old: f.is_old })),
   }));
 }
 
@@ -80,6 +80,46 @@ export const importData = (a) => tx(async (q) => {
     await q.run(`insert into sermons (preached_on, title, subtitle, passage, scripture, summary) values ($1, $2, $3, $4, $5, $6)
       on conflict (preached_on) do nothing`, [text(s.preached_on), ...['title', 'subtitle', 'passage', 'scripture', 'summary'].map((k) => text(s[k]))]);
   }
+});
+
+// 새해 목장 명단을 파일로 넣는다. a.org는 [{ name, was(지금 이름이 다르면), leaders }]이고, 목장 이름은 리더 이름이 된다.
+// 같은 공동체에 같은 리더의 목장이 있으면 이름만 바꿔 교인과 대화를 잇고, 명단에서 빠진 목장은 지우지 않고 고를 수 없게만 한다.
+// a.check면 바꾸지 않고 몇 개가 달라지는지만 알려준다
+export const newFarms = (a) => tx(async (q) => {
+  need(Number.isSafeInteger(a.year) && Array.isArray(a.org) && a.org.length && a.org.length <= 100);
+  await q.run("select pg_advisory_xact_lock(hashtext('import'))");
+  const rows = await q.rows("select id, type, parent_id, name, leader, is_old from groups where type <> 'club' and not is_dept and not is_pastor for update");
+  const count = { kept: 0, added: 0, old: 0 };
+  const used = new Set();
+  for (const c of a.org) {
+    const name = text(c.name);
+    const leaders = Array.isArray(c.leaders) ? c.leaders.map(text) : [];
+    need(name && leaders.length && leaders.length <= 100 && leaders.every(Boolean) && new Set(leaders).size === leaders.length);
+    const at = (n) => n && rows.find((g) => g.type === 'community' && g.name === n);
+    const found = at(name) ?? at(text(c.was));
+    need(!found || !used.has(found.id));
+    if (found) used.add(found.id);
+    const farms = found ? rows.filter((g) => g.parent_id === found.id) : [];
+    const pairs = leaders.map((l) => [l, farms.find((f) => f.name === l) ?? farms.find((f) => f.leader === l)]);
+    const gone = farms.filter((f) => !f.is_old && !pairs.some(([, f2]) => f2 === f));
+    count.kept += pairs.filter(([, f]) => f).length;
+    count.added += pairs.filter(([, f]) => !f).length;
+    count.old += gone.length;
+    if (a.check) continue;
+    const cid = found?.id ?? (await addCommunity(q, name)).id;
+    await q.run('update groups set name = $2 where id = $1', [cid, name]);
+    await q.run('update groups set is_old = true, seq = null where id = any($1::bigint[])', [gone.map((f) => f.id)]);
+    for (const [i, [l, f]] of pairs.entries()) {
+      if (f) await q.run('update groups set name = $2, leader = $2, is_old = false, seq = $3 where id = $1', [f.id, l, i]);
+      else await q.run("insert into groups (type, parent_id, name, leader, seq) values ('farm', $1, $2, $2, $3)", [cid, l, i]);
+    }
+  }
+  // 일주일 안에 명단을 고쳐 다시 넣어도 이미 고른 사람에게 또 묻지 않는다
+  if (!a.check) {
+    await q.run(`insert into farm_news (year) values ($1) on conflict (one) do update
+      set year = excluded.year, since = now(), until = now() + interval '7 days' where farm_news.until < now() or farm_news.year <> excluded.year`, [a.year]);
+  }
+  return count;
 });
 
 // 모임 -------------------------------------------------------------------

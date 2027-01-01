@@ -380,7 +380,7 @@ export function FarmPicker({ org, value, onChange, wrong }) {
   const { community, farm } = value;
   const first = useRef(value).current;
   const chosen = org.find((c) => c.id === community);
-  const farms = chosen?.farms ?? [];
+  const farms = chosen?.farms.filter((f) => !f.is_old) ?? [];
   const depts = org.filter((c) => c.is_dept);
   const choose = (cid) => {
     const c = org.find((x) => x.id === cid);
@@ -406,8 +406,9 @@ export function FarmPicker({ org, value, onChange, wrong }) {
     </>
   );
 }
-export const realFarms = (community) => community.farms.filter((f) => !f.is_pastor);
-export const farmName = (f) => f.name + (f.leader ? ` (${f.leader})` : '');
+// 지금 고를 수 있는 목장. 지난해 목장(is_old)은 뺀다
+export const realFarms = (community) => community.farms.filter((f) => !f.is_pastor && !f.is_old);
+export const farmName = (f) => f.name + (f.leader && f.leader !== f.name ? ` (${f.leader})` : '');
 
 // 불러오기, 실패, 다시 시도를 한곳에서 다룬다
 // load는 새로 받았으면 true를 돌려준다. 받아 둔 것이 있으면 failed는 그것이 새것이 아니라는 뜻이다
