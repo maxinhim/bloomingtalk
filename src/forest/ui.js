@@ -134,7 +134,7 @@ export const bagHop = () => {
   i.offsetWidth;
   i.classList.add('hop');
 };
-const paintH = (el, h) => {
+export const paintH = (el, h) => {
   if (el._h !== h) {
     el._h = h;
     el.innerHTML = h;
