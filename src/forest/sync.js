@@ -8,6 +8,8 @@ import { ui } from './ui-state.js';
 
 // 서버가 맡은 것: 달란트, 내 게시판의 포스트잇, 오늘 글을 쓰면 받을 달란트, 지금까지 단비가 된 글의 수
 export const net = { talent: 0, notes: [], reward: {}, rain: { total: 0, today: 0 }, is_open: false, helps: [] };
+// 함께 있는 사람이 있으면 가꾼 것을 바로 저장한다. 보는 사람은 저장된 숲을 받아 간다(live.js)
+export const quick = { on: false };
 
 const plain = (t) => String(t).replace(/[<>&"'`]/g, '');
 const noteOf = (n) => ({
@@ -25,7 +27,7 @@ const noteOf = (n) => ({
 
 const tab = Date.now().toString(36) + Math.random().toString(36).slice(2);
 let loaded = false;
-let rev = 0;
+export let rev = 0;
 let n = 0; // 이 창에서 몇 번째 저장인지
 let heard = 0; // 답을 받은 것 가운데 가장 나중 것
 let bills = []; // 아직 치르지 않은 것 [번호, 종류, 이름]
@@ -68,7 +70,7 @@ export async function visit(id) {
   const r = await host.api.visitForest(id), o = clean(r.state);
   receive(o, r.helps);
   growAll(o);
-  return [o, { id: r.id, name: plain(r.name), look: o.look, msg: o.board.me, pray: o.board.pray, notes: r.notes.map(noteOf), watered: r.watered }];
+  return [o, { id: r.id, rev: r.rev, name: plain(r.name), look: o.look, msg: o.board.me, pray: o.board.pray, notes: r.notes.map(noteOf), watered: r.watered }];
 }
 
 export async function neighbors() {
@@ -81,13 +83,14 @@ export function charge(kind, key) {
   net.talent -= priceOf(kind, key);
 }
 
-// 손을 멈추면 5초 뒤에, 계속 가꾸는 동안에도 30초마다 저장한다. 화면을 떠날 때는 바로 저장한다(touch.js)
+// 손을 멈추면 5초 뒤에, 계속 가꾸는 동안에도 30초마다 저장한다. 함께 있는 사람이 있으면 0.4초와 1.5초다. 화면을 떠날 때는 바로 저장한다(touch.js)
 export function save() {
   if (host.view) return; // 상점의 미리보기는 아무것도 바꾸지 않는다
   if (!dirty) since = Date.now();
   dirty = true;
   clearTimeout(timer);
-  timer = setTimeout(push, Math.max(0, Math.min(5000, since + 30000 - Date.now())));
+  const [rest, most] = quick.on ? [400, 1500] : [5000, 30000];
+  timer = setTimeout(push, Math.max(0, Math.min(rest, since + most - Date.now())));
 }
 
 // 옮기려고 손에 든 소품도 제자리에 두고 저장한다

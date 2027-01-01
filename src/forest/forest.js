@@ -11,9 +11,9 @@ import * as K from './models.js';
 import { DECO, mesh, mix } from './models.js';
 import { itemTap } from './place.js';
 import { nextPlot, plotTap } from './plots.js';
-import { add, BOX, clear, drop, ents, HOME, label, LAND, MUST, pxz, SCALE, SEAT, TREES, Z } from './scene.js';
+import { add, BOX, clear, drop, ents, HOME, label, LAND, MUST, poke, pxz, SCALE, SEAT, TREES, Z } from './scene.js';
 import { sound } from './sound.js';
-import { away, D, FRUIT, LOOK, now, S } from './state.js';
+import { away, D, FRUIT, LOOK, now, S, show } from './state.js';
 import { cells, decoMesh, glow, hex, hues, leafOf, wide } from './thumbs.js';
 import { mustTap, treeTap } from './trees.js';
 import { ui } from './ui-state.js';
@@ -399,6 +399,36 @@ export function drawAll() {
   spawnShells();
   critStart();
   friendEnt();
+}
+// 보고 있는 이웃 숲을 주인이 그사이 가꾼 모습으로 바꾼다. 달라진 것만 새로 그린다
+export function redraw(o, who) {
+  const was = D, json = JSON.stringify, seen = json([away.msg, away.pray, away.notes]);
+  const diff = (...ks) => ks.some((k) => json(was[k]) !== json(o[k]));
+  const dyed = Object.keys({ ...was.paint, ...o.paint }).filter((k) => was.paint[k] !== o.paint[k]);
+  const hit = (...ks) => dyed.some((k) => ks.some((s) => k.startsWith(s)));
+  const all = diff('land', 'sky') || hit('sand', 'sea', 'cloud');
+  const old = new Map(was.items.map((i) => [json(i), i]));
+  o.items = o.items.map((i) => old.get(json(i)) ?? i);
+  show(o, Object.assign(away, who));
+  if (all) return drawAll();
+  world.paths = D.paths;
+  const items = D.items.filter((i) => !was.items.includes(i)), gone = ents.filter((e) => e.layer === 'item' && !D.items.includes(e.item));
+  gone.forEach(drop);
+  items.forEach((i) => poke(drawItem(i)));
+  if (diff('trees', 'tree', 'tdye')) drawTrees();
+  if (diff('hue')) drawChurch();
+  if (diff('hue') || hit('board') || seen !== json([away.msg, away.pray, away.notes])) drawBoard();
+  if (hit('wood')) drawWoods();
+  D.plots.forEach((p, i) => {
+    const e = ents.find((e) => e.layer === 'plot' && e.i === i);
+    if (e && hit('plot' + i)) e.wet = -1;
+    if (!e || e.wet < 0 || json(p) !== json(was.plots[i])) plotEnt(i);
+  });
+  if (diff('fences') || hit('fence:')) drawFences();
+  if (diff('paths') || hit('path:')) W.paint();
+  if (items.length || gone.length || was.plots.length !== D.plots.length || diff('paths', 'fences') || hit('rock')) drawGrass();
+  // 물방울은 물을 줄 수 있는 밭 하나에만 뜬다
+  ents.forEach((e) => e.layer === 'plot' && wetness(e));
 }
 export const setSky = () => {
   const keep = me && { x: me.x, z: me.z };
