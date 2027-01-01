@@ -1,10 +1,10 @@
 import { FIRE } from '../../shared/forest.js';
-import { cho, QUIZ, TOPICS } from './cards.js';
+import { cho, DECKS, FACES, QUIZ, TOPICS } from './cards.js';
 import { $, app } from './dom.js';
 import { emoPic } from './files.js';
 import { blocked } from './forest.js';
 import { host } from './host.js';
-import { btn, X } from './html.js';
+import { btn, esc, X } from './html.js';
 import { peers, send, showPic } from './live.js';
 import * as K from './models.js';
 import { clamp, DECO, mesh } from './models.js';
@@ -45,7 +45,7 @@ export function hubCard() {
   card(
     `<div class="top"><div class="tt"><b>함께하기</b></div>${X}</div><div class="pick">${cell('fire', f.until > now() ? '모닥불에 앉기' : '모닥불 피우기', 'fire')}${
       cell('dance', '다 같이 춤추기', 'dance')
-    }${cell('topic', '나눔 카드', 'topic')}${cell('quiz', '초성 퀴즈', 'quiz')}${cell('band', '합주하기', 'band')}${away ? cell('gift', '주인에게 선물', 'gift', away.id) : ''}</div>`,
+    }${cell('topic', '나눔 카드', 'decks')}${cell('quiz', '초성 퀴즈', 'quiz')}${cell('band', '합주하기', 'band')}${away ? cell('gift', '주인에게 선물', 'gift', away.id) : ''}</div>`,
     'hub',
   );
 }
@@ -265,17 +265,95 @@ const fresh1 = (n, seen) => {
   return i;
 };
 const seenT = [], seenQ = [];
-export function newTopic() {
-  closeCard();
-  const i = fresh1(TOPICS.length, seenT);
-  say('topic', { i });
-  setTopic(i, '내가');
+// 어떤 갈래의 카드를 뽑을지 고른다
+export function deckCard() {
+  card(
+    `<div class="top"><div class="tt"><b>나눔 카드</b><small>마음에 드는 카드를 뽑아 보세요</small></div>${X}</div><div class="pick decks">${
+      Object.entries(DECKS).map(([k, [l, , c]]) => `<button class="it" style="background:${c}" data-a="topic" data-v="${k}"><img class="th emoji" src="${emoPic(k)}" alt="">${l}</button>`).join('')
+    }</div><div class="btns">${btn('아무 카드나 뽑기', 'topic')}</div>`,
+    'decks',
+  );
 }
-function setTopic(i, by) {
+const here = () => [host.me.id, ...peers.keys()];
+const nameIs = (id) => id === host.me.id ? '나' : `${peers.get(id)?.name ?? '떠난 사람'}님`;
+export function newTopic(deck) {
+  closeCard();
+  const all = TOPICS.map((_, i) => i).filter((i) => !deck || TOPICS[i][0] === deck);
+  if (all.every((i) => seenT.includes(i))) seenT.splice(0);
+  const i = pick(all.filter((i) => !seenT.includes(i))), who = pick(here());
+  say('topic', { i, who });
+  setTopic(i, who, '내가');
+}
+// who: 카드가 고른 사람. 주인공이거나, 이어 말하기를 처음 할 사람이다
+function setTopic(i, who, by) {
+  if (!seenT.includes(i)) seenT.push(i);
   quiz = null;
-  topic = { i, by };
+  topic = { i, k: TOPICS[i][0], who, by, votes: {}, lines: [], isNew: true };
   snd.paper();
+  const b = topic.k === 'star' && bodyOf(who);
+  if (b) {
+    Object.assign(b, { cheer: 2.4, hop: .7 });
+    W.burst(b.x, 1.5, b.z, { n: 30, c: ['#ffe27a', '#fff', '#ffb3c9'], up: 3.4, sp: 1.6 });
+  }
   banner();
+}
+// 답을 고른다. 모두 고르거나 20초가 지나면 한꺼번에 연다
+export function vote(v) {
+  if (!topic || topic.open) return;
+  say('vote', { i: topic.i, v: +v });
+  voted(host.me.id, +v);
+}
+function voted(id, v) {
+  const t = topic;
+  if (t.open || !int(v, { pick: 2, face: FACES.length, act: 1 }[t.k] ?? 0)) return;
+  t.votes[id] = v;
+  t.until ??= Date.now() + 20000;
+  if (t.k === 'act') {
+    const b = bodyOf(id);
+    if (b) Object.assign(b, { cheer: 1.6, hop: .7 });
+  }
+  snd.pop();
+  here().every((id) => id in t.votes) ? reveals() : banner();
+}
+function reveals() {
+  const t = topic, ids = here().filter((id) => id in t.votes), same = ids.length > 1 && ids.every((id) => t.votes[id] === t.votes[ids[0]]);
+  t.open = true;
+  t.same = same;
+  for (const id of ids) {
+    const b = bodyOf(id);
+    if (t.k === 'face') showPic(peers.get(id), FACES[t.votes[id]]);
+    if (same) W.love(b.x, 1.5, b.z, 7);
+  }
+  same ? snd.yay() : snd.coin();
+  banner();
+}
+// 이어 말하기: 누가 말하면 이야기에 붙이고, 그다음 사람에게 차례를 넘긴다
+function chained(id, text) {
+  topic.lines.push([id, text]);
+  const all = here().sort();
+  topic.who = all[(all.indexOf(id) + 1) % all.length];
+  snd.coin();
+  banner();
+}
+function topicHtml() {
+  const t = topic, [, q, two] = TOPICS[t.i], [name, how, c] = DECKS[t.k], voters = Object.keys(t.votes), done = host.me.id in t.votes;
+  const who = (v) => voters.filter((id) => t.votes[id] === v).map(nameIs).join(', ');
+  const wait = `<small>${voters.length}명이 골랐어요. ${done ? '다른 사람을 기다려요' : '나도 골라 주세요'}</small>`;
+  const body = {
+    pick: () => `<div class="two">${two.map((l, v) => `<button data-a="vote" data-v="${v}" class="${t.votes[host.me.id] === v ? 'on' : ''}">${l}${t.open ? `<small>${who(v) || '아무도 없어요'}</small>` : ''}</button>`).join('<i>또는</i>')}</div>`
+      + (t.open ? t.same ? '<small>모두 마음이 통했어요!</small>' : '<small>왜 골랐는지 이야기해 보세요</small>' : voters.length ? wait : ''),
+    face: () => `<div class="faces">${FACES.map((k, v) => `<button data-a="vote" data-v="${v}" class="${t.votes[host.me.id] === v ? 'on' : ''}"><img src="${emoPic(k)}" alt="">${t.open && who(v) ? `<small>${who(v)}</small>` : ''}</button>`).join('')}</div>`
+      + (t.open ? t.same ? '<small>모두 같은 표정이에요!</small>' : '<small>왜 이 표정인지 이야기해 보세요</small>' : voters.length ? wait : ''),
+    chain: () => `<p class="tale">${t.lines.slice(-4).map(([id, l]) => `<span><b>${nameIs(id)}</b> ${esc(l)}</span>`).join('')}</p><small class="turn">${t.who === host.me.id ? '내 차례예요. 아래에 이어서 말해 보세요' : `${nameIs(t.who)} 차례예요`}</small>`,
+    star: () => `<div class="btns">${btn('박수 보내기', 'emo1', 'clap')}</div>`,
+    act: () => (t.open ? '<small>모두 해냈어요!</small>' : `<div class="btns">${btn(done ? '했어요 ✓' : '했어요', 'vote', 0, done ? 'lite' : '')}</div>`) + (voters.length && !t.open ? `<small>${voters.map(nameIs).join(', ')}</small>` : ''),
+    dream: () => '',
+  }[t.k]();
+  const html = `<div class="pc deck ${t.isNew ? 'flip' : ''}" style="--deck:${c}"><img class="dk" src="${emoPic(t.k)}" alt=""><small>${t.by} 뽑은 ${name}</small>${closeX}${
+    t.k === 'star' ? `<strong>오늘의 주인공은 ${nameIs(t.who)}!</strong>` : ''
+  }<p>${q}${t.k === 'chain' ? '…' : ''}</p>${body}${t.k === 'star' || t.open || t.lines.length || voters.length ? '' : `<small>${how}</small>`}<button class="next" data-a="topic">다른 카드 뽑기</button></div>`;
+  t.isNew = false;
+  return html;
 }
 export function newQuiz() {
   closeCard();
@@ -291,6 +369,7 @@ function setQuiz(i, own) {
 }
 // 누가 말할 때마다 부른다
 export function heard(p, text) {
+  if (topic?.k === 'chain') chained(p ? p.id : host.me.id, text);
   if (!quiz?.own || quiz.done || !text.replace(/\s/g, '').includes(QUIZ[quiz.i][0])) return;
   say('won', { i: quiz.i, who: p ? p.id : host.me.id });
   solved(p ? p.id : host.me.id);
@@ -312,12 +391,13 @@ export function endPlay() {
 }
 // 화면 위쪽의 알림판: 받은 물음, 나눔 카드, 퀴즈
 const board = $('#play');
+const closeX = '<button class="x" data-a="endplay" aria-label="닫기">' + X.replace(/^<button[^>]*>/, '');
 function banner() {
-  const p = asked && peers.get(asked.id), x = '<button class="x" data-a="endplay" aria-label="닫기">' + X.replace(/^<button[^>]*>/, '');
+  const p = asked && peers.get(asked.id);
   board.innerHTML = (p ? `<div class="pc"><p><b>${p.name}님</b>이 ${ASK[asked.w]}</p><div class="btns">${btn('좋아요', 'yes')}${btn('다음에', 'no', '', 'lite')}</div></div>` : '')
-    + (topic ? `<div class="pc"><small>${topic.by} 꺼낸 나눔 카드</small>${x}<p>${TOPICS[topic.i]}</p><div class="btns">${btn('다음 카드', 'topic', '', 'lite')}</div></div>` : '')
+    + (topic ? topicHtml() : '')
     + (quiz
-      ? `<div class="pc"><small>${QUIZ[quiz.i][1]}</small>${x}<p class="cho">${quiz.done ? QUIZ[quiz.i][0] : cho(QUIZ[quiz.i][0])}</p>${
+      ? `<div class="pc"><small>${QUIZ[quiz.i][1]}</small>${closeX}<p class="cho">${quiz.done ? QUIZ[quiz.i][0] : cho(QUIZ[quiz.i][0])}</p>${
         quiz.done ? `<small>${quiz.done}</small><div class="btns">${btn('한 문제 더', 'quiz', '', 'lite')}</div>` : '<small>아는 사람은 답을 말해 보세요</small>'
       }</div>`
       : '');
@@ -413,7 +493,8 @@ export function hearDo(p, m) {
     if (match.me !== null) judge(p);
   }
   if (m.k === 'hand' && int(m.v, 3) && !(Date.now() < p.until && p.pic === HANDS[m.v])) reveal(p, m.v, m.won);
-  if (m.k === 'topic' && int(m.i, TOPICS.length)) setTopic(m.i, `${p.name}님이`);
+  if (m.k === 'topic' && int(m.i, TOPICS.length)) setTopic(m.i, here().includes(m.who) ? m.who : p.id, `${p.name}님이`);
+  if (m.k === 'vote' && topic && topic.i === m.i) voted(p.id, m.v);
   if (m.k === 'quiz' && int(m.i, QUIZ.length)) setQuiz(m.i, false);
   if (m.k === 'won' && quiz && quiz.i === m.i && !quiz.done) solved(m.who);
   if (m.k === 'note' && int(m.n, 8) && int(m.i, BAND.length)) strike(p.e, m.n, m.i);
@@ -429,7 +510,7 @@ export function playOver() {
   mine = {};
   keys.hidden = true;
   if (me.act === 'hand') rise();
-  if (/^(peer|hub|rps|gift|gift1)$/.test(ui.card)) closeCard();
+  if (/^(peer|hub|rps|decks|gift|gift1)$/.test(ui.card)) closeCard();
   banner();
 }
 
@@ -470,6 +551,7 @@ export function playStep(dt) {
   const at = Date.now();
   if (asked && (at > asked.until || !peers.has(asked.id))) asked = null, banner();
   if (match && at > match.until) match = null, ui.card === 'rps' && closeCard();
+  if (topic?.until && !topic.open && topic.k !== 'act' && (at > topic.until || here().every((id) => id in topic.votes))) reveals();
   if (quiz && at > quiz.until) {
     if (!quiz.done) solved(null);
     else quiz = null, banner();
