@@ -15,7 +15,7 @@ export default function AppHeader({ tab, title }) {
   return (
     <header>
       <h1 className="home"><button onClick={goHome} aria-label={`${title}, 메인 화면으로`}><img src={mark} alt="" /></button></h1>
-      <button className="purse" onClick={() => go('shop')} aria-label={`달란트 ${badges.talent}개, 상점 열기`}><img src={COIN} alt="" />{badges.talent}</button>
+      <button className="purse" onClick={() => go('shop')} aria-label={`달란트 ${badges.talent}개${badges.talent_new ? ', 새로 받은 달란트 있음' : ''}, 내 달란트함 열기`}><img src={COIN} alt="" />{badges.talent}{badges.talent_new && <span className="dot new" />}</button>
       <button className="ic" onClick={() => go(badges.messages && !badges.unread ? 'alerts-message' : 'alerts')} aria-label={news ? `알림 ${news}개` : '알림'}>
         <Icon name="bell" size={25} />{news > 0 && <span className="dot new" />}
       </button>

@@ -5,7 +5,7 @@ import { KINDS } from './lib/kinds.js';
 import { onPush, syncPush } from './lib/push.js';
 import { useSwipe } from './lib/swipe.js';
 import { errorText } from './lib/format.js';
-import { AppContext, Empty, Icon, useApp, Wait } from './ui.jsx';
+import { AppContext, COIN, Empty, Icon, useApp, Wait } from './ui.jsx';
 import Auth, { Waiting } from './screens/Auth.jsx';
 import Feed, { clearFeeds } from './screens/Feed.jsx';
 import Home from './screens/Home.jsx';
@@ -40,7 +40,7 @@ const loadFont = () => {
 export default function App() {
   // undefined는 확인하는 중, null은 로그인하지 않은 상태
   const [me, setMe] = useState(undefined);
-  const [badges, setBadges] = useState({ unread: 0, messages: 0, pending: 0, waiting: 0, polls: 0, talent: 0 });
+  const [badges, setBadges] = useState({ unread: 0, messages: 0, pending: 0, waiting: 0, polls: 0, talent: 0, talent_new: false, gift_new: 0 });
   const [failed, setFailed] = useState(null);
   const [font, setFont] = useState(loadFont);
   const [toast, setToast] = useState(null);
@@ -54,6 +54,11 @@ export default function App() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setToast(null), action ? 8000 : Math.min(8000, 2000 + text.length * 80));
   }, []);
+  // 달란트를 받을 때마다 얼마를 왜 받았는지 잠깐 보여준다
+  const gain = useCallback((coins, text) => {
+    say(text);
+    setToast({ coins, text });
+  }, [say]);
   // 되돌리기는 그 화면에 있을 때만 쓸 수 있다
   useEffect(() => setToast((t) => (t?.action ? null : t)), [route]);
 
@@ -110,7 +115,13 @@ export default function App() {
     };
   }, [id, approved, refreshBadges]);
 
-  const ctx = useMemo(() => ({ me, loadMe, say, cheer, font, setFont, badges, refreshBadges }), [me, loadMe, say, font, badges, refreshBadges]);
+  // 목장·공동체 식구의 글로 받은 달란트. 다른 창이 떠 있으면 가려지므로 다음에 확인할 때 알린다
+  useEffect(() => {
+    if (!badges.gift_new || document.visibilityState !== 'visible' || document.getElementById('sheet')) return;
+    api.takeGift().then(({ amount }) => amount && gain(amount, '목장·공동체 식구들의 글'), () => {});
+  }, [badges, gain]);
+
+  const ctx = useMemo(() => ({ me, loadMe, say, gain, cheer, font, setFont, badges, refreshBadges }), [me, loadMe, say, gain, font, badges, refreshBadges]);
 
   let screen;
   if (me === undefined) screen = <main>{failed?.code ? <Empty>{errorText(failed)}<button className="btn soft" onClick={loadMe}>다시 시도</button></Empty> : <Wait failed={failed} onRetry={loadMe} />}</main>;
@@ -125,7 +136,8 @@ export default function App() {
         {approved && <News here={!cheering && TABS.some(([key]) => key === route)} />}
         {id && cheering?.at === route && <Cheer grown={cheering} onClose={() => cheer(null)} />}
         <div className="toasts" role="status">
-          {toast && <div id="toast" onClick={() => setToast(null)}><span>{toast.text}</span>{toast.action && <button onClick={toast.action.run}>{toast.action.label}</button>}</div>}
+          {toast?.coins && <button key={toast.text + toast.coins} id="toast" className="coins" onClick={() => { setToast(null); go('shop'); }}><img src={COIN} alt="달란트" /><b>+{toast.coins}</b><span>{toast.text}</span></button>}
+          {toast && !toast.coins && <div id="toast" onClick={() => setToast(null)}><span>{toast.text}</span>{toast.action && <button onClick={toast.action.run}>{toast.action.label}</button>}</div>}
         </div>
       </div>
     </AppContext.Provider>

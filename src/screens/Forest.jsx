@@ -7,14 +7,14 @@ import { errorText } from '../lib/format.js';
 import { back, go, holdLeaving } from '../lib/router.js';
 import { useApp } from '../ui.jsx';
 
-// 숲을 떠나며 보낸 저장이 끝나기를 기다린다. 상점이 방금 가꾼 숲과 남은 달란트를 보여줄 수 있게 한다
+// 숲을 떠나며 보낸 저장이 끝나기를 기다린다. 달란트함이 방금 가꾼 숲과 남은 달란트를 보여줄 수 있게 한다
 let saving;
 export const forestSaved = () => Promise.resolve(saving).catch(() => {});
 
 // 숲으로 가는 단추가 보이는 화면에서 시작 화면의 그림과 로고를 미리 받아 둔다
 export const preloadForest = () => [intro, logo].forEach((src) => { new Image().src = src; });
 
-// 달란트 상점에 보여주는 지금의 내 숲. 보기만 하고 아무것도 바꾸거나 저장하지 않는다
+// 내 달란트함에 보여주는 지금의 내 숲. 보기만 하고 아무것도 바꾸거나 저장하지 않는다
 export function ForestView() {
   const { me } = useApp();
   const frame = useRef(null);

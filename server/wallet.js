@@ -1,6 +1,8 @@
 import { RULES } from '../shared/talent.js';
 import { bonusAt, readStreak, STREAK_KINDS } from '../shared/streak.js';
+import { tx } from './db.js';
 import { need } from './fail.js';
+import { notify } from './push.js';
 
 export const TODAY = "(now() at time zone 'Asia/Seoul')::date";
 
@@ -9,7 +11,7 @@ export const lock = (q, user) => q.one('select talent from users where id = $1 f
 
 // day는 어느 날의 몫인지. 없으면 오늘이다
 const record = async (q, user, amount, note, rule = null, day = null) => {
-  await q.run('update users set talent = talent + $2 where id = $1', [user, amount]);
+  await q.run('update users set talent = talent + $2, talent_at = case when $2 > 0 then now() else talent_at end where id = $1', [user, amount]);
   await q.run(`insert into ledger (user_id, amount, note, rule, day) values ($1, $2, $3, $4, coalesce($5::date, ${TODAY}))`, [user, amount, note, rule, day]);
 };
 
@@ -59,6 +61,30 @@ export async function payStreak(q, user, kind, day) {
   const bonus = grew && !weekend ? bonusAt(count) : 0;
   if (bonus) await record(q, user, bonus, `${STREAK_KINDS[kind]} ${count}일 연속 보너스`, 'streak', day);
   return { count, grew, bonus };
+}
+
+// 묵상이나 감사일기로 달란트를 받은 사람의 목장 식구와, 같은 공동체의 다른 목장 식구에게 달란트를 나눈다. 글을 지워도 나눈 것은 도로 빼지 않는다.
+// 교육부서와 담당 교역자는 목장이 없어 모두 공동체의 몫을 받는다. 누가 썼는지는 알리지 않는다. 나만 보기 글도 나누기 때문이다.
+// 여러 사람을 번호 순서로 잠가 동시에 올린 글끼리 서로 기다리지 않게 하려고, 글을 저장한 뒤 따로 한다
+export async function shareTalent(me, kind, day) {
+  if (!me.community_id) return;
+  const got = await tx(async (q) => {
+    if (!await q.run('insert into post_gifts (author_id, kind, day) values ($1, $2, $3) on conflict do nothing', [me.id, kind, day])) return [];
+    const people = await q.rows(`select u.id, coalesce(u.farm_id = $3, false) as near from users u join groups f on f.id = u.farm_id
+      where f.parent_id = $2 and u.status = 'approved' and u.id <> $1 order by u.id for no key update of u`, [me.id, me.community_id, me.own_farm]);
+    for (const rule of ['farm', 'community']) {
+      const ids = people.filter((p) => p.near === (rule === 'farm')).map((p) => p.id);
+      if (!ids.length) continue;
+      const { name, amount } = RULES[rule];
+      await q.run('update users set talent = talent + $2, gift_new = gift_new + $2, talent_at = now() where id = any($1::uuid[])', [ids, amount]);
+      await q.run(`insert into ledger (user_id, amount, note, rule, day) select x, $2, $3, $4, ${TODAY} from unnest($1::uuid[]) x
+        on conflict (user_id, rule, day) where rule in ('farm', 'community') do update set amount = ledger.amount + excluded.amount, created_at = now()`, [ids, amount, name, rule]);
+    }
+    return q.rows(`select user_id, sum(amount)::int as total from ledger where user_id = any($1::uuid[]) and rule in ('farm', 'community') and day = ${TODAY} group by user_id`, [people.map((p) => p.id)]);
+  });
+  // 아직 보지 않은 알림이 있으면 소리 없이 숫자만 바뀐다(quiet)
+  const totals = new Map(got.map((x) => [x.user_id, x.total]));
+  if (totals.size) notify([...totals.keys()], (id) => ({ title: '달란트가 들어왔어요', body: `목장·공동체 식구들의 글로 오늘 ${totals.get(id)}달란트를 받았어요`, tag: 'shop', quiet: true }));
 }
 
 // 묵상이나 감사일기를 지운 뒤에 부른다. 같은 날짜에 쓴 다른 글이 남아 있으면 그 글이 받은 것으로 넘기고, 없으면 도로 뺀다

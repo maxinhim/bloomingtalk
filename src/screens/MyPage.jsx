@@ -71,7 +71,7 @@ export default function MyPage() {
               {Object.keys(STREAK_KINDS).map((kind) => (
                 <button key={kind} onClick={() => go('streak')}><b>{data.streak[kind].count}일</b>{MEDAL_KINDS[kind]} 연속</button>
               ))}
-              <button onClick={() => go('talent')}><b>{badges.talent}</b>내 달란트</button>
+              <button onClick={() => go('shop')}><b>{badges.talent}</b>내 달란트</button>
             </div>
             <MedalPair counts={data.person.medals} mine />
             {data.forest && <ForestDoor {...data.forest} />}

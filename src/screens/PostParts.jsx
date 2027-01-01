@@ -68,7 +68,7 @@ export function PostAuthor({ post, about, inProfile, onDeleted }) {
 }
 
 export function PostActions({ post, onChange, onTalk }) {
-  const { say, refreshBadges } = useApp();
+  const { say, gain, refreshBadges } = useApp();
   const [busy, setBusy] = useState(false);
 
   async function like() {
@@ -77,7 +77,8 @@ export function PostActions({ post, onChange, onTalk }) {
     const on = !post.liked;
     onChange({ liked: on, like_count: post.like_count + (on ? 1 : -1) });
     try {
-      await api.setLike(post.id, on);
+      const { earned } = await api.setLike(post.id, on);
+      if (earned) gain(earned, '좋아요를 눌렀어요');
       if (!post.mine) refreshBadges();
     } catch (e) {
       onChange({ liked: post.liked, like_count: post.like_count });
