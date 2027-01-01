@@ -5,7 +5,7 @@ import { MAX_PHOTOS } from '../shared/photo.js';
 import { RULES } from '../shared/talent.js';
 import { MEDAL_KINDS } from '../shared/medal.js';
 import { STREAK_KINDS } from '../shared/streak.js';
-import { earn, keepItems, payStreak, react, streakOf, takeBack, TODAY, unreact } from './wallet.js';
+import { earn, keepItems, markLate, payStreak, react, streakOf, takeBack, TODAY, unreact } from './wallet.js';
 
 const KINDS = ['morning', 'thanks', 'share', 'comm'];
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -146,7 +146,9 @@ export async function savePost(a, me) {
       if (kind in STREAK_KINDS) f.day = await readDay(q, a.day);
       const names = Object.keys(f);
       postId = (await q.one(`insert into posts (${names.join(', ')}) values (${names.map((_, i) => `$${i + 1}`).join(', ')}) returning id`, Object.values(f))).id;
-      earned = await earn(q, me.id, kind, f.day);
+      // 어제 날짜로 쓴 글은 연속 기록만 잇고 달란트와 단비는 주지 않는다. 그래야 종류마다 하루에 한 번만 받는다
+      const late = kind in STREAK_KINDS && await markLate(q, me.id, kind, f.day);
+      earned = late ? 0 : await earn(q, me.id, kind, f.day);
       if (kind in STREAK_KINDS) {
         const streak = earned ? await payStreak(q, me.id, kind, f.day) : { count: (await streakOf(q, me.id, kind, f.day)).count, grew: false, bonus: 0 };
         earned += streak.bonus;
