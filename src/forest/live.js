@@ -59,7 +59,8 @@ let touched = Date.now();
 let asides = 0; // 비켜 설 자리를 앞으로 몇 번 더 살필지
 let asideAt = 0;
 let sent = {}; // 마지막으로 보낸 걸음과 모습
-const form = $('#live'), input = $('#live input'), emos = $('#emos');
+const form = $('#live'), input = $('#live input'), emos = $('#emos'), log = $('#log'), go = $('#live .go');
+let unsent = []; // 잇는 동안 한 말. 이어지면 보낸다
 
 const plain = (t) => String(t).replace(/[<>&"'`]/g, '').slice(0, 20);
 const spot = (v) => Number.isFinite(v) ? clamp(v, -12, 12) : 0;
@@ -88,6 +89,7 @@ function connect() {
     wait = SEC;
     sent = { ...at(), look: JSON.stringify(lookNow()), on: born };
     send({ t: 'hi', ...at(), look: lookNow() });
+    unsent.splice(0).forEach((m) => send({ t: 'say', m }));
     if (old !== s) old?.close();
   };
   s.onclose = () => {
@@ -107,6 +109,8 @@ function hangUp() {
 function forget() {
   for (const p of peers.values()) p.e.dead || drop(p.e);
   peers.clear();
+  unsent = [];
+  log.textContent = '';
   asides = 0;
   if (away) away.here = false;
   paint();
@@ -157,7 +161,9 @@ function hear(m) {
   if (m.t === 'go' || m.t === 'at') move(p.e, m);
   if (m.t === 'look') dressUp(p, m.look);
   if (m.t === 'say' && typeof m.m === 'string') {
-    speak(p, [...m.m].slice(0, TALK_MAX).join(''));
+    const text = [...m.m].slice(0, TALK_MAX).join('');
+    speak(p, text);
+    write(p.name, text);
     snd.pop();
   }
   if (m.t === 'emo' && Object.hasOwn(EMO, m.k)) act(p, p.e, m.k);
@@ -267,6 +273,7 @@ function aside() {
 function bubble(p, el, ms) {
   p.bub?.remove();
   p.bub = el;
+  p.size = null;
   p.until = Date.now() + ms;
   if (p === mine) {
     if (!mine.tag) {
@@ -292,32 +299,54 @@ function act(p, body, k) {
   Object.assign(body, EMO[k][1]);
   if (k === 'love') W.burst(body.x, 1.4, body.z, { n: 12, c: ['#ff7189', '#ffb0be', '#fff'], up: 2, sp: 1 });
 }
+// 나눈 말. 말을 치는 동안에만 자판 위에 보이고, 숲을 떠나면 사라진다
+function write(name, text) {
+  const line = document.createElement('p'), b = document.createElement('b'), end = log.scrollTop + log.clientHeight > log.scrollHeight - 30;
+  b.textContent = name;
+  line.append(b, text);
+  log.append(line);
+  if (log.children.length > 40) log.firstChild.remove();
+  if (end) log.scrollTop = log.scrollHeight;
+}
 export function emote(k) {
-  emos.hidden = true;
   if (!Object.hasOwn(EMO, k)) return;
   act(mine, me, k);
   send({ t: 'emo', k });
 }
 export function emotes() {
-  emos.innerHTML ||= Object.entries(EMO).map(([k, [l]]) => `<button type="button" data-a="emo" data-v="${k}"><img src="${emoPic(k)}" alt="">${l}</button>`).join('');
+  emos.innerHTML ||= Object.entries(EMO).map(([k, [l]]) => `<button type="button" data-a="emo" data-v="${k}" aria-label="${l}"><img src="${emoPic(k)}" alt=""></button>`).join('');
   emos.hidden = !emos.hidden;
 }
 form.addEventListener('submit', (e) => {
   e.preventDefault();
   const text = [...input.value.trim()].slice(0, TALK_MAX).join('');
   if (!text) return;
-  if (!conn) return toast('다시 잇는 중이에요. 잠시 뒤에 보내 주세요');
-  send({ t: 'say', m: text });
+  conn ? send({ t: 'say', m: text }) : unsent.push(text);
   speak(mine, text);
+  write('나', text);
+  log.scrollTop = log.scrollHeight;
   snd.pop();
   input.value = '';
+  go.hidden = true;
 });
 input.maxLength = TALK_MAX;
-input.addEventListener('focus', () => emos.hidden = true);
+input.addEventListener('input', () => go.hidden = !input.value.trim());
+const typing = (on) => {
+  ui.typing = on;
+  app.classList.toggle('typing', on);
+  log.scrollTop = log.scrollHeight;
+};
+input.addEventListener('focus', () => typing(true));
+input.addEventListener('blur', () => typing(false));
+// 단추를 눌러도 자판이 내려가지 않게 한다
+form.addEventListener('pointerdown', (e) => e.target.closest('button') && e.preventDefault());
+// 다른 곳을 누르면 감정표현을 접는다
+app.addEventListener('pointerdown', (e) => form.contains(e.target) || (emos.hidden = true));
 $('#live [data-a=emotes]').innerHTML = `<img src="${emoPic('joy')}" alt="">`;
 // 아이폰의 자판은 화면을 줄이지 않고 덮는다. 덮은 만큼 말하는 칸을 올린다
 const vv = parent.visualViewport;
-const lift = () => app.style.setProperty('--kb', Math.max(0, Math.round(parent.innerHeight - vv.height - vv.offsetTop)) + 'px');
+export let lifted = 0;
+const lift = () => app.style.setProperty('--kb', (lifted = Math.max(0, Math.round(parent.innerHeight - vv.height - vv.offsetTop))) + 'px');
 if (vv) for (const k of ['resize', 'scroll']) vv.addEventListener(k, lift);
 addEventListener('pagehide', () => vv && ['resize', 'scroll'].forEach((k) => vv.removeEventListener(k, lift)));
 
@@ -391,7 +420,7 @@ export function liveTags() {
       mine.tag.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
       mine.tag.style.display = ui.mode || ui.sheet ? 'none' : '';
     }
-    const w = p.bub.offsetWidth, h = p.bub.offsetHeight + 6, half = w / 2 + 8, out = x < -20 || x > app.clientWidth + 20;
+    const { w, h } = p.size ??= { w: p.bub.offsetWidth, h: p.bub.offsetHeight + 6 }, half = w / 2 + 8, out = x < -20 || x > app.clientWidth + 20;
     const mid = out ? x : clamp(x, half, app.clientWidth - half);
     p.bub.style.setProperty('--sx', (mid - x).toFixed(1) + 'px');
     all.push({ p, w, h, mid, y: p === mine ? y : y - NAME });
