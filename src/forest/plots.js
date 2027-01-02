@@ -9,7 +9,7 @@ import { btn, coin, X } from './html.js';
 import { clamp, CROPS, FLOWERS } from './models.js';
 import { ents, poke, pxz } from './scene.js';
 import { snd } from './sound.js';
-import { away, D, josa, now, S, SOON } from './state.js';
+import { away, D, josa, enrich, now, S, SOON, sprout } from './state.js';
 import { save, waterFor } from './sync.js';
 import { th } from './thumbs.js';
 import { mustGrow } from './trees.js';
@@ -29,8 +29,8 @@ const block = (i) => {
 export function plotTap(i) {
   const p = D.plots[i];
   if (away) {
-    if (!p || p.s >= FULL) return snd.pop(), toast(p ? '다 자란 작물이라 물이 필요 없어요' : '아직 심은 것이 없는 밭이에요');
-    return away.watered ? toast(host.errorText({ code: 'forest_watered' })) : pourFor(i, p);
+    if (!p || p.s >= FULL) return snd.pop(), toast(p ? '다 자란 작물이라 비료가 필요 없어요' : '아직 심은 것이 없는 밭이에요');
+    return away.watered ? toast(host.errorText({ code: 'forest_watered' })) : feedFor(i, p);
   }
   ui.sel = i;
   if (!p) {
@@ -49,21 +49,27 @@ export function plotTap(i) {
   if (p.s >= FULL) return harvest(i);
   rest(p) ? restCard(i) : waterCard(i);
 }
-// 이웃의 밭에 물을 준다. 서버가 받아 두었다가 주인이 숲을 열 때 건넨다
-async function pourFor(i, p) {
-  const who = away, again = () => away === who && (ents.forEach((e) => e.layer === 'plot' && wetness(e)), draw());
-  const was = p.until;
+// 이웃의 작물에 비료를 준다. 서버가 받아 두었다가 주인이 숲을 열 때 건넨다
+async function feedFor(i, p) {
+  const who = away, again = () => away === who && (ents.forEach((e) => e.layer === 'plot' && wetness(e)), draw()), was = { ...p }, [x, z] = pxz(i);
   who.watered = ++who.waters >= WATERS;
-  pour(i, p);
-  if (was) p.until = was - SOON * HOUR; // 자라고 있는 밭은 조금 빨리 자란다
+  enrich(p);
+  me.sow = 1;
+  me.a = Math.atan2(x - me.x, z - me.z);
+  W.burst(x, .9, z, { n: 22, c: ['#8a5f42', '#c69a61', '#74c063'], up: 1, sp: .8, size: .06, life: .8 });
+  setTimeout(() => W.burst(x, .5, z, { n: 12, c: ['#fff3b0', '#b9f08a'], up: 2, sp: .6, size: .07, g: .2, life: 1.1 }), 500);
+  snd.leaf();
+  poke(ents.find((e) => e.layer === 'plot' && e.i === i), 6);
   if (fr) fr.wave = 2;
   again();
   try {
-    const n = await waterFor(who.id, i, p.k);
-    toast(`${who.name}님의 ${CROPS[p.k].name}에 물을 주고 ${n}달란트를 받았어요`);
+    const n = await waterFor(who.id, i, p.k), left = WATERS - who.waters;
+    toast(`${CROPS[p.k].name}에 비료를 주어 ${p.until ? '' : '물을 받으면 '}${SOON}시간 빨리 자라요. ${n}달란트를 받았어요${left > 0 ? `. 이 숲에 오늘 ${left}번 더 줄 수 있어요` : ''}`, th.sack());
     draw();
   } catch (e) {
-    was ? p.until = was : delete p.until;
+    delete p.until;
+    delete p.f;
+    Object.assign(p, was);
     who.watered = e.code === 'forest_watered';
     who.waters = who.watered ? WATERS : who.waters - 1;
     again();
@@ -108,7 +114,7 @@ export function waterCard(i) {
   const p = S.plots[i], c = CROPS[p.k];
   ui.sel = i;
   card(
-    top(th.grown(p.k, p.s), c.name, STEP[p.s], '', HUE('plot' + i)) + growth(p.k, p.s)
+    top(th.grown(p.k, p.s), c.name, p.f ? `이웃의 비료로 ${p.f * SOON}시간 빨리 자라요` : STEP[p.s], '', HUE('plot' + i)) + growth(p.k, p.s)
       + `<div class="btns">${btn('물 주기', 'water', i, '', priceOf('water', 'plot'))}</div>`,
     'water',
   );
@@ -122,7 +128,7 @@ export function splash(x, z, y = .9) {
 }
 function pour(i, p) {
   const [x, z] = pxz(i);
-  p.until = now() + CROPS[p.k].rest * HOUR;
+  sprout(p);
   splash(x, z);
   poke(ents.find((e) => e.layer === 'plot' && e.i === i), 4);
 }

@@ -114,6 +114,12 @@ export const th = {
       m.rotation.y = 1.2;
       return m;
     }, { up: .2 }),
+  sack: () =>
+    W.thumb('isack', () => {
+      const m = mesh(K.sack());
+      m.rotation.y = .4;
+      return m;
+    }, { up: .2 }),
   treeOf: (k) => W.thumb('to' + k, () => K.tree(SKIES[k].leaf, 0, ''), { up: .12 }),
   wear: (k) => {
     const l = { ...S.look, sex: P.ITEMS[k].sex || S.look.sex }, hd = /^(hat|glass|ear)$/.test(P.ITEMS[k].slot);

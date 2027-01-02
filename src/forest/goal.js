@@ -2,7 +2,7 @@ import { FULL } from '../../shared/forest.js';
 import { A } from './actions.js';
 import { nearCrit } from './creatures.js';
 import { canGive, guestE } from './folk.js';
-import { churchE, rest, thirsty } from './forest.js';
+import { churchE, growing, rest } from './forest.js';
 import { CRIT, DECO, DYE, FOLK } from './models.js';
 import { ents } from './scene.js';
 import { away, D, gaveToday, ITEM, josa, MUSTN, S } from './state.js';
@@ -10,11 +10,11 @@ import { net } from './sync.js';
 import { th } from './thumbs.js';
 import { ui } from './ui-state.js';
 
-// 이웃 숲에서는 물을 주거나 색 꽃에서 염료를 얻는다
+// 이웃 숲에서는 비료를 주거나 색 꽃에서 염료를 얻는다
 function awayGoal() {
   const dye = !gaveToday().includes(away.id) && gaveToday().length < 3 && D.items.find((i) => i.t === 'flower' && i.c !== 'white');
-  if (!away.watered && D.plots.some(thirsty))
-    return [dye ? '물을 주거나 염료를 얻어 가세요' : '마른 밭에 물을 나누어 주세요', () => ents.find((e) => e.layer === 'plot' && e.tag), null, th.can()];
+  if (!away.watered && D.plots.some(growing))
+    return [dye ? '비료를 주거나 염료를 얻어 가세요' : '작물에 비료를 주어 빨리 키워 주세요', () => ents.find((e) => e.layer === 'plot' && e.tag), null, th.sack()];
   return dye ? ['색 꽃을 눌러 염료를 얻어 가세요', () => ents.find((e) => e.item === dye), null, th.flower(dye.c)] : null;
 }
 

@@ -14,7 +14,7 @@ import { nextPlot, plotTap } from './plots.js';
 import { add, BOX, clear, drop, ents, HOME, label, LAND, MUST, poke, pxz, SCALE, SEAT, TREES, Z } from './scene.js';
 import { sound } from './sound.js';
 import { away, D, FRUIT, LOOK, now, S, show } from './state.js';
-import { cells, decoMesh, glow, hex, hues, leafOf, wide } from './thumbs.js';
+import { cells, decoMesh, glow, hex, hues, leafOf, th, wide } from './thumbs.js';
 import { mustTap, treeTap } from './trees.js';
 import { ui } from './ui-state.js';
 import { drawMe, friendEnt, me } from './walk.js';
@@ -82,11 +82,13 @@ export function plotEnt(i) {
 }
 // 자라는 동안에는 흙이 젖어 짙고, 자라고 나면 물방울이 떠서 물을 달라고 알린다
 export const rest = (p) => p && p.s < FULL && p.until ? Math.max(1, p.until - now()) : 0;
+export const growing = (p) => p && p.s < FULL;
 export const thirsty = (p) => p && p.s < FULL && !p.until;
 const DROP =
   '<div class="mark sm"><i><svg width="26" height="32" viewBox="0 0 26 32"><path d="M13 2.500C17 9 23 14 23 20a10 10 0 0 1-20 0C3 14 9 9 13 2.500z" fill="#48b4e8" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></i></div>';
+const SACK = () => `<div class="mark sm"><i><img src="${th.sack()}" width="44" height="44" alt=""></i></div>`;
 export function wetness(e) {
-  const p = D.plots[e.i], w = p && rest(p) ? 1 : 0, t = thirsty(p) && (away ? !away.watered && D.plots.findIndex(thirsty) === e.i : S.step !== 1) ? 1 : 0;
+  const p = D.plots[e.i], w = p && rest(p) ? 1 : 0, t = (away ? !away.watered && D.plots.findIndex(growing) === e.i : thirsty(p) && S.step !== 1) ? 1 : 0;
   if (e.wet !== w) {
     e.wet = w;
     e.soil.geometry.dispose();
@@ -94,7 +96,7 @@ export function wetness(e) {
   }
   if ((e.dry || 0) !== t) {
     e.dry = t;
-    label(e, t ? DROP : '', 1);
+    label(e, t ? away ? SACK() : DROP : '', 1);
     return 1;
   }
 }
@@ -427,7 +429,7 @@ export function redraw(o, who) {
   if (diff('fences') || hit('fence:')) drawFences();
   if (diff('paths') || hit('path:')) W.paint();
   if (items.length || gone.length || was.plots.length !== D.plots.length || diff('paths', 'fences') || hit('rock')) drawGrass();
-  // 물방울은 물을 줄 수 있는 밭 하나에만 뜬다
+  // 비료 표시는 비료를 줄 수 있는 밭 하나에만 뜬다
   ents.forEach((e) => e.layer === 'plot' && wetness(e));
 }
 export const setSky = () => {

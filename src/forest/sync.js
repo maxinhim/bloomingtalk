@@ -61,7 +61,7 @@ export async function load(force) {
   }
   Object.assign(net, { talent: r.talent - owed(), notes: r.notes.map(noteOf), reward: r.reward, rain: r.rain, is_open: r.is_open, sale: r.sale, fire: r.fire });
   net.gifts.push(...await takeGifts(r.gifts));
-  // 이웃이 준 물을 받는다
+  // 이웃이 준 비료를 받는다
   net.helps = r.helps.filter((h) => h.id > S.help).map((h) => ({ ...h, name: plain(h.name) }));
   if (net.helps.length) {
     receive(S, net.helps);
@@ -95,7 +95,7 @@ export function gain(rule) {
   charge('gain', rule);
   return RULES[rule].amount;
 }
-// 이웃에게 물을 주고 달란트를 받는다
+// 이웃에게 비료를 주고 달란트를 받는다
 export async function waterFor(id, plot, crop) {
   const r = await host.api.waterForest({ id, plot, crop });
   net.talent = r.talent - owed();

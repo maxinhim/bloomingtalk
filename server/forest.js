@@ -34,7 +34,7 @@ const notesOf = (owner) =>
   where n.owner_id = $1 order by n.id desc limit 40`,
     [owner],
   );
-// 이웃이 준 물 가운데 숲 주인이 아직 받지 않은 것
+// 이웃이 준 비료 가운데 숲 주인이 아직 받지 않은 것
 const helpsOf = (owner) =>
   db.rows(
     `select h.id, h.plot, h.crop, a.name, (extract(epoch from h.created_at) * 1000)::bigint as at
@@ -181,7 +181,7 @@ export async function forestPeople(_a, u) {
   );
 }
 
-// 물을 주면 달란트를 받는다. 이웃마다 하루에 WATERS번까지다
+// 비료를 주면 달란트를 받는다. 이웃마다 하루에 WATERS번까지다
 export async function waterForest({ id: owner, plot, crop }, u) {
   await enter(u);
   need(within(plot, PLOTS) && priceOf('seed', String(crop)) && owner !== u.id);

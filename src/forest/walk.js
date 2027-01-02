@@ -20,6 +20,11 @@ export function drawMe() {
   me.can.position.set(.12, -.24, .14);
   me.can.visible = false;
   me.o.armR.add(me.can);
+  me.sack = mesh(K.sack());
+  me.sack.position.set(.1, -.3, .16);
+  me.sack.rotation.x = 1.9;
+  me.sack.visible = false;
+  me.o.armR.add(me.sack);
   scene.add(me.o);
 }
 export function friendEnt() {
@@ -167,9 +172,10 @@ export function pose(o, m, t, dt) {
   o.head.rotation.x = m.bow ? .38 : 0;
   o.torso.scale.y = 1 + idle * .5;
   m.pour = Math.max(0, (m.pour || 0) - dt);
+  m.sow = Math.max(0, (m.sow || 0) - dt);
   m.wave = Math.max(0, (m.wave || 0) - dt);
   m.lift = Math.max(0, (m.lift || 0) - dt);
-  o.armR.rotation.x = m.pour ? -1.25 : m.lift ? -2.7 : m.wave ? 1 : k * .8;
+  o.armR.rotation.x = m.sow ? -1.3 + Math.sin(t * 22) * .18 : m.pour ? -1.25 : m.lift ? -2.7 : m.wave ? 1 : k * .8;
   o.armR.rotation.z = m.wave ? 2.5 + Math.sin(t * 14) * .3 : 0;
   o.armL.rotation.x = m.lift ? -2.7 : o.armL.rotation.x;
   // 두 손을 앞으로 모은다. 손뼉을 칠 때는 벌렸다 모은다
@@ -185,7 +191,8 @@ export function pose(o, m, t, dt) {
     o.armR.rotation.z = q;
   } else { o.armL.rotation.z = 0; }
   if (m.can) m.can.visible = m.pour > 0;
-  const free = !(m.fold || m.clap || m.cheer || m.wave || m.pour || m.lift); // 감정표현은 춤추거나 앉아서도 한다
+  if (m.sack) m.sack.visible = m.sow > 0;
+  const free = !(m.fold || m.clap || m.cheer || m.wave || m.pour || m.sow || m.lift); // 감정표현은 춤추거나 앉아서도 한다
   if (m.arm && free) (m.arm > 0 ? o.armR : o.armL).rotation.z = .75 * m.arm; // 손잡은 쪽 팔을 든다
   if (m.act === 'sit') {
     if (o.legL) o.legL.rotation.x = o.legR.rotation.x = o.long ? -1.1 : -1.4;
