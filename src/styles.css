@@ -762,6 +762,7 @@ form .pair .f{padding:14px 12px}
 .ridecard .needbar>b{font-size:var(--f24)}
 nav i{position:relative}
 nav .dot{top:-5px;right:auto;left:16px;font-style:normal;letter-spacing:0}
+nav .dot.new{top:-1px;right:auto;left:20px}
 .vehicle+.asks,.push+.asks,.mine+.asks{border-top:8px solid var(--fill)}
 .vehicle+.mine{margin-top:16px}
 .tthead h2{font-size:var(--f20);font-weight:700;letter-spacing:-.03em}
@@ -882,6 +883,7 @@ nav .dot{top:-5px;right:auto;left:16px;font-style:normal;letter-spacing:0}
 
 /* 각종투표 */
 .tab .un{margin-left:5px}
+.tab .un.new{display:inline-block;min-width:0;width:9px;height:9px;padding:0;vertical-align:middle}
 .pollrow{display:flex;align-items:center;gap:12px;width:calc(100% + 32px);margin:0 -16px;padding:16px;border-bottom:1px solid var(--rule);text-align:left;line-height:1.5}
 .pollrow>span{flex:1}
 .pollrow>span>*{display:block}

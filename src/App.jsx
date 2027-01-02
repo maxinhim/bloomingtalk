@@ -41,7 +41,7 @@ const loadFont = () => {
 export default function App() {
   // undefined는 확인하는 중, null은 로그인하지 않은 상태
   const [me, setMe] = useState(undefined);
-  const [badges, setBadges] = useState({ unread: 0, messages: 0, pending: 0, waiting: 0, polls: 0, talent: 0, talent_new: false, gift_new: 0 });
+  const [badges, setBadges] = useState({ unread: 0, messages: 0, pending: 0, waiting: 0, polls: 0, notice_new: false, talent: 0, talent_new: false, gift_new: 0 });
   const [failed, setFailed] = useState(null);
   const [font, setFont] = useState(loadFont);
   const [toast, setToast] = useState(null);
@@ -244,7 +244,9 @@ function Main() {
           {TABS.map(([key, k]) => (
             <button key={key} aria-current={key === (inMorning ? 'morning' : NEWS.includes(page) ? 'home' : page === 'settings' ? 'mypage' : page) ? 'page' : undefined}
               onClick={() => (key === page ? document.querySelector('main')?.scrollTo(0, 0) : go(key))}>
-              <i><Icon name={k.icon} size={26} />{key === 'home' && badges.waiting > 0 && <span className="dot" aria-label={`배정할 인원 ${badges.waiting}명`}>{badges.waiting > 99 ? '99+' : badges.waiting}</span>}</i>{k.name}
+              <i><Icon name={k.icon} size={26} />{key === 'home' && (badges.waiting > 0
+                ? <span className="dot" aria-label={`배정할 인원 ${badges.waiting}명`}>{badges.waiting > 99 ? '99+' : badges.waiting}</span>
+                : badges.notice_new && <span className="dot new" role="img" aria-label="새 광고" />)}</i>{k.name}
             </button>
           ))}
         </nav>
