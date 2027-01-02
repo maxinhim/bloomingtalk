@@ -112,7 +112,7 @@ export default function NoticeForm({ adding }) {
             <input className="f" id="week" type="date" required value={d.week} onChange={(e) => edit(() => ({ week: e.target.value }))} />
             {adding && d.week === was.current.week && <p className="t how after">{monthDay(d.week)} 주보는 이미 올라와 있어요. 올리면 이 내용으로 바뀌어요.</p>}
             <p className="lab">광고 {d.items.length > 0 && `${d.items.length}개`}</p>
-            <p className="t how">내용을 <b>12월 31일 밤 11시. 본교회당.</b>처럼 날짜로 시작하면 ‘일정’에, 아니면 ‘알려드려요’에 나와요</p>
+            <p className="t how"><b>12월 31일</b>이나 <b>12/31</b>처럼 날짜가 있으면 ‘일정’에, 없으면 ‘알려드려요’에 나와요. 날짜가 여러 개면 광고를 나눠 적어주세요</p>
             {d.items.map((x, i) => (
               <div className="ad" key={x.key}>
                 <input {...wrong.on(`ad-${x.key}`)} aria-label={`광고 ${i + 1} 제목`} placeholder="제목" maxLength={60} value={x.title} onChange={(e) => change(x.key, { title: e.target.value })} />
