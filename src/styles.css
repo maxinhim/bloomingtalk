@@ -985,6 +985,9 @@ header h1 .to{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsi
 .days li{display:grid;justify-items:center;gap:4px;color:var(--sub);font-size:var(--f14)}
 .days i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--fill);color:var(--onbrand)}
 .days :is(.done,.filled) i{background:var(--brand)}
+.days.seven{gap:4px}
+.days.seven i{width:36px;height:36px}
+.days.seven .filled i{opacity:.45}
 .days .today i{background:none;box-shadow:inset 0 0 0 2px var(--brand)}
 .days .today{color:var(--brand);font-weight:700}
 button.rule{width:100%;text-align:left}

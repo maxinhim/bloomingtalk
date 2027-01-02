@@ -1,5 +1,5 @@
 import { RULES } from '../shared/talent.js';
-import { bonusAt, readStreak, STREAK_KINDS } from '../shared/streak.js';
+import { bonusAt, readStreak, STREAK_KINDS, WEEKEND_KINDS } from '../shared/streak.js';
 import { tx } from './db.js';
 import { need } from './fail.js';
 import { notify } from './push.js';
@@ -49,16 +49,17 @@ const daysOf = (q, user, kind, day) => q.one(`select t.today, array(select disti
     from (select coalesce($3::date, ${TODAY}) as today) t`, [user, kind, day]);
 export async function streakOf(q, user, kind, day = null) {
   const { today, days } = await daysOf(q, user, kind, day);
-  return readStreak(days, today);
+  return readStreak(days, today, WEEKEND_KINDS.includes(kind));
 }
 
-// 묵상이나 감사일기로 달란트를 받은 뒤에 부른다. 이 글로 그 종류의 날수가 늘었을 때만, 그래서 종류마다 하루에 한 번만 연속 보너스를 준다. 주말 글에는 주지 않는다.
+// 묵상이나 감사일기로 달란트를 받은 뒤에 부른다. 이 글로 그 종류의 날수가 늘었을 때만, 그래서 종류마다 하루에 한 번만 연속 보너스를 준다. 묵상은 주말 글에 주지 않는다.
 // day는 글의 날짜다. 그날을 뺀 기록과 견주므로, 글을 지우고 다시 써도 처음과 같은 보너스를 준다
 export async function payStreak(q, user, kind, day) {
   const { today, days } = await daysOf(q, user, kind, day);
-  const { count, weekend } = readStreak(days, today);
-  const grew = count > readStreak(days.filter((d) => d !== today), today).count;
-  const bonus = grew && !weekend ? bonusAt(count) : 0;
+  const weekends = WEEKEND_KINDS.includes(kind);
+  const { count, weekend } = readStreak(days, today, weekends);
+  const grew = count > readStreak(days.filter((d) => d !== today), today, weekends).count;
+  const bonus = grew && (!weekend || weekends) ? bonusAt(count) : 0;
   if (bonus) await record(q, user, bonus, `${STREAK_KINDS[kind]} ${count}일 연속 보너스`, 'streak', day);
   return { count, grew, bonus };
 }
