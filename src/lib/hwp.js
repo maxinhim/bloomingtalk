@@ -1,10 +1,12 @@
-// 한글 파일(HWP 5.0)에서 글자만 문단 순서대로 읽는다
+// 한글 파일(HWP 5.0)에서 글자와 글자 크기를 문단 순서대로 읽는다
 import { inflateSync } from 'fflate';
 
 const END = 0xfffffffa; // 이 값부터는 구역 번호가 아니라 끝 표시다
+const CHAR_SHAPE = 21;
 const PARA_SHAPE = 25;
 const PARA_HEADER = 66;
 const PARA_TEXT = 67;
+const PARA_CHAR_SHAPE = 68;
 
 // HWP는 여러 파일을 담은 OLE 묶음이다. '경로 -> 내용을 읽는 함수'로 돌려준다
 function openOle(buffer) {
@@ -99,25 +101,45 @@ export function counter() {
   };
 }
 
+// 한 문단에서 가장 많은 글자에 쓰인 크기. 기록에는 '몇 번째 글자부터 어떤 글자 모양'이 차례로 적혀 있다
+function mainSize({ view, at, length }, total, sizes) {
+  const parts = Array.from({ length: length >> 3 }, (_, i) => ({ from: view.getUint32(at + i * 8, true), size: sizes[view.getUint32(at + i * 8 + 4, true)] ?? 0 }));
+  const count = {};
+  parts.forEach((p, i) => { count[p.size] = (count[p.size] ?? 0) + (parts[i + 1]?.from ?? total) - p.from; });
+  return Number(Object.keys(count).sort((a, b) => count[b] - count[a])[0] ?? 0);
+}
+
+// { text, size } 줄로 돌려준다
 export function readHwp(buffer, heads = false) {
   const files = openOle(buffer);
   const flags = files.FileHeader()[36];
   // 암호나 배포용 잠금이 걸린 파일은 본문이 암호화되어 있다
   if (flags & 6) throw Object.assign(new Error('locked'), { code: 'locked' });
   const open = (name) => (flags & 1 ? inflateSync(files[name]()) : files[name]());
-  const shapes = heads ? [...records(open('DocInfo'))].filter((r) => r.kind === PARA_SHAPE)
+  const info = [...records(open('DocInfo'))];
+  const sizes = info.filter((r) => r.kind === CHAR_SHAPE).map(({ view, at }) => view.getInt32(at + 42, true) / 100);
+  const shapes = heads ? info.filter((r) => r.kind === PARA_SHAPE)
     .map(({ view, at }) => ({ type: (view.getUint32(at, true) >>> 23) & 3, level: (view.getUint32(at, true) >>> 25) & 7, list: view.getUint16(at + 30, true) })) : [];
   const number = counter();
   const sections = Object.keys(files).filter((n) => /^BodyText\/Section\d+$/.test(n)).sort((a, b) => a.slice(16) - b.slice(16));
   return sections.flatMap((name) => {
     const lines = [];
     let shape;
-    for (const { kind, view, at, length } of records(open(name))) {
+    let latest = [];
+    for (const record of records(open(name))) {
+      const { kind, view, at, length } = record;
       if (kind === PARA_HEADER) shape = shapes[view.getUint16(at + 8, true)];
+      if (kind === PARA_CHAR_SHAPE) {
+        const size = mainSize(record, latest.total, sizes);
+        latest.forEach((l) => { l.size = size; });
+        latest = [];
+      }
       if (kind !== PARA_TEXT) continue;
       const text = paragraph(view, at, length);
-      lines.push(...((shape?.type && text.trim() ? number(shape.type, shape.level, shape.list) : '') + text).split('\n'));
+      latest = ((shape?.type && text.trim() ? number(shape.type, shape.level, shape.list) : '') + text).split('\n').map((t) => ({ text: t, size: 0 }));
+      latest.total = length / 2;
+      lines.push(...latest);
     }
-    return lines.map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    return lines.map((l) => ({ ...l, text: l.text.replace(/\s+/g, ' ').trim() })).filter((l) => l.text);
   });
 }
