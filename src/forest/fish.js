@@ -6,15 +6,16 @@ import { addDye } from './folk.js';
 import { btn, coin, X } from './html.js';
 import * as K from './models.js';
 import { BAITS, clamp, CRIT, FLOWERS, mesh, rnd, SEA } from './models.js';
-import { cmOf, dyesOf, newReel, slip, speedOf, tug, WAIT } from './reel.js';
+import { cmOf, dyesOf, newReel, slip, speedOf, tug, WAIT, zoneOf } from './reel.js';
 import { scene } from './scene.js';
 import { snd } from './sound.js';
 import { peers, send } from './live.js';
 import { away, josa, pick, S } from './state.js';
 import { save } from './sync.js';
 import { th } from './thumbs.js';
+import { cv } from './touch.js';
 import { ui } from './ui-state.js';
-import { bagHop, card, cardAt, closeCard, draw, got, pay, toast, top, view } from './ui.js';
+import { bagHop, card, cardAt, closeCard, draw, got, pay, still, toast, top, view } from './ui.js';
 import { goTo, me } from './walk.js';
 import * as W from './world.js';
 
@@ -94,25 +95,53 @@ function ready() {
   snd.leaf();
   waiting('물고기를 기다리고 있어요');
 }
+const SAY = ['빠르게 연타하세요!', '좋아요! 계속 연타!', '거의 다 잡았어요!'];
+const buzz = (v) => {
+  try {
+    navigator.vibrate?.(v);
+  } catch {}
+};
+// 게이지의 색과 흔들림. 감길수록 초록에서 노랑, 빨강으로 바뀌고 더 세게 흔들린다
+function gauge(t) {
+  const { g, n } = f.r, s = box.querySelector('.rl s'), z = zoneOf(g + (f.zone === 2 ? .04 : 0)), h = (still ? 0 : 1) * (1 + g * 5 + f.jerk * 3);
+  s.style.width = g * 100 + '%';
+  s.style.background = `hsl(${Math.round(g < .45 ? 140 - clamp((g - .25) / .2) * 50 : g < .75 ? 90 - clamp((g - .45) / .1) * 42 - clamp((g - .6) / .15) * 24 : 24 - clamp((g - .75) / .08) * 20)} 88% ${g < .45 ? 42 : 50}%)`;
+  s.parentNode.style.transform = `translate(${(Math.sin(t * 61) * h * .7).toFixed(1)}px,${(Math.sin(t * 47) * h * .5).toFixed(1)}px) rotate(${(Math.sin(t * 53) * h * .12).toFixed(2)}deg)`;
+  if (!still) cv.style.transform = `translate(${(Math.sin(t * 43) * h * .5).toFixed(1)}px,${(Math.sin(t * 37) * h * .5).toFixed(1)}px) scale(1.03)`;
+  if (n) box.querySelector('.rl small').textContent = `${n}번 연타`;
+  const say = g < .14 ? '줄이 풀리고 있어요!' : SAY[z], b = box.querySelector('.rl b');
+  if (b.textContent !== say) b.textContent = say;
+  if (z === f.zone) return;
+  f.zone = z;
+  box.dataset.z = z;
+  const p = box.querySelector('.hot');
+  p.className = 'hot';
+  p.innerHTML = z === 2 ? '더 빨리<br>연타하세요!!!' : '';
+  if (z === 2) snd.rush(), buzz([60, 40, 60, 40, 120]);
+}
 function bite() {
   document.activeElement?.blur(); // 말을 치고 있었으면 자판을 내린다
   closeCard();
   app.classList.add('reeling');
-  Object.assign(f, { phase: 'reel', t: 0, r: newReel(), at: performance.now() });
+  Object.assign(f, { phase: 'reel', t: 0, r: newReel(), at: performance.now(), zone: 0 });
+  ui.eyes = { x: me.x, z: me.z, near: 1 };
   W.burst(f.x, -.1, f.z, { n: 22, c: SPLASH, up: 3, sp: 1.5, size: .08 });
   snd.bite();
-  try {
-    navigator.vibrate?.(180);
-  } catch {}
-  const b = (s) => `<button class="reel ${s}" type="button">릴 감기</button>`;
-  box.innerHTML = `<div class="rl" role="status"><b>입질이 왔어요!</b><u><s></s></u><small>양쪽 버튼을 빠르게 눌러 주세요</small></div>${b('l')}${b('r')}`;
+  buzz([200, 80, 200]);
+  const b = (s) => `<button class="reel ${s}" type="button"><b>연타!</b>릴 감기</button>`;
+  box.innerHTML = `<div class="rush"></div><div class="rl"><b role="status">${SAY[0]}</b><u><s></s></u><small>양쪽 빨간 버튼을 번갈아 눌러요</small></div><p class="hot bit">입질이다!</p>${b('l')}${b('r')}`;
 }
 function pull(el) {
   if (f?.phase !== 'reel') return;
   tug(f.r);
   f.jerk = 1;
   snd.reel(f.r.g);
-  el?.animate([{ transform: 'scale(.88)' }, { transform: 'scale(1)' }], 110);
+  buzz(f.zone === 2 ? 35 : 15);
+  if (!el) return;
+  el.animate([{ transform: 'scale(.86)' }, { transform: 'scale(1)' }], 110);
+  const i = document.createElement('i');
+  i.onanimationend = () => i.remove();
+  el.append(i);
 }
 // 여러 손가락으로 번갈아 눌러도 모두 세도록 닿는 순간을 센다
 box.addEventListener('pointerdown', (e) => {
@@ -141,7 +170,12 @@ function newRig() {
   scene.add(g.rod, g.bob, g.line);
   return g;
 }
+const calm = () => {
+  cv.style.transform = '';
+  delete box.dataset.z;
+};
 function clear() {
+  calm();
   toss(...Object.values(f.rig ?? {}), f.o);
   f = null;
   me.rod = 0;
@@ -178,7 +212,9 @@ function land() {
   f.rig = null;
   me.rod = 0;
   app.classList.remove('reeling');
-  box.innerHTML = '';
+  calm();
+  ui.eyes = { x: (me.x + f.x) / 2, z: (me.z + f.z) / 2 };
+  box.innerHTML = '<p class="hot won">잡았다!</p>';
   W.burst(f.x, -.1, f.z, { n: 30, c: SPLASH, up: 4, sp: 2, size: .09 });
   snd.water();
   save();
@@ -327,12 +363,11 @@ export function fishStep(dt, t) {
     x += (me.x - x) * k + Math.sin(t * 7) * .13;
     z += (me.z - z) * k + Math.cos(t * 5.3) * .1;
     y = Math.max(WATER, WATER - .1 + k * .2) + Math.sin(t * 19) * .03;
-    tilt = .5 - f.jerk * .22 + Math.sin(t * 23) * .03;
+    tilt = .5 - f.jerk * .22 + Math.sin(t * 23) * (.03 + f.r.g * .05);
+    if (!still) me.o.rotation.z = Math.sin(t * 31) * (.02 + f.r.g * .05); // 물고기에게 끌려 버틴다
     sag = .02;
-    if (rnd() < dt * 14) W.burst(x, -.12, z, { n: 2, c: SPLASH, up: 1.7, sp: .9, size: .06, life: .6 });
-    const s = box.querySelector('.rl s');
-    s.style.width = f.r.g * 100 + '%';
-    s.className = f.r.g < .2 ? 'low' : '';
+    if (rnd() < dt * (14 + f.r.g * 22)) W.burst(x, -.12, z, { n: 2, c: SPLASH, up: 1.7 + f.r.g * 1.6, sp: .9, size: .06, life: .6 });
+    gauge(t);
     if (r) return r > 0 ? land() : lose();
   } else {
     leap(f.o, me, x, z, .9 + f.q * .6, f.t, t);

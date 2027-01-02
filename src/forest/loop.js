@@ -209,11 +209,14 @@ export function frame(ms) {
   }
   // 카메라는 나를 따라오고, 판이 열리면 위쪽 빈 곳에 내가 보이게 비킨다
   // 물들일 때는 물들일 것을 카드 위 빈 곳 한가운데에 보여 준다
+  const near = ui.eyes?.near; // 입질이 오면 나를 크게 비춘다
   const ae = ui.card === 'tint' && ui.aim && (entOf(ui.aim) ?? (ui.aim.at && { x: ui.aim.at[0], z: ui.aim.at[1], tiny: 1 })),
     lk = /^(look|church|board|write)$/.test(ui.sheet),
     [cx, cz] = spotOf('church'),
     [hx, hz] = spotOf('hall'),
-    ta = ui.sheet === 'church'
+    ta = near
+      ? [me.x, .8, me.z, .27]
+      : ui.sheet === 'church'
       ? [cx, 1.45, cz + .1, .6]
       : /board|write/.test(ui.sheet)
       ? [hx + .1, .95, hz + .1, .52]
@@ -231,7 +234,7 @@ export function frame(ms) {
       : ui.card === 'water' || ui.card === 'say' || ui.mode === 'fish'
       ? .8
       : 1;
-  zoomW += (z - zoomW) * Math.min(1, dt * 4);
+  zoomW += (z - zoomW) * Math.min(1, dt * (near ? 7 : 4));
   const base = W.eye.zoom;
   W.eye.zoom = base * zoomW;
   const seen = ui.typing ? app.clientHeight - lifted : 0;
@@ -239,8 +242,8 @@ export function frame(ms) {
     const y = W.toScreen(me.x, .8, me.z)[1];
     W.look(me.x * .92, W.eye.z + clamp((y - seen * .52) / (W.unit() * .62), -4, 4), dt);
   } else if (ta) {
-    const y = W.toScreen(ta[0], ta[1], ta[2])[1], to = lk ? (66 + sheetEl.offsetTop) / 2 : (118 + cardEl.offsetTop) / 2;
-    W.look(ta[0] * (lk ? 1 : .92), W.eye.z + clamp((y - to) / (W.unit() * .62), -4, 4), dt);
+    const y = W.toScreen(ta[0], ta[1], ta[2])[1], to = near ? cv.clientHeight * .53 : lk ? (66 + sheetEl.offsetTop) / 2 : (118 + cardEl.offsetTop) / 2;
+    W.look(ta[0] * (lk || near ? 1 : .92), W.eye.z + clamp((y - to) / (W.unit() * .62), -4, 4), dt);
   } else { W.look(c.x * (ui.mode === 'brush' ? .7 : .92), c.z * .92 + (half ? (ui.sheet === 'deco' ? 4.6 : 5.3) * zoomW : ui.card ? 1.1 : .2), dt); }
   W.step(still ? 0 : dt, t);
   if (!(tick++ % 20)) {
