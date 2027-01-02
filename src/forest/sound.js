@@ -139,7 +139,9 @@ export const snd = {
     play(M.water[0], { v: .16, rate: 1.15 });
     [76, 84, 88].forEach((m, i) => mar(m, .2, i * .08));
   }),
-  // 빨간 구간에 들어서면 몰아치는 소리
+  // 마지막 3초를 센다
+  count: one((n) => mar(n > 1 ? 72 : 79, .26)),
+  // 빨간 구간에서 낚았을 때
   rush: one(() => [67, 72, 76, 79, 84].forEach((m, i) => mar(m, .2, i * .06))),
   // 줄이 감길수록 음이 높아진다
   reel: one((g) => mar(64 + Math.round(g * 24), .1, 0, .12)),

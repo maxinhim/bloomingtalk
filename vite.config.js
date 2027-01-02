@@ -12,7 +12,7 @@ const serveApi = ({ middlewares, config, httpServer }) => {
   import(pathToFileURL(`${config.root}/server/live.js`).href).then(({ attach }) => attach(httpServer));
   middlewares.use('/api', async (req, res) => {
     const name = new URL(req.url, 'http://x').pathname.slice(1);
-    const handler = ['rpc', 'photo'].includes(name) && (await import(pathToFileURL(`${config.root}/api/${name}.js`).href))[req.method];
+    const handler = ['rpc', 'photo', 'cron'].includes(name) && (await import(pathToFileURL(`${config.root}/api/${name}.js`).href))[req.method];
     if (!handler) return res.writeHead(404).end();
     const chunks = [];
     for await (const c of req) chunks.push(c);

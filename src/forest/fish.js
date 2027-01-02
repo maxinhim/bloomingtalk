@@ -1,17 +1,19 @@
 import { Group, Vector3 } from 'three';
+import { sizeOf } from '../../shared/fish.js';
 import { priceOf } from '../../shared/forest.js';
 import { app } from './dom.js';
 import { HUE } from './dye.js';
+import { fishPic } from './files.js';
 import { addDye } from './folk.js';
 import { btn, coin, X } from './html.js';
 import * as K from './models.js';
 import { BAITS, clamp, CRIT, FLOWERS, mesh, rnd, SEA } from './models.js';
-import { cmOf, dyesOf, newReel, slip, speedOf, tug, WAIT, zoneOf } from './reel.js';
+import { fights, newReel, RED, slip, TIME, tug, WAIT, YELLOW, zoneOf } from './reel.js';
 import { scene } from './scene.js';
 import { snd } from './sound.js';
 import { peers, send } from './live.js';
 import { away, josa, pick, S } from './state.js';
-import { save } from './sync.js';
+import { catchFish, save } from './sync.js';
 import { th } from './thumbs.js';
 import { cv } from './touch.js';
 import { ui } from './ui-state.js';
@@ -20,7 +22,8 @@ import { goTo, me } from './walk.js';
 import * as W from './world.js';
 
 // ── 낚시 ──
-// 바다를 누르면 미끼를 사서 던진다. 입질이 오면 양쪽의 릴 감기를 빠르게 눌러 잡는다. 규칙의 숫자는 reel.js에 있다
+// 바다를 누르면 미끼를 사서 던진다. 입질이 오면 10초 동안 릴 감기를 눌러 게이지를 맞추고, 10초가 되는 순간 게이지가 있는 구간에 따라 크기가 정해진다.
+// 규칙의 숫자는 reel.js와 shared/fish.js에 있다
 const WATER = -.2, SPLASH = ['#fff', '#cdeffb'];
 const eaters = (b) => SEA.filter((k) => CRIT[k].bait === b);
 let at = [0, 7]; // 누른 바다의 자리
@@ -50,7 +53,7 @@ export function shoreWith(body, lead) {
 const cost = (b) => S.baits[b] > 0 ? `선물 ${S.baits[b]}개` : coin + priceOf('bait', b);
 export function baitCard() {
   card(
-    `<div class="top"><div class="tt"><b>어떤 미끼를 쓸까요?</b><small>빠르게 감을수록 큰 물고기가 잡혀요</small></div>${X}</div><div class="pick">${
+    `<div class="top"><div class="tt"><b>어떤 미끼를 쓸까요?</b><small>10초가 될 때 빨간 칸에 맞추면 큰 물고기가 잡혀요</small></div>${X}</div><div class="pick">${
       Object.entries(BAITS).map(([b, name]) => {
         const ks = eaters(b), met = ks.filter((k) => S.book.bug[k]).length;
         return `<button class="it" data-a="cast" data-v="${b}"><img class="th" src="${th.bait(b)}" alt="">${name}<span class="pr">${cost(b)}</span><span class="hues">${
@@ -63,7 +66,7 @@ export function baitCard() {
 }
 
 // 아주 큰 물고기는 드물게, 아직 못 만난 물고기는 자주 문다
-const choose = (b) => pick(eaters(b).flatMap((k) => Array((CRIT[k].cm[1] >= 300 ? 1 : 3) * (S.book.bug[k] ? 1 : 2)).fill(k)));
+const choose = (b) => pick(eaters(b).flatMap((k) => Array((CRIT[k].rare ? 1 : 3) * (S.book.bug[k] ? 1 : 2)).fill(k)));
 const ahead = (d) => {
   const a = Math.atan2(at[1], at[0]), r = W.edge(a) + d;
   return [Math.cos(a) * r, Math.sin(a) * r];
@@ -95,48 +98,54 @@ function ready() {
   snd.leaf();
   waiting('물고기를 기다리고 있어요');
 }
-const SAY = ['빠르게 연타하세요!', '좋아요! 계속 연타!', '거의 다 잡았어요!'];
+const band = ([a, b], c) => `<i class="${c}" style="left:${a * 100}%;width:${(b - a) * 100}%"></i>`;
 const buzz = (v) => {
   try {
     navigator.vibrate?.(v);
   } catch {}
 };
-// 게이지의 색과 흔들림. 감길수록 초록에서 노랑, 빨강으로 바뀌고 더 세게 흔들린다
+// 게이지는 시간이 갈수록 세게 흔들린다. 마지막 3초는 크게 센다
 function gauge(t) {
-  const { g, n } = f.r, s = box.querySelector('.rl s'), z = zoneOf(g + (f.zone === 2 ? .04 : 0)), h = (still ? 0 : 1) * (1 + g * 5 + f.jerk * 3);
-  s.style.width = g * 100 + '%';
-  s.style.background = `hsl(${Math.round(g < .45 ? 140 - clamp((g - .25) / .2) * 50 : g < .75 ? 90 - clamp((g - .45) / .1) * 42 - clamp((g - .6) / .15) * 24 : 24 - clamp((g - .75) / .08) * 20)} 88% ${g < .45 ? 42 : 50}%)`;
-  s.parentNode.style.transform = `translate(${(Math.sin(t * 61) * h * .7).toFixed(1)}px,${(Math.sin(t * 47) * h * .5).toFixed(1)}px) rotate(${(Math.sin(t * 53) * h * .12).toFixed(2)}deg)`;
-  if (!still) cv.style.transform = `translate(${(Math.sin(t * 43) * h * .5).toFixed(1)}px,${(Math.sin(t * 37) * h * .5).toFixed(1)}px) scale(1.03)`;
-  if (n) box.querySelector('.rl small').textContent = `${n}번 연타`;
-  const say = g < .14 ? '줄이 풀리고 있어요!' : SAY[z], b = box.querySelector('.rl b');
+  const { g } = f.r, k = f.r.t / TIME, z = zoneOf(g), h = (still ? 0 : 1) * (.5 + k * 2 + f.jerk + (fights(f.r) ? 4 : 0)), u = box.querySelector('.rl u'), left = Math.ceil(TIME - f.r.t);
+  u.querySelector('s').style.width = u.querySelector('em').style.left = g * 100 + '%';
+  u.style.transform = `translate(${(Math.sin(t * 61) * h * .6).toFixed(1)}px,${(Math.sin(t * 47) * h * .5).toFixed(1)}px) rotate(${(Math.sin(t * 53) * h * .1).toFixed(2)}deg)`;
+  if (!still) cv.style.transform = `translate(${(Math.sin(t * 43) * h * .6).toFixed(1)}px,${(Math.sin(t * 37) * h * .6).toFixed(1)}px) scale(1.03)`;
+  const say = z === 2 ? '지금이에요! 그대로!' : g > YELLOW[1] ? '너무 높아요! 잠깐 쉬세요' : g > RED[1] ? '조금만 내리세요!' : z ? '조금만 더!' : g > .5 ? '빨간 칸에 맞추세요!' : '빠르게 연타하세요!', b = box.querySelector('.rl b');
   if (b.textContent !== say) b.textContent = say;
-  if (z === f.zone) return;
-  f.zone = z;
-  box.dataset.z = z;
-  const p = box.querySelector('.hot');
-  p.className = 'hot';
-  p.innerHTML = z === 2 ? '더 빨리<br>연타하세요!!!' : '';
-  if (z === 2) snd.rush(), buzz([60, 40, 60, 40, 120]);
+  if (z !== f.zone) {
+    if (z === 2) buzz(40);
+    f.zone = u.dataset.z = z;
+  }
+  if (left === f.left) return;
+  f.left = left;
+  box.querySelector('small b').textContent = left;
+  box.dataset.z = left <= 3 ? 2 : left <= 6 ? 1 : 0;
+  if (left > 3 || !left) return;
+  const p = document.createElement('p');
+  p.className = 'hot num';
+  p.textContent = left;
+  box.querySelector('.hot').replaceWith(p);
+  snd.count(left);
+  buzz(50);
 }
 function bite() {
   document.activeElement?.blur(); // 말을 치고 있었으면 자판을 내린다
   closeCard();
   app.classList.add('reeling');
-  Object.assign(f, { phase: 'reel', t: 0, r: newReel(), at: performance.now(), zone: 0 });
+  Object.assign(f, { phase: 'reel', t: 0, r: newReel(), at: performance.now(), zone: 0, left: TIME });
   ui.eyes = { x: me.x, z: me.z, near: 1 };
   W.burst(f.x, -.1, f.z, { n: 22, c: SPLASH, up: 3, sp: 1.5, size: .08 });
   snd.bite();
   buzz([200, 80, 200]);
   const b = (s) => `<button class="reel ${s}" type="button"><b>연타!</b>릴 감기</button>`;
-  box.innerHTML = `<div class="rush"></div><div class="rl"><b role="status">${SAY[0]}</b><u><s></s></u><small>양쪽 빨간 버튼을 번갈아 눌러요</small></div><p class="hot bit">입질이다!</p>${b('l')}${b('r')}`;
+  box.innerHTML = `<div class="rush"></div><div class="rl"><b role="status">빨간 칸에 맞추세요!</b><u><s></s>${band(YELLOW, 'y')}${band(RED, 'r')}<em></em></u><small><b>10</b>초 남았어요</small></div><p class="hot bit">입질이다!</p>${b('l')}${b('r')}`;
 }
 function pull(el) {
   if (f?.phase !== 'reel') return;
   tug(f.r);
   f.jerk = 1;
   snd.reel(f.r.g);
-  buzz(f.zone === 2 ? 35 : 15);
+  buzz(15);
   if (!el) return;
   el.animate([{ transform: 'scale(.86)' }, { transform: 'scale(1)' }], 110);
   const i = document.createElement('i');
@@ -196,17 +205,22 @@ function lose() {
   const { b } = f;
   unfish();
   snd.bonk();
-  got(th.bait(b), '물고기가 도망갔어요', '<span class="lost">양쪽 버튼을 더 빠르게 눌러 보세요</span>', again(b));
+  got(th.bait(b), '물고기가 도망갔어요', '<span class="lost">버튼을 눌러 게이지를 올려 보세요</span>', again(b));
 }
-// 잡은 것은 물에서 튀어 오르는 동안 도감과 소지품에 먼저 넣는다
+// 잡은 것은 물에서 튀어 오르는 동안 도감과 소지품에 먼저 넣고, 크기는 서버에서 받는다
 function land() {
-  const { k } = f, c = CRIT[k], q = clamp(speedOf(f.r) + rnd(-.06, .06)), cm = cmOf(c.cm, q), n = dyesOf(q), best = S.book.size[k] || 0;
+  const { k } = f, c = CRIT[k], zone = zoneOf(f.r.g), my = f;
   if (!S.book.bug[k]) S.fresh.push(k);
-  Object.assign(f, { phase: 'jump', t: 0, cm, n, best, neu: !S.book.bug[k], o: K.crit(k), q });
+  Object.assign(f, { phase: 'jump', t: 0, zone, best: S.book.size[k] || 0, neu: !S.book.bug[k], o: K.crit(k) });
   S.book.bug[k] = (S.book.bug[k] || 0) + 1;
-  S.book.size[k] = Math.max(best, cm);
-  addDye(c.c, n);
-  send({ t: 'do', k: 'caught', f: k, cm });
+  addDye(c.c, zone + 1);
+  // 답이 늦거나 오지 않으면 여기서 크기를 정하고 순위에는 올리지 않는다
+  Promise.race([catchFish(k, zone), new Promise((_, no) => setTimeout(no, 6000))]).catch(() => ({ cm: sizeOf(zone) })).then((r) => {
+    my.got = r;
+    S.book.size[k] = Math.max(S.book.size[k] || 0, r.cm);
+    send({ t: 'do', k: 'caught', f: k, cm: r.cm });
+    save();
+  });
   scene.add(f.o);
   toss(...Object.values(f.rig));
   f.rig = null;
@@ -214,24 +228,28 @@ function land() {
   app.classList.remove('reeling');
   calm();
   ui.eyes = { x: (me.x + f.x) / 2, z: (me.z + f.z) / 2 };
-  box.innerHTML = '<p class="hot won">잡았다!</p>';
+  box.innerHTML = `<p class="hot won">${['잡았다!', '큰 놈이다!', '월척이다!'][zone]}</p>`;
   W.burst(f.x, -.1, f.z, { n: 30, c: SPLASH, up: 4, sp: 2, size: .09 });
   snd.water();
+  if (zone === 2) snd.rush();
   save();
 }
+const CARD = ['green', 'yellow', 'red'];
 function show() {
-  const { b, k, cm, n, best, neu } = f, c = CRIT[k];
+  const { b, k, zone, best, neu, got: { cm, place, best: week } } = f, c = CRIT[k];
   clear();
   ui.mode = null;
   view();
   snd.yay();
   W.burst(me.x, 1.6, me.z, { n: 22, c: [FLOWERS[c.c][1], '#fff', '#ffe27a'], up: 3 });
-  got(
-    th.crit(k),
-    `${josa(c.name, '을', '를')} 잡았어요`,
-    `<b class="cm">${cm}cm</b>${neu ? '도감에 새로 들어왔어요' : cm > best ? '내 최고 기록이에요' : `내 최고 기록 ${best}cm`}`,
-    again(b),
-    `<span class="fact"><img src="${th.dye(c.c)}" alt="">${FLOWERS[c.c][0]} 염료 ${n}병</span>`,
+  const rank = !place ? '인터넷이 끊겨 순위에는 오르지 못했어요' : cm < week ? `이번 주 내 최고 ${week.toFixed(1)}cm, 지금 ${place}등` : `금주의 낚시 왕 ${place}등`;
+  card(
+    `<div class="modal bare caught"><div class="fcard ${CARD[zone]}" style="background-image:url(${fishPic('card-' + CARD[zone])})"><em aria-label="별 ${zone + 1}개">${'★'.repeat(zone + 1)}</em>${
+      neu ? '<i>새 물고기</i>' : cm > best ? '<i>최고 기록</i>' : ''
+    }<img class="fi" src="${fishPic(k)}" alt=""><b class="tt2">${c.name}</b><div class="fx"><b class="cm">${cm.toFixed(1)}<small>cm</small></b><span>${rank}</span><span><img src="${th.dye(c.c)}" alt="">${
+      FLOWERS[c.c][0]
+    } 염료 ${zone + 1}병</span></div></div><div class="btns col">${again(b).map(([l, a, v, x]) => btn(l, a, v ?? '', x ? 'lite' : '')).join('')}</div></div>`,
+    'got',
   );
   bagHop();
   draw();
@@ -286,13 +304,13 @@ const told = new Map(); // 낚시를 시작했다고 알린 때
 let leaps = [];
 export function caught(p, { f: k, cm }) {
   if (!SEA.includes(k) || !Number.isFinite(cm)) return;
-  const [lo, hi] = CRIT[k].cm, n = Math.round(clamp(cm, lo, hi) * 10) / 10, [x, z] = p.e.fish ?? [p.e.x, p.e.z], o = K.crit(k);
+  const n = clamp(cm, 1, 100), [x, z] = p.e.fish ?? [p.e.x, p.e.z], o = K.crit(k);
   p.e.fish = null;
   scene.add(o);
-  leaps.push({ o, p, x, z, t: 0, size: .9 + (n - lo) / (hi - lo) * .6 });
+  leaps.push({ o, p, x, z, t: 0, size: .9 + n / 100 * .6 });
   W.burst(x, -.1, z, { n: 26, c: SPLASH, up: 4, sp: 2, size: .09 });
   if (f?.phase !== 'reel') snd.water();
-  toast(`<b>${p.name}님</b>이 ${CRIT[k].name} ${n}cm를 잡았어요`, th.crit(k));
+  toast(`<b>${p.name}님</b>이 ${CRIT[k].name} ${n.toFixed(1)}cm를 잡았어요`, th.crit(k));
 }
 export function fishTogether(dt, t) {
   for (const [id, g] of rigs) {
@@ -357,8 +375,8 @@ export function fishStep(dt, t) {
     y -= Math.sin(f.dip * Math.PI * 4) ** 2 * .07;
     if (f.t > f.wait) return bite();
   } else if (f.phase === 'reel') {
-    // 화면이 느린 휴대폰에서도 같은 빠르기로 눌러야 하도록 실제 시간을 잰다
-    const now = performance.now(), r = slip(f.r, Math.min(.25, (now - f.at) / 1000)), k = clamp((f.r.g - .25) / .75) * .55;
+    // 화면이 느린 휴대폰에서도 같은 빠르기로 눌러야 하도록 실제 시간을 잰다. 화면이 멈춘 동안은 세지 않는다
+    const now = performance.now(), end = slip(f.r, Math.min(.25, (now - f.at) / 1000)), k = f.r.g * .55;
     f.at = now;
     x += (me.x - x) * k + Math.sin(t * 7) * .13;
     z += (me.z - z) * k + Math.cos(t * 5.3) * .1;
@@ -366,12 +384,12 @@ export function fishStep(dt, t) {
     tilt = .5 - f.jerk * .22 + Math.sin(t * 23) * (.03 + f.r.g * .05);
     if (!still) me.o.rotation.z = Math.sin(t * 31) * (.02 + f.r.g * .05); // 물고기에게 끌려 버틴다
     sag = .02;
-    if (rnd() < dt * (14 + f.r.g * 22)) W.burst(x, -.12, z, { n: 2, c: SPLASH, up: 1.7 + f.r.g * 1.6, sp: .9, size: .06, life: .6 });
+    if (rnd() < dt * (fights(f.r) ? 70 : 20)) W.burst(x, -.12, z, { n: 2, c: SPLASH, up: 1.7 + f.r.g * 1.6, sp: .9, size: .06, life: .6 });
     gauge(t);
-    if (r) return r > 0 ? land() : lose();
+    if (end) return f.r.g > 0 ? land() : lose();
   } else {
-    leap(f.o, me, x, z, .9 + f.q * .6, f.t, t);
-    if (f.t > 1.6) show();
+    leap(f.o, me, x, z, .9 + f.zone * .3, f.t, t);
+    if (f.t > 1.6 && f.got) show();
     return;
   }
   hold(f.rig, me, x, y, z, tilt, sag);

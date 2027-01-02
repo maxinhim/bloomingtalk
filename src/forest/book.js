@@ -52,7 +52,7 @@ export function bookSheet() {
             const [img, name, has] = info(g, k);
             return `<button class="slot ${has ? '' : 'no'}" style="--i:${Math.min(j, 14)}" data-a="see" data-v="${g}:${k}" ${
               has ? '' : 'aria-label="아직 못 만난 것"'
-            }><img src="${img}" alt="">${has ? name : ''}${has && S.book.size[k] ? `<small>${S.book.size[k]}cm</small>` : ''}${S.fresh.includes(k) ? '<em>N</em>' : ''}</button>`;
+            }><img src="${img}" alt="">${has ? name : ''}${has && S.book.size[k] ? `<small>${S.book.size[k].toFixed(1)}cm</small>` : ''}${S.fresh.includes(k) ? '<em>N</em>' : ''}</button>`;
           }).join('')
         }</div>`,
         {
@@ -87,7 +87,7 @@ export function seeCard(v) {
     `<div class="modal ${has ? '' : 'no'}"><img class="prize ${has ? '' : 'unk'}" src="${g === 'folk' ? th.bookFolk(k) : img}" alt=""><b class="tt2">${
       has ? name : '아직 못 만났어요'
     }</b>${has && ref ? `<small>${ref}</small>` : `<small>${how}</small>`}${
-      has && CRIT[k]?.sea ? `<span class="best">${S.book.size[k] ? `내 최고 기록 <b>${S.book.size[k]}cm</b>` : '낚으면 크기를 기록해요'}</span>` : ''
+      has && CRIT[k]?.sea ? `<span class="best">${S.book.size[k] ? `내 최고 기록 <b>${S.book.size[k].toFixed(1)}cm</b>` : '낚으면 크기를 기록해요'}</span>` : ''
     }${has && g === 'folk' ? hearts(S.folk[k].h) : ''}${
       has && dy ? `<span class="fact"><img src="${th.dye(dy)}" alt="">${FLOWERS[dy][0]} 염료를 ${CRIT[k]?.sea ? '1~3병 ' : ''}줘요</span>` : ''
     }${

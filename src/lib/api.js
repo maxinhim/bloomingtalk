@@ -219,6 +219,8 @@ export const forestGifts = (after) => call('forestGifts', { after });
 export const feedForestFire = (id) => call('feedForestFire', { id });
 export const giveForestItem = (fields) => call('giveForestItem', fields);
 export const buyForestBait = (fields) => call('buyForestBait', fields);
+export const catchFish = (fields) => call('catchFish', fields);
+export const fishKing = () => call('fishKing');
 export const openForest = (on) => call('openForest', { on });
 
 // 1:1 채팅과 휴대폰 알림
