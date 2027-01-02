@@ -29,8 +29,8 @@ const block = (i) => {
 export function plotTap(i) {
   const p = D.plots[i];
   if (away) {
-    if (!p || p.s >= FULL) return snd.pop();
-    return away.watered ? toast(`한 이웃에게는 하루에 ${WATERS}번까지 물을 나눌 수 있어요`) : pourFor(i, p);
+    if (!p || p.s >= FULL) return snd.pop(), toast(p ? '다 자란 작물이라 물이 필요 없어요' : '아직 심은 것이 없는 밭이에요');
+    return away.watered ? toast(host.errorText({ code: 'forest_watered' })) : pourFor(i, p);
   }
   ui.sel = i;
   if (!p) {
@@ -60,7 +60,7 @@ async function pourFor(i, p) {
   again();
   try {
     const n = await waterFor(who.id, i, p.k);
-    toast(`${who.name}님의 ${CROPS[p.k].name}에 물을 주고 ${n}달란트를 받았어요${who.watered ? '' : ` (오늘 ${WATERS - who.waters}번 더 줄 수 있어요)`}`);
+    toast(`${who.name}님의 ${CROPS[p.k].name}에 물을 주고 ${n}달란트를 받았어요`);
     draw();
   } catch (e) {
     was ? p.until = was : delete p.until;
