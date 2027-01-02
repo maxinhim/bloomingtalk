@@ -6,7 +6,8 @@ import { go } from '../lib/router.js';
 import { useSwipe } from '../lib/swipe.js';
 import { when } from '../lib/format.js';
 import { KINDS } from '../lib/kinds.js';
-import { Empty, Icon, Photo, Photos, ShareBadge, useApp, Wait } from '../ui.jsx';
+import { Empty, Icon, Photo, ShareBadge, useApp, Wait } from '../ui.jsx';
+import { Photos } from '../Photos.jsx';
 import Chips from '../Chips.jsx';
 import WriteButton, { WritePrompt } from '../WriteButton.jsx';
 import AppHeader from '../AppHeader.jsx';
@@ -98,7 +99,7 @@ function Fold({ post }) {
         {open && <Photos list={post.photos} />}
         {!open && extras > 0 && (
           <div className="side">
-            <Photo src={post.photos[0].url} />
+            <Photos list={post.photos} show={1} />
             {extras > 1 && <span className="extra" aria-label={`사진 ${extras}장`}>+{extras - 1}</span>}
           </div>
         )}
