@@ -4,6 +4,7 @@ import { btn } from './html.js';
 import * as P from './look.js';
 import * as K from './models.js';
 import { DECO, DYE, FLOWERS } from './models.js';
+import { refundPill } from './refund.js';
 import { ITEM, S } from './state.js';
 import { nameOf, th } from './thumbs.js';
 import { ui } from './ui-state.js';
@@ -97,6 +98,7 @@ export function bagSheet() {
             th.crit('pinkfly')
           }" alt="">아직 비어 있어요<small>나비에게 다가가면 염료를 얻고<br>꾸미기에서 소품을 살 수 있어요</small></div>`,
       ),
+      { pill: refundPill() },
     ),
     'mid',
   );

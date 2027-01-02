@@ -21,6 +21,8 @@ export const isDeco = (t) => typeof t === 'string' && (has(DECO, t) || t.startsW
 const isCell = (k) => /^-?\d{1,2},-?\d{1,2}$/.test(k);
 const isPaint = (k) => /^((rock|wood|plot)\d{1,2}|sand|sea|cloud|board|(path|fence):-?\d{1,2},-?\d{1,2})$/.test(k) || k.startsWith('folk:') && has(FOLK, k.slice(5));
 
+const isSpot = (k) => /^(church|hall|must|fire|tree[0-3]|plot[0-7]|(rock|wood)\d{1,2})$/.test(k);
+
 const PARTS = {
   skin: P.SKIN,
   hair: P.HAIRS,
@@ -59,9 +61,9 @@ function cleanPlots(v) {
       : null
   );
   while (L.length < 2) L.push(null);
-  // 네 칸이 모두 있을 때만 하나로 합쳐진 것으로 본다
+  // 네 칸이 모두 있을 때만 하나로 합쳐진 것으로 본다. g는 그 가운데 첫 칸의 번호다
   L.forEach((p) => {
-    if (p?.g !== undefined && ![0, 1, 2, 3].every((i) => L[p.g + i]?.g === p.g && L[p.g + i].k === p.k && L[p.g + i].s === FULL)) delete p.g;
+    if (p?.g !== undefined && !(L[p.g]?.g === p.g && L.filter((q) => q?.g === p.g && q.k === p.k && q.s === FULL).length === 4)) delete p.g;
   });
   return L;
 }
@@ -99,6 +101,7 @@ export function clean(v) {
     hue: map(q.hue, (k) => /^e?(roof|wall)$/.test(k), color),
     tdye: map(q.tdye, (k) => /^[0-3m]$/.test(k), color),
     paint: map(q.paint, isPaint, color),
+    spots: map(q.spots, isSpot, (v) => Array.isArray(v) && [num(v[0], -12, 12), num(v[1], -12, 12)]),
     look: cleanLook(q.look),
     alt: map(q.alt, (k) => /^[fm]$/.test(k), (l) => obj(l)),
     wear: [...new Set(list(q.wear, (k) => has(P.ITEMS, k)))],

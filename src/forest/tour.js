@@ -1,6 +1,7 @@
 import { $, app } from './dom.js';
 import { boardE, churchE } from './forest.js';
 import { btn } from './html.js';
+import { clamp } from './models.js';
 import { ents, poke } from './scene.js';
 import { snd } from './sound.js';
 import { ui } from './ui-state.js';
@@ -9,7 +10,8 @@ import { goTo, me, open } from './walk.js';
 import * as W from './world.js';
 
 // ── 설명 보기: 한 번에 한 곳만 비추고 손글씨로 짧게 알려 준다 ──
-const EYES = { x: .2, z: .9 }; // 설명하는 동안 카메라가 보는 곳. 예배당과 밭이 함께 보인다
+// 설명하는 동안 카메라가 보는 곳. 예배당과 밭이 함께 보이는 곳이고, 비출 것을 멀리 옮겨 두었으면 그쪽으로 따라간다
+const eyes = (e) => e ? { x: clamp(.2, e.x - 2.7, e.x + 2.7), z: clamp(.9, e.z, e.z + 4.9) } : { x: .2, z: .9 };
 // 서 있는 것이 화면에서 차지하는 네모 [왼쪽, 위, 오른쪽, 아래]
 const boxOf = (L) => {
   const p = L.flatMap((e) =>
@@ -25,9 +27,10 @@ const plots = () => ents.filter((e) => e.layer === 'plot');
 // 비출 곳, 말 두 줄(<b>는 노란 글씨), 비출 때 하는 일
 const STEPS = [
   { say: '<b>땅을 눌러</b> 보세요<br>누른 곳으로 걸어가요', walk: 1 },
-  { at: () => boxOf(plots()), say: '밭에 <b>씨앗을 심고</b><br>물을 주면 무럭무럭 자라요', on: () => plots().forEach((e) => poke(e, 6)) },
-  { at: () => boxOf([churchE()]), say: '예배당에서 <b>글을 쓰면</b><br>달란트를 받고 단비가 내려요', on: () => (churchE().ring = 2.4, snd.bell()) },
-  { at: () => boxOf([boardE()]), say: '교육관 게시판에는<br><b>인사말과 기도제목</b>을 적어요', on: () => poke(boardE(), 3) },
+  { e: () => plots()[0], at: () => boxOf(plots()), say: '밭에 <b>씨앗을 심고</b><br>물을 주면 무럭무럭 자라요', on: () => plots().forEach((e) => poke(e, 6)) },
+  { e: () => churchE(), at: () => boxOf([churchE()]), say: '예배당에서 <b>글을 쓰면</b><br>달란트를 받고 단비가 내려요', on: () => (churchE().ring = 2.4, snd.bell()) },
+  { e: () => boardE(), at: () => boxOf([boardE()]), say: '교육관 게시판에는<br><b>인사말과 기도제목</b>을 적어요', on: () => poke(boardE(), 3) },
+  { e: () => churchE(), at: () => boxOf([churchE()]), say: '건물도 나무도 <b>길게 누르면</b><br>원하는 자리로 옮길 수 있어요', on: () => poke(churchE(), 4) },
   { at: () => rectOf('#dock'), say: '달란트로 숲과 나를 꾸미고<br><b>이웃 숲</b>에도 놀러 가요' },
   { at: () => rectOf('#hint', 4), say: '무엇을 할지 궁금할 때는<br><b>여기</b>를 눌러 보세요', ok: () => $('#hint').innerHTML },
 ];
@@ -95,7 +98,7 @@ function turn(i) {
     const { x, z } = open(me.x > .4 ? me.x - 1.7 : me.x + 1.7, me.z + .5);
     spot = [x, z];
     ui.eyes = null;
-  } else { ui.eyes = EYES; }
+  } else { ui.eyes = eyes(s.e?.()); }
   s.on?.();
 }
 function next() {

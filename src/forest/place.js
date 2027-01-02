@@ -51,25 +51,22 @@ export function placing(o) {
   closeCard();
   closeSheet();
   ui.mode = 'put';
-  const s = o.item ?? {};
-  let x = o.item?.x, z = o.item?.z;
+  let x, z;
   const w = wide(o.t) === 2 ? .5 : 0;
-  if (x === undefined) {
-    outer: for (let r = 0; r < 9; r++) {
-      for (let a = -r; a <= r; a++) {
-        for (let b = -r; b <= r; b++) {
-          if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue;
-          const X0 = (Math.round(me.x / GR) + a + w) * GR, Z0 = (Math.round(me.z / GR) + 1 + b + w) * GR;
-          if (okAt(o.t, X0, Z0)) {
-            x = X0;
-            z = Z0;
-            break outer;
-          }
+  outer: for (let r = 0; r < 9; r++) {
+    for (let a = -r; a <= r; a++) {
+      for (let b = -r; b <= r; b++) {
+        if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue;
+        const X0 = (Math.round(me.x / GR) + a + w) * GR, Z0 = (Math.round(me.z / GR) + 1 + b + w) * GR;
+        if (okAt(o.t, X0, Z0)) {
+          x = X0;
+          z = Z0;
+          break outer;
         }
       }
     }
   }
-  ui.draft = { ...o, x: x ?? w * GR, z: z ?? w * GR, r: s.r ?? 0 };
+  ui.draft = { ...o, x: x ?? w * GR, z: z ?? w * GR, r: 0 };
   const g = decoMesh(ui.draft);
   g.scale.setScalar(Z.item);
   ui.draft.o = g;
@@ -81,7 +78,8 @@ export function placing(o) {
   view();
 }
 let ringMt;
-const ringM = () => ringMt ??= K.mat({ transparent: true, opacity: .6, depthWrite: false });
+export const ringM = () => ringMt ??= K.mat({ transparent: true, opacity: .75, depthWrite: false });
+export const ringTo = (ok) => ringMt.color.set(ok ? '#b5f58f' : '#ff4b4b');
 const okAt = (t, x, z) => cells({ t, x, z }).every(([a, b]) => !blocked(a, b));
 export function draftMove(x, z) {
   const w = wide(ui.draft.t) === 2 ? .5 : 0;
@@ -90,11 +88,11 @@ export function draftMove(x, z) {
   ui.draft.ok = okAt(ui.draft.t, ui.draft.x, ui.draft.z);
   ui.draft.o.position.set(ui.draft.x, .08, ui.draft.z);
   ui.draft.o.rotation.y = ui.draft.r * Math.PI / 2;
-  ringMt.color.set(ui.draft.ok ? '#8be36b' : '#ff6b6b');
+  ringTo(ui.draft.ok);
   $('[data-a=drop]')?.classList.toggle('off', !ui.draft.ok);
 }
-// 놓을 때 치를 값. 옮기는 것과 가지고 있던 것은 거저 놓는다
-const billOf = (d) => d.item || d.stock ? null : d.t === 'flower' ? ['seed', 'flower'] : ['deco', d.t];
+// 놓을 때 치를 값. 가지고 있던 것은 거저 놓는다
+const billOf = (d) => d.stock ? null : d.t === 'flower' ? ['seed', 'flower'] : ['deco', d.t];
 const draftBar = () => {
   const b = billOf(ui.draft);
   card(
@@ -107,10 +105,6 @@ const draftBar = () => {
 export function undraft() {
   if (!ui.draft) return;
   scene.remove(ui.draft.o);
-  if (ui.draft.item) {
-    S.items.push(ui.draft.item);
-    drawItem(ui.draft.item);
-  }
   ui.draft = null;
   ui.mode = null;
   closeCard();
@@ -120,19 +114,6 @@ export function undraft() {
 export function dropIt() {
   if (!ui.draft.ok) return snd.bonk(), toast('여기에는 놓을 수 없어요');
   const d = ui.draft;
-  if (d.item) {
-    Object.assign(d.item, { x: d.x, z: d.z, r: d.r });
-    S.items.push(d.item);
-    scene.remove(d.o);
-    poke(drawItem(d.item), 7);
-    ui.draft = null;
-    ui.mode = null;
-    closeCard();
-    snd.pop();
-    view();
-    draw();
-    return save();
-  }
   if (d.t === 'flower') {
     if (!pay(billOf(d))) return;
     plantFlower(d.c, d.x, d.z);

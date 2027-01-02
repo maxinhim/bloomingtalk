@@ -11,7 +11,8 @@ import { DECO, DYE, FLOWERS, FOLK } from './models.js';
 import { AROUND } from './place.js';
 import { dots, lefts } from './plots.js';
 import { canSit } from './play.js';
-import { BOX, drop, ents, HOME, LAND, poke, scene, TREES, Z } from './scene.js';
+import { canRefund } from './refund.js';
+import { drop, ents, LAND, poke, scene, spotOf, TREES, Z } from './scene.js';
 import { snd } from './sound.js';
 import { away, D, FRUIT, MUSTN, S } from './state.js';
 import { save } from './sync.js';
@@ -94,8 +95,8 @@ export function tapAny(id) {
 }
 // 화면의 한 곳에서 물들일 수 있는 것을 찾는다: 서 있는 것, 길, 모래, 바다, 구름
 const hallPart = (x, y) => {
-  const [a, b] = W.toScreen(BOX[0] + H.WALLB[0] * Z.church, H.WALLB[1] * Z.church, BOX[1] + H.WALLB[2] * Z.church), u = W.unit();
-  return Math.abs(x - a) < u * .36 && Math.abs(y - b) < u * .26 ? 'board' : y < W.toScreen(BOX[0], 1.3, BOX[1] + .2)[1] ? 'roof' : 'wall';
+  const [q, w] = spotOf('hall'), [a, b] = W.toScreen(q + H.WALLB[0] * Z.church, H.WALLB[1] * Z.church, w + H.WALLB[2] * Z.church), u = W.unit();
+  return Math.abs(x - a) < u * .36 && Math.abs(y - b) < u * .26 ? 'board' : y < W.toScreen(q, 1.3, w + .2)[1] ? 'roof' : 'wall';
 };
 function aimOf(e, y, x = 0) {
   return e.item
@@ -105,7 +106,7 @@ function aimOf(e, y, x = 0) {
     : e.layer === 'must'
     ? { k: 'must' }
     : e.layer === 'church'
-    ? { k: 'church', part: y < W.toScreen(HOME[0], 2.05, HOME[1] - .1)[1] ? 'roof' : 'wall' }
+    ? { k: 'church', part: y < W.toScreen(e.x, 2.05, e.z - .1)[1] ? 'roof' : 'wall' }
     : e.layer === 'hall'
     ? { k: 'hall', part: hallPart(x, y) }
     : e.pid && !e.going
@@ -135,7 +136,7 @@ export function tintCard(a) {
     img = i.t === 'flower' ? th.flower(i.c) : i.t.startsWith('big') ? th.big(i.t.slice(4), i.d) : th.deco(i.t, i.d);
     name = nameOf(i);
     sub = DECO[i.t]?.ref || '';
-    bt = (canSit(i) ? btn('앉기', 'sit') : '') + btn('옮기기', 'move', '', 'lite') + (i.t === 'flower' ? '' : btn('넣어 두기', 'stow', '', 'lite'));
+    bt = (canSit(i) ? btn('앉기', 'sit') : '') + (i.t === 'flower' ? '' : btn('돌리기', 'spin', '', 'lite') + btn('보관', 'stow', '', 'lite')) + (canRefund(i) ? btn('환불', 'refund', '', 'lite') : '');
   }
   if (a.k === 'tree') {
     img = th.wood(a.i, S.tdye[a.i]);
@@ -160,7 +161,7 @@ export function tintCard(a) {
   if (a.k === 'any') [img, name, sub = ''] = about(a.id);
   const orig = cur && !(a.k === 'item' && a.i.t === 'flower') ? `<button data-a="tint" data-v=""><i class="orig"></i>원래 색</button>` : '';
   card(
-    top(img, name, sub || (own.length ? '물들일 색을 고르세요' : '숲의 생물에게 다가가면 염료를 얻어요'), a.k === 'must' ? top1 : '') + (isB(a) ? top1 : '')
+    top(img, name, sub || (!/^(sand|sea|cloud|folk)/.test(a.id) ? '길게 누르면 옮길 수 있어요' : own.length ? '물들일 색을 고르세요' : '숲의 생물에게 다가가면 염료를 얻어요'), a.k === 'must' ? top1 : '') + (isB(a) ? top1 : '')
       + (own.length || orig
         ? `<div class="dyes">${orig}${
           own.map((c) => `<button data-a="tint" data-v="${c}"><img src="${th.dye(c)}" alt="">${FLOWERS[c][0]}<em>${S.dyes[c]}</em></button>`).join('')

@@ -2,7 +2,8 @@ import { RULES } from '../../shared/talent.js';
 import { priceOf } from '../../shared/forest.js';
 import { A } from './actions.js';
 import { greet } from './folk.js';
-import { btn } from './html.js';
+import { sheetEl, tags } from './dom.js';
+import { btn, CROSS, svg } from './html.js';
 import * as P from './look.js';
 import { DYE, FLOWERS } from './models.js';
 import { sws } from './shop.js';
@@ -13,6 +14,7 @@ import { tour } from './tour.js';
 import { ui } from './ui-state.js';
 import { card, cell, closeCard, draw, got, own, pan, price, sheet, stall, tabsH, toast } from './ui.js';
 import { drawMe, me } from './walk.js';
+import * as W from './world.js';
 
 export const LT = {
   생김새: ['얼굴', '머리', '눈', '입'],
@@ -172,6 +174,28 @@ export function iam(v) {
   me.wave = 1.5;
   upTo(1);
   dressUp();
+}
+// 입어 본 것마다 그 옆에 빨간 X를 띄운다. 누르면 그것만 벗는다. [오른쪽(1)인지 왼쪽(-1)인지, 높이]
+const SIDE = { hat: [1, 1.3], glass: [-1, .95], ear: [1, .88], neck: [-1, .66], set: [1, .5], top: [1, .5], back: [-1, .4], hand: [1, .28], bot: [-1, .2], shoe: [-1, .06] };
+let offs = null, offK = '';
+export function fitTags() {
+  const ks = ui.sheet === 'look' ? Object.keys(SIDE).filter((s) => ui.fit[s]) : [], k = ks.map((s) => ui.fit[s]).join();
+  if (k !== offK) {
+    offK = k;
+    offs ??= tags.parentNode.insertBefore(Object.assign(document.createElement('div'), { id: 'offs' }), tags.nextSibling);
+    offs.innerHTML = ks.map((s) => `<button data-a="unfit" data-v="${s}" aria-label="${P.ITEMS[ui.fit[s]].name} 빼기"><i>${svg(CROSS, 17, 3.4)}</i></button>`).join('');
+  }
+  if (!k) return;
+  // 같은 쪽에서는 겹치지 않게 밀고, 오른쪽은 여자·남자 단추 위에서, 왼쪽은 판 위에서 멈춘다
+  const gap = innerHeight > 700 ? 36 : 30, u = W.unit();
+  for (const side of [1, -1]) {
+    const row = ks.filter((s) => SIDE[s][0] === side), at = row.map((s) => W.toScreen(me.x, SIDE[s][1], me.z)), end = sheetEl.offsetTop - (side > 0 ? 82 : 20);
+    for (let i = 1; i < row.length; i++) at[i][1] = Math.max(at[i][1], at[i - 1][1] + gap);
+    row.forEach((s, i) => {
+      const y = Math.min(at[i][1], end - (row.length - 1 - i) * gap);
+      offs.children[ks.indexOf(s)].style.transform = `translate(${(at[i][0] + side * u * .52).toFixed(1)}px,${y.toFixed(1)}px)`;
+    });
+  }
 }
 const subsOf = (t) => LT[t].filter((s) => t !== '소품' || P.itemsOf(s, S.look.sex).length + P.itemsOf(s, '').length);
 export const otherSex = (k) => {

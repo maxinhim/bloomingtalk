@@ -11,7 +11,7 @@ import * as K from './models.js';
 import { DECO, mesh, mix } from './models.js';
 import { itemTap } from './place.js';
 import { nextPlot, plotTap } from './plots.js';
-import { add, BOX, clear, drop, ents, HOME, label, LAND, MUST, poke, pxz, SCALE, SEAT, TREES, Z } from './scene.js';
+import { add, BOX, clear, drop, ents, HOME, label, LAND, MUST, PIT, poke, pxz, SCALE, SEAT, spotOf, TREES, Z } from './scene.js';
 import { sound } from './sound.js';
 import { away, D, FRUIT, LOOK, now, S, show } from './state.js';
 import { cells, decoMesh, glow, hex, hues, leafOf, th, wide } from './thumbs.js';
@@ -27,15 +27,23 @@ export function drawPlots(only) {
   });
   if (only === undefined) {
     clear('next');
-    if (!away && S.plots.length < maxPlots()) {
-      const [x, z] = pxz(S.plots.length);
+    bed = null;
+    bed = nextSpot();
+    if (!away && bed) {
+      const [x, z] = bed;
       add({ layer: 'next', x, z, h: .2, r: .45, near: .75, sc: Z.plot, o: mesh(K.soil(), K.MG), act: nextPlot });
     }
   }
 }
-export const maxPlots = () => Math.min(PLOTS, 4 + S.land * 2);
+export const maxPlots = () => Math.min(PLOTS, 4 + D.land * 2);
+let bed = null; // 새로 넓힐 밭의 자리
+// 그 자리에 다른 것이 있으면 가까운 빈자리다
+const nextSpot = () => {
+  const n = D.plots.length;
+  return n < maxPlots() ? nearest('plot' + n, ...spotOf('plot' + n)) : null;
+};
 export function plotEnt(i) {
-  const p = D.plots[i], [x, z] = pxz(i);
+  const p = D.plots[i], [x, z] = spotOf('plot' + i);
   let e = ents.find((e) => e.layer === 'plot' && e.i === i);
   if (!e) {
     const o = new Group(), soil = mesh(K.soil(0, hex(D.paint['plot' + i])));
@@ -69,9 +77,9 @@ export function plotEnt(i) {
   if (!p) return;
   if (p.g !== undefined) {
     if (p.g !== i) return;
-    const [x2, z2] = pxz(i + 3);
+    const four = D.plots.flatMap((q, j) => q?.g === i ? [spotOf('plot' + j)] : []), mid = (k) => four.reduce((a, s) => a + s[k], 0) / 4;
     e.c = mesh(K.giant(p.k));
-    e.c.position.set((x2 - x) / 2 / Z.plot, .1, (z2 - z) / 2 / Z.plot);
+    e.c.position.set((mid(0) - x) / Z.plot, .1, (mid(1) - z) / Z.plot);
     e.big = 1;
   } else {
     e.c = mesh(K.crop(p.k, LOOK[p.s]));
@@ -117,15 +125,16 @@ export const drawItem = (i) =>
     })(decoMesh(i)),
     act: () => itemTap(i),
   });
-export function drawFences() {
+// but: 들고 있어서 빼고 그릴 칸
+export function drawFences(but) {
   clear('fence');
   clear('post');
-  const ks = Object.keys(D.fences);
+  const ks = Object.keys(D.fences).filter((k) => k !== but);
   if (!ks.length) return;
   const ps = ks.map((k) => [...k.split(',').map(Number), hex(D.paint['fence:' + k])]), r = [];
   for (const [x, z, c] of ps) {
-    if (D.fences[x + 1 + ',' + z]) r.push([x + .5, z, 0, c]);
-    if (D.fences[x + ',' + (z + 1)]) r.push([x, z + .5, Math.PI / 2, c]);
+    if (ks.includes(x + 1 + ',' + z)) r.push([x + .5, z, 0, c]);
+    if (ks.includes(x + ',' + (z + 1))) r.push([x, z + .5, Math.PI / 2, c]);
   }
   add({ layer: 'fence', x: 0, z: 0, sc: GR, o: mesh(K.fence(ps, r)), free: 1 });
   for (const k of ks) {
@@ -135,8 +144,8 @@ export function drawFences() {
 }
 export function drawTrees() {
   clear('tree');
-  TREES.slice(0, D.land + 1).forEach(([k, x, z], i) => {
-    const [l, v] = leafOf(D.tdye[i]);
+  TREES.slice(0, D.land + 1).forEach(([k], i) => {
+    const [l, v] = leafOf(D.tdye[i]), [x, z] = spotOf('tree' + i);
     add({
       layer: 'tree',
       i,
@@ -152,11 +161,11 @@ export function drawTrees() {
     });
   });
   clear('must');
-  const n = D.tree;
+  const n = D.tree, [x, z] = spotOf('must');
   add({
     layer: 'must',
-    x: MUST[0],
-    z: MUST[1],
+    x,
+    z,
     sc: Z.tree,
     h: .3 + n * .0155,
     r: mix(.45, 1.15, n / 100),
@@ -188,14 +197,14 @@ const lampOn = (g, l) => {
 };
 export function drawChurch() {
   clear('church');
-  const m0 = houseMat(), b = mesh(H.bell(), m0), g = new Group();
+  const m0 = houseMat(), b = mesh(H.bell(), m0), g = new Group(), [x, z] = spotOf('church');
   b.position.set(...H.BELL);
   g.add(mesh(H.churchOf(hues(D.hue)), m0), b, H.SIGN1());
   const e = add({
     layer: 'church',
     now: 1,
-    x: HOME[0],
-    z: HOME[1],
+    x,
+    z,
     sc: Z.church,
     h: 1.3,
     r: 1.05,
@@ -220,13 +229,13 @@ export function drawChurch() {
 }
 export function drawBoard() {
   clear('hall');
-  const m0 = houseMat(), ns = notesOf(), g = new Group();
+  const m0 = houseMat(), ns = notesOf(), g = new Group(), [x, z] = spotOf('hall');
   g.add(mesh(H.hallOf(hues(D.hue), hex(D.paint.board), ns, !!(away ? away.msg : S.board.me)), m0), H.SIGN2());
   const e = add({
     layer: 'hall',
     now: 1,
-    x: BOX[0],
-    z: BOX[1],
+    x,
+    z,
     sc: Z.church,
     h: .62,
     r: .98,
@@ -246,18 +255,21 @@ export function drawBoard() {
     e.tz = H.WALLB[2] * Z.church;
   }
 }
+// 처음에 무엇이 서 있던 자리. 옮기고 나서도 그 자리에 숲나무나 돌이 저절로 생기지 않는다
+const kept = (x, z, gap, pit) =>
+  Math.hypot(x - MUST[0], z - MUST[1]) < gap || Math.hypot(x - HOME[0], z - HOME[1]) < gap + .3 || Math.hypot(x - BOX[0], z - BOX[1]) < gap
+  || TREES.slice(0, D.land + 1).some(([, q, w]) => Math.hypot(x - q, z - w) < gap - .3)
+  || Array.from({ length: PLOTS }, (_, j) => pxz(j)).some(([q, w]) => pit(Math.abs(x - q), Math.abs(z - w)));
+// 옮긴 것이 그 자리에 와 있는지
+const under = (x, z, r) => Object.keys(D.spots).some((id) => solidOf(id).some(([a, b, c]) => Math.hypot(x - a, z - b) < r + c - .1));
 // 뒤쪽을 두른 숲과 한가운데의 보좌. 보좌는 누르면 빛나고 말씀이 나올 뿐, 옮기거나 사거나 물들일 수 없다
 let woods = [];
 export function drawWoods() {
   const n = 8 + D.land * 2;
   woods = [];
   for (let i = 0; i < n; i++) {
-    const a = -Math.PI * (.05 + .9 * i / (n - 1)), r = W.edge(a) * (.87 - .03 * (i % 2)), x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (
-      Math.hypot(x - MUST[0], z - MUST[1]) < 1.3 || Math.hypot(x - HOME[0], z - HOME[1]) < 1.6 || Math.hypot(x - BOX[0], z - BOX[1]) < 1.3
-      || TREES.slice(0, D.land + 1).some(([, q, w]) => Math.hypot(x - q, z - w) < 1)
-      || Array.from({ length: 8 }, (_, j) => pxz(j)).some(([q, w]) => Math.hypot(x - q, z - w) < .9)
-    ) { continue; }
+    const a = -Math.PI * (.05 + .9 * i / (n - 1)), r = W.edge(a) * (.87 - .03 * (i % 2)), put = D.spots['wood' + i], [x, z] = put ?? [Math.cos(a) * r, Math.sin(a) * r];
+    if (!put && (kept(x, z, 1.3, (a, b) => Math.hypot(a, b) < .9) || under(x, z, .35))) continue;
     woods.push([x, z, [0, 1, 2, 1][i % 4], .6 + .2 * ((i * 7 % 5) / 5), i]);
   }
   clear('woods');
@@ -322,8 +334,8 @@ export function drawRocks() {
   clear('rock');
   ROCKS.forEach(([a, f, k, sc, l], i) => {
     if (D.land < l) return;
-    const r = W.edge(a) * f, x = Math.cos(a) * r, z = Math.sin(a) * r, beach = f > .88;
-    if (beach ? 0 : blocked(x, z) || D.paths[gk(x, z)]) return;
+    const r = W.edge(a) * f, put = D.spots['rock' + i], [x, z] = put ?? [Math.cos(a) * r, Math.sin(a) * r], beach = W.inland(x, z) > .88;
+    if (!put && (beach ? under(x, z, .2) : kept(x, z, .95, (a, b) => Math.max(a, b) < .74) || blocked(x, z) || D.paths[gk(x, z)])) return;
     add({
       layer: 'rock',
       pid: 'rock' + i,
@@ -367,17 +379,69 @@ export function drawGrass() {
 export const gk = (x, z) => Math.round(x / GR) + ',' + Math.round(z / GR); // 길과 울타리의 칸
 export function blocked(x, z, soft) {
   if (W.inland(x, z) > .83 || Math.hypot(x, z) < 1.2 || woods.some(([a, b]) => Math.hypot(x - a, z - b) < .5)) return 1;
-  if (
-    Math.hypot(x - HOME[0], z - HOME[1]) < 1.5 || Math.hypot(x - HOME[0], z - HOME[1] - 1.35) < .62 || Math.abs(x - BOX[0]) < 1.3 && Math.abs(z - BOX[1] - .15) < 1.15
-    || Math.hypot(x - MUST[0], z - MUST[1]) < .95
-  ) { return 1; }
-  if (TREES.slice(0, D.land + 1).some(([, a, b]) => Math.hypot(x - a, z - b) < .65)) return 1;
-  for (let i = 0; i < (away ? D.plots.length : PLOTS); i++) {
-    const [a, b] = pxz(i);
-    if (Math.abs(x - a) < .74 && Math.abs(z - b) < .74) return 1;
+  const [cx, cz] = spotOf('church'), [hx, hz] = spotOf('hall'), [mx, mz] = spotOf('must');
+  if (Math.hypot(x - cx, z - cz) < 1.5 || Math.hypot(x - cx, z - cz - 1.35) < .62 || Math.abs(x - hx) < 1.3 && Math.abs(z - hz - .15) < 1.15 || Math.hypot(x - mx, z - mz) < .95) return 1;
+  for (let i = 0; i <= D.land; i++) {
+    const [a, b] = spotOf('tree' + i);
+    if (Math.hypot(x - a, z - b) < .65) return 1;
   }
+  const beds = D.plots.map((_, i) => spotOf('plot' + i));
+  if ((bed ? [...beds, bed] : beds).some(([a, b]) => Math.abs(x - a) < .74 && Math.abs(z - b) < .74)) return 1;
+  if (Object.keys(D.spots).some((k) => k.startsWith('rock') && Math.hypot(x - D.spots[k][0], z - D.spots[k][1]) < .4)) return 1;
   if (D.items.some((i) => cells(i).some((c) => Math.abs(c[0] - x) < .5 && Math.abs(c[1] - z) < .5))) return 1;
   return !soft && D.fences[gk(x, z)] ? 1 : 0;
+}
+// ── 옮길 자리 ──
+// 저마다 차지하는 둥근 자리 [가운데에서 x, z, 반지름]. 건물은 문 앞도 비워 둔다
+const ROOM = { church: [[0, 0, 1], [0, 1.1, .35]], hall: [[0, 0, .8], [0, .85, .3]], must: [[0, 0, .55]], tree: [[0, 0, .4]], plot: [[0, 0, .41]], rock: [[0, 0, .2]], wood: [[0, 0, .35]] };
+// 들었을 때 바닥에 비치는 판의 크기
+export const ROOMY = { church: 2.7, hall: 2.1, must: 1.4, tree: 1.1, plot: PIT, rock: .6, wood: .9, fire: 2.4 };
+const bulk = (id) => ROOM[id.match(/^[a-z]+/)[0]] ?? [];
+export const solidOf = (id, at = D.spots[id] ?? spotOf(id)) => bulk(id).map(([a, b, r]) => [at[0] + a, at[1] + b, r]);
+// 지금 서 있는 모든 것이 차지한 자리. but에 든 것은 뺀다
+const solids = (but) => [
+  ...['church', 'hall', 'must', ...TREES.slice(0, D.land + 1).map((_, i) => 'tree' + i), ...D.plots.map((_, i) => 'plot' + i)].filter((id) => !but.includes(id)).flatMap((id) => solidOf(id)),
+  ...woods.filter((w) => !but.includes('wood' + w[4])).map(([x, z]) => [x, z, .35]),
+  ...ents.filter((e) => e.layer === 'rock' && !but.includes(e.pid)).map((e) => [e.x, e.z, .2]),
+  ...bed && !but.includes('plot' + D.plots.length) ? solidOf('plot', bed) : [],
+  ...ents.filter((e) => e.layer === 'fire').map((e) => [e.x, e.z, 1.1]),
+  ...D.items.filter((i) => !but.includes(i)).flatMap((i) => cells(i).map(([x, z]) => [x, z, .34])),
+  ...Object.keys(D.fences).filter((k) => !but.includes('fence:' + k)).map((k) => [...k.split(',').map((v) => v * GR), .34]),
+];
+// 이 둥근 자리들이 땅 안에 있고 보좌와 다른 것에 닿지 않는지. 돌은 모래밭에도 놓는다
+export function fits(mine, but, beach) {
+  const all = solids(but);
+  return mine.every(([x, z, r]) =>
+    W.inland(x, z) < (beach ? .95 : .87) && Math.hypot(x, z) + (beach ? 0 : r) < W.edge(Math.atan2(z, x)) * .95 && Math.hypot(x, z) > SEAT + r + .08
+    && all.every(([a, b, c]) => Math.hypot(x - a, z - b) > r + c - .01)
+  );
+}
+export const fitsAt = (id, at) => fits(solidOf(id, at), [id], id.startsWith('rock'));
+// 그 자리에서 가장 가까운 빈자리
+export function nearest(id, x, z, step = PIT / 2) {
+  const L = [];
+  for (let a = -14; a <= 14; a++) for (let b = -14; b <= 14; b++) L.push([x + a * step, z + b * step, a * a + b * b]);
+  return L.sort((a, b) => a[2] - b[2]).find(([a, b]) => fitsAt(id, [a, b]))?.slice(0, 2) ?? [x, z];
+}
+// 땅을 넓히면 열매나무가 하나 더 온다. 그 자리에 놓은 것이 있으면 비켜 선다
+export function makeRoom() {
+  const id = 'tree' + D.land, first = spotOf(id);
+  world.r = LAND[D.land];
+  const at = nearest(id, ...first);
+  if (at.join() !== first.join()) D.spots[id] = at;
+}
+// 자리가 바뀐 것만 새로 그린다
+export function redrawSpots(ids) {
+  const some = (re) => ids.some((id) => re.test(id));
+  if (some(/^church/)) drawChurch();
+  if (some(/^hall/)) drawBoard();
+  if (some(/^(tree|must)/)) drawTrees();
+  if (some(/^wood/)) drawWoods();
+  if (some(/^plot/)) {
+    clear('plot');
+    drawPlots();
+  }
+  drawGrass();
 }
 export function drawAll() {
   [...ents].forEach(drop);
@@ -421,6 +485,8 @@ export function redraw(o, who) {
   if (diff('hue')) drawChurch();
   if (diff('hue') || hit('board') || seen !== json([away.msg, away.pray, away.notes])) drawBoard();
   if (hit('wood')) drawWoods();
+  const moved = Object.keys({ ...was.spots, ...o.spots }).filter((k) => json(was.spots[k]) !== json(o.spots[k]));
+  if (moved.length) redrawSpots(moved);
   D.plots.forEach((p, i) => {
     const e = ents.find((e) => e.layer === 'plot' && e.i === i);
     if (e && hit('plot' + i)) e.wet = -1;
