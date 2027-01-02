@@ -1,39 +1,14 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
-import { PHONE, phoneFor, splitContact, splitLead, telOf } from '../lib/notices.js';
+import { PHONE, phoneFor, splitLead, telOf } from '../lib/notices.js';
+import { toEvent } from '../lib/schedule.js';
 import { monthDay, sundayOf, today } from '../lib/dates.js';
 import { DateBox, Empty, Fab, Icon, Sheet, useApp, Wait } from '../ui.jsx';
 import AppHeader from '../AppHeader.jsx';
 import NewsTabs, { useNewsSwipe } from '../NewsTabs.jsx';
 import Pull from '../Pull.jsx';
 import { remember, useRemembered } from './Feed.jsx';
-
-// '12월 24일(목) 저녁 8시 본당. 많은 참여…'처럼 날짜로 시작하는 광고는 일정으로 보여준다
-function toEvent(item, week) {
-  const m = item.body.match(/^(\d{1,2})월\s*(\d{1,2})일\s*(?:\([월화수목금토일]\))?\s*/);
-  if (!m) return null;
-  const [year, month] = week.split('-').map(Number);
-  const dateOf = (mm, dd) => `${+mm < month - 6 ? year + 1 : year}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
-  const date = dateOf(m[1], m[2]);
-  if (Number.isNaN(Date.parse(date))) return null;
-  const { contact, text: rest } = splitContact(item.body.slice(m[0].length));
-  // 여러 날 이어지는 일정은 끝나는 날(until)까지 지난 일정으로 치지 않는다. 끝을 알 수 없으면 비워 둔다
-  if (/^[~\-–]|^(까지|부터)/.test(rest)) {
-    const end = rest.match(/^[~\-–]\s*(?:(\d{1,2})월\s*)?(\d{1,2})일/);
-    const until = end ? dateOf(end[1] ?? m[1], end[2]) : rest.startsWith('까지') ? date : null;
-    return { ...item, date, until, contact, lead: '', body: m[0] + rest };
-  }
-  // 때와 곳만 앞줄로 뺀다: '오전 11시. 본당. …' -> '오전 11시 · 본당'
-  const parts = rest.split(/(\.\s+|\n+)/); // 글, 끊는 자리, 글, … 본문의 줄바꿈을 지키려고 끊는 자리도 남긴다
-  const lead = [parts.shift()];
-  parts.shift();
-  while (parts.length > 1 && parts[0].length <= 8) {
-    lead.push(parts.shift());
-    parts.shift();
-  }
-  return { ...item, date, until: date, contact, lead: lead.join(' · ').replace(/\.$/, ''), body: parts.join('') };
-}
 
 const withCalls = (text) => text.split(PHONE).map((x, i) => (i % 2 ? <a key={i} href={telOf(x)}>{x}</a> : x));
 const Body = ({ children }) => (children ? <p>{withCalls(children)}</p> : null);
