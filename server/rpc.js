@@ -99,7 +99,7 @@ const MEMBER = {
   inbox, person, direct, sayDirect, openDeal, deal, dealChat, sayDeal, pushKey, savePush, dropPush, notice: notices.notice,
   rides: rides.rides, ride: rides.ride, askRide: rides.askRide, dropRideAsk: rides.dropRideAsk, drive: rides.drive, dropDrive: rides.dropDrive,
   polls: polls.polls, poll: polls.poll, vote: polls.vote, addPollOption: polls.addPollOption,
-  forest: forest.forest, saveForest: forest.saveForest, visitForest: forest.visitForest, forestPeople: forest.forestPeople, waterForest: forest.waterForest, forestDoor: forest.forestDoor, forestHere: forest.forestHere,
+  forest: forest.forest, saveForest: forest.saveForest, visitForest: forest.visitForest, forestPeople: forest.forestPeople, forestOnline: forest.forestOnline, waterForest: forest.waterForest, forestDoor: forest.forestDoor, forestHere: forest.forestHere,
   forestGifts: forest.forestGifts, feedForestFire: forest.feedForestFire, giveForestItem: forest.giveForestItem, buyForestBait: forest.buyForestBait,
   addForestNote: forest.addForestNote, readForestNotes: forest.readForestNotes, thankForestNote: forest.thankForestNote, deleteForestNote: forest.deleteForestNote,
 };
@@ -159,13 +159,20 @@ export async function handleRpc(request) {
   } catch (e) {
     return reply({ error: explain(e) }, 503);
   }
-  const results = await Promise.all(calls.map(async (c) => {
+  const run = async (c) => {
     try {
       need(Array.isArray(c) && typeof c[0] === 'string');
       return { ok: (await call(c[0], c[1] && typeof c[1] === 'object' ? c[1] : {}, ctx)) ?? null };
     } catch (e) {
       return { error: explain(e) };
     }
+  };
+  // 머리글의 숫자는 함께 온 요청이 읽음으로 바꾼 것까지 세도록 맨 나중에 센다
+  const results = [];
+  const part = (late) => Promise.all(calls.map(async (c, i) => {
+    if ((c?.[0] === 'badges') === late) results[i] = await run(c);
   }));
+  await part(false);
+  await part(true);
   return reply(results, 200, ctx.cookie ? { 'set-cookie': ctx.cookie } : {});
 }

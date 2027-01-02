@@ -18,12 +18,12 @@ import { fr, friendEnt, goTo, me, pose, walk } from './walk.js';
 import * as W from './world.js';
 
 // ── 같은 숲에 있는 사람들과 실시간으로 함께 놀기 ──
-// 혼자일 때는 몇 초마다 누가 왔는지만 묻고(무료 사용량을 아낀다), 누가 있으면 WebSocket(server/live.js)으로 잇는다.
+// 어느 숲에든 다른 사람이 있으면 누가 놀러 와도 바로 보이게 WebSocket(server/live.js)으로 미리 이어 둔다. 숲에 나뿐이면 몇 초마다 누가 왔는지만 묻는다(무료 사용량을 아낀다).
 // 걸음은 어디에서 어디로 가는지만 주고받고, 걷는 모습은 저마다의 화면이 그린다
 
 const SEC = 1000;
-const ASK = { alone: 6 * SEC, still: 30 * SEC, together: 20 * SEC };
-const STILL = 120 * SEC; // 이만큼 만지지 않으면 드물게 묻고
+const ASK = { alone: 6 * SEC, still: 30 * SEC };
+const STILL = 120 * SEC; // 혼자서 이만큼 만지지 않으면 끊고 드물게 묻는다
 const ASLEEP = 300 * SEC; // 이만큼 만지지 않으면 숲을 떠난 것으로 친다
 const RENEW = 270 * SEC; // 서버가 5분이면 끊으므로 그 전에 새로 잇는다
 const LOST = 45 * SEC; // 이만큼 소식이 없는 사람은 떠난 것으로 친다
@@ -53,7 +53,8 @@ let conn = ''; // 서버가 붙여 준 내 연결의 이름. 비어 있으면 �
 let born = 0;
 let asked = 0;
 let asking = false;
-let others = 0; // 마지막으로 물었을 때 함께 있던 사람의 수
+let others = 0; // 마지막으로 물었을 때 이 숲에 있던 다른 사람의 수. 이어지면 peers가 대신한다
+let near = 0; // 어느 숲에든 있는 다른 사람의 수
 let aloneAt = 0;
 let retry = 0;
 let wait = SEC;
@@ -89,6 +90,8 @@ function connect() {
     conn = m.c;
     born = Date.now();
     wait = SEC;
+    others = 0;
+    aloneAt = born;
     sent = { ...at(), look: JSON.stringify(lookNow()), on: born };
     send({ t: 'hi', ...at(), look: lookNow() });
     unsent.splice(0).forEach((m) => send({ t: 'say', m }));
@@ -124,7 +127,7 @@ async function ask() {
   asking = true;
   try {
     const r = await host.api.forestHere(where);
-    if (where === room) others = r.others;
+    if (where === room) ({ others, near } = r);
   } catch {}
   asking = false;
 }
@@ -142,6 +145,7 @@ for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => touched = 
 
 // ── 들은 것 ──
 function hear(m) {
+  if (m.t === 'near') return void (near = m.n);
   if (m.id === host.me.id) return; // 다른 기기로 들어온 나
   const p = peers.get(m.id);
   if (m.id === away?.id && m.v > away.rev) follow(m.v);
@@ -394,11 +398,12 @@ export function liveStep(dt) {
     hangUp();
     forget();
     room = where;
-    asked = others = retry = aloneAt = 0;
+    others = retry = aloneAt = 0;
+    asked = near ? now : 0; // 다른 사람이 있으면 묻지 않고 바로 잇는다
     wait = SEC;
   }
-  if (!asking && now - asked > (peers.size ? ASK.together : idle > STILL ? ASK.still : ASK.alone)) ask();
-  if (peers.size || others) aloneAt = now;
+  if (!conn && !asking && now - asked > (idle > STILL ? ASK.still : ASK.alone)) ask();
+  if (peers.size || others || near && idle < STILL) aloneAt = now;
   if (now - aloneAt > 30 * SEC) { if (ws || next) hangUp(); }
   else if (!next && now > retry && (!ws || now - born > RENEW)) { connect(); }
 
@@ -412,14 +417,14 @@ export function liveStep(dt) {
     aside();
   }
   if (!conn) return;
-  // 걸음이 바뀌면 알리고, 걷는 동안에는 1초마다 자리를 맞춘다
+  // 걸음이 바뀌면 알리고, 걷는 동안에는 1초마다 자리를 맞춘다. 이 숲에 나뿐이면 가끔만 알린다
   const a = at(), gap = now - sent.on, go = a.tx !== undefined;
   const turned = a.p !== sent.p || a.h !== sent.h || a.y !== sent.y || a.f?.join() !== sent.f?.join() || go !== (sent.tx !== undefined) || go && Math.hypot(a.tx - sent.tx, a.tz - sent.tz) > .05 || !go && Math.hypot(a.x - sent.x, a.z - sent.z) > .05;
-  if (turned && gap > (me.act === 'hand' ? 500 : 180) || go && gap > SEC || a.v !== sent.v || gap > BEAT) {
+  if (peers.size && (turned && gap > (me.act === 'hand' ? 500 : 180) || go && gap > SEC || a.v !== sent.v) || gap > BEAT) {
     send({ t: go ? 'go' : 'at', ...a });
     sent = { ...a, look: sent.look, on: now };
   }
-  if (!ui.sheet) {
+  if (peers.size && !ui.sheet) {
     const l = S.look !== sent.ref || now - sent.lookAt > SEC ? JSON.stringify(lookNow()) : sent.look;
     if (l !== sent.look) send({ t: 'look', look: lookNow() });
     Object.assign(sent, { look: l, ref: S.look, lookAt: now });

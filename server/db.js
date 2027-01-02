@@ -10,7 +10,8 @@ export const hasDatabase = () => !!process.env.DATABASE_URL;
 
 function getPool() {
   if (!pool) {
-    pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 5000, connectionTimeoutMillis: 15000 });
+    // 연결이 쉬는 동안에도 Vercel의 메모리 사용량(월 360GB시간)이 쌓이므로 1초만 둔다
+    pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 1000, connectionTimeoutMillis: 15000 });
     pool.on('error', (e) => console.error('db pool', e.message));
     attachDatabasePool(pool);
   }
@@ -48,8 +49,7 @@ export async function tx(work) {
   }
 }
 
-// 기본 방식(16진수)은 두 배로 커지므로 base64로 받아 전송량을 줄인다
+// 사진을 base64 글자로 준다. 기본 방식(16진수)은 두 배로 커지므로 전송량을 줄인다
 export async function readPhoto(id, table = 'photos') {
-  const row = await db.one(`select encode(bytes, 'base64') as data from ${table} where id = $1`, [id]);
-  return row && Buffer.from(row.data, 'base64');
+  return (await db.one(`select encode(bytes, 'base64') as data from ${table} where id = $1`, [id]))?.data;
 }

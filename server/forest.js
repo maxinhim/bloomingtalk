@@ -182,12 +182,21 @@ export async function visitForest(a, u) {
   return { id: row.id, name: row.name, rev: row.rev, state: Object.fromEntries(SHOWN.map((k) => [k, row.state[k]])), notes, helps, ...fed, watered: fedUp(fed.waters, fed.total), fire };
 }
 
-// 지금 이 숲에 있다고 적고, 함께 있는 사람의 수를 돌려준다. room이 없으면 숲을 떠난 것이다
+// 지금 이 숲에 있다고 적고, 함께 있는 사람의 수(others)와 어느 숲에든 있는 다른 사람의 수(near)를 돌려준다. room이 없으면 숲을 떠난 것이다
 export async function forestHere({ room }, u) {
   if (!room) return void await db.run('delete from forest_here where user_id = $1', [u.id]);
   await enter(u);
   await db.run('insert into forest_here (user_id, owner_id) values ($1, $2) on conflict (user_id) do update set owner_id = excluded.owner_id, at = now()', [u.id, room]);
-  return db.one(`select count(*) as others from forest_here where owner_id = $1 and user_id <> $2 and at > ${HERE}`, [room, u.id]);
+  return db.one(`select count(*) filter (where owner_id = $1) as others, count(*) as near from forest_here where user_id <> $2 and at > ${HERE}`, [room, u.id]);
+}
+// 실시간으로 이어진 사람들([사람, 숲 주인])이 숲에 있다고 한꺼번에 적고, 지금 숲에 있는 모든 사람의 수를 돌려준다
+export async function stay(list) {
+  await db.run(
+    `insert into forest_here (user_id, owner_id) select distinct on (u.id) u.id, w.id from unnest($1::uuid[], $2::uuid[]) x(u, w) join users u on u.id = x.u join users w on w.id = x.w
+    on conflict (user_id) do update set owner_id = excluded.owner_id, at = now()`,
+    [list.map(([u]) => u), list.map(([, w]) => w)],
+  );
+  return (await db.one(`select count(*) as n from forest_here where at > ${HERE}`)).n;
 }
 
 // 숲이 있는 교인들. online은 지금 자기 숲에 있으면 home, 다른 숲에 놀러 가 있으면 out이고, 그때 host는 그 숲의 주인이다. 자기 숲에 있는 사람, 놀러 가 있는 사람, 같은 목장, 같은 공동체, 요즘 가꾼 사람 순서다
@@ -201,6 +210,18 @@ export async function forestPeople(_a, u) {
     from forests s join users u on u.id = s.user_id and u.status = 'approved' ${AFF} left join forest_here h on h.user_id = u.id and h.at > ${HERE} left join users w on w.id = h.owner_id
     where u.id <> $1 order by h.owner_id is null, h.owner_id <> u.id, coalesce(u.farm_id = $2, false) desc, coalesce(c.id = $3, false) desc, s.updated_at desc limit 1000`,
     [u.id, u.farm_id, u.community_id],
+  );
+}
+
+// 지금 숲에 있는 이웃만. 이웃 목록을 열어 둔 동안 온라인 표시를 새로 하려고 자주 묻는 것이라 가볍게 보낸다
+export async function forestOnline(_a, u) {
+  await enter(u);
+  return db.rows(
+    `select h.user_id as id, case when h.owner_id = h.user_id then 'home' else 'out' end as online,
+      case when h.owner_id <> h.user_id then h.owner_id end as host, case when h.owner_id <> h.user_id then w.name end as host_name
+    from forest_here h join forests s on s.user_id = h.user_id join users u on u.id = h.user_id and u.status = 'approved' left join users w on w.id = h.owner_id
+    where h.at > ${HERE} and h.user_id <> $1`,
+    [u.id],
   );
 }
 

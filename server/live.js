@@ -4,7 +4,7 @@ import { WebSocketServer } from 'ws';
 import { TALK_MAX } from '../shared/forest.js';
 import { currentUser, readToken } from './auth.js';
 import { db } from './db.js';
-import { enter } from './forest.js';
+import { enter, stay } from './forest.js';
 import { sameOrigin } from './rpc.js';
 
 // 말씀의숲에서 함께 놀기. 같은 숲에 있는 사람들의 걸음, 말, 감정표현을 서로에게 그대로 전하고 아무것도 저장하지 않는다.
@@ -16,6 +16,7 @@ const KINDS = new Set(['hi', 'me', 'who', 'go', 'at', 'look', 'say', 'emo', 'do'
 const BURST = 20; // 한꺼번에 보낼 수 있는 수와 1초마다 다시 차는 수
 const REFILL = 8;
 const ROOM_MAX = 30;
+const BEAT = 20000; // 이어진 사람이 숲에 있다고 적는 간격
 const ID = /^[0-9a-f-]{36}$/;
 
 const here = randomUUID(); // 이 서버의 이름
@@ -69,6 +70,13 @@ function hush() {
     return mine.client.end();
   }).catch(() => {});
 }
+// 이어진 사람들이 숲에 있다고 대신 적어, 화면이 따로 묻지 않아도 되게 한다. 다른 숲까지 더해 함께 있는 사람의 수도 알려 준다
+let beat = null;
+async function tick() {
+  const all = [...rooms].flatMap(([room, ones]) => [...ones].map((one) => [one, room]));
+  const n = await stay(all.map(([one, room]) => [one.id, room]));
+  for (const [one] of all) one.ws.send(JSON.stringify({ t: 'near', n: n - 1 }));
+}
 // 들을 준비가 되었다고 알린다. 화면은 이것을 받고 인사(hi)를 보낸다
 const ready = (one) => one.ws.send(JSON.stringify({ t: 'ok', c: one.c }));
 const greet = () => rooms.forEach((all) => all.forEach(ready));
@@ -82,15 +90,17 @@ async function check(req) {
   if (user?.status !== 'approved') return 401;
   await enter(user);
   if ((rooms.get(room)?.size ?? 0) >= ROOM_MAX) return 503;
+  await stay([[user.id, room]]);
   req.who = { id: user.id, name: user.name, room };
   return 0;
 }
 
 function join(ws, { id, name, room }) {
-  const one = { ws, c: randomUUID() };
+  const one = { ws, id, c: randomUUID() };
   const stamp = { c: one.c, id, name };
   if (!rooms.has(room)) rooms.set(room, new Set());
   rooms.get(room).add(one);
+  beat ??= setInterval(() => tick().catch((e) => console.error('live beat', e.message)), BEAT);
 
   let left = BURST, last = Date.now();
   ws.on('message', (data) => {
@@ -121,6 +131,10 @@ function join(ws, { id, name, room }) {
     all.delete(one);
     if (!all.size) rooms.delete(room);
     tell(room, { t: 'bye', ...stamp });
+    if (!rooms.size) {
+      clearInterval(beat);
+      beat = null;
+    }
     hush();
   });
   listen().then(() => ws.readyState === ws.OPEN && ready(one), () => ws.close(1011));

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as api from './lib/api.js';
 import { go, onLeaving, useRoute } from './lib/router.js';
 import { KINDS } from './lib/kinds.js';
+import { badgesAge, followBadges } from './lib/badges.js';
 import { onPush, syncPush } from './lib/push.js';
 import { useSwipe } from './lib/swipe.js';
 import { errorText } from './lib/format.js';
@@ -80,7 +81,7 @@ export default function App() {
       return undefined;
     }
   }, []);
-  const refreshBadges = useCallback(() => api.badges().then(setBadges, () => {}), []);
+  const refreshBadges = useCallback(() => api.badges().catch(() => {}), []);
 
   useEffect(() => {
     api.onSignedOut(() => setMe(null));
@@ -93,21 +94,27 @@ export default function App() {
   const id = me?.id;
   useEffect(() => clearFeeds, [id]);
 
-  // 새 메시지 숫자. 휴대폰 알림이 오면 바로, 아니면 앱을 만지고 있는 동안에만 15초마다 확인해 무료 사용량을 아낀다
+  // 새 메시지 숫자. 휴대폰 알림이 오면 바로 묻고, 아니면 다른 요청에 얹어 묻는다(lib/badges.js). 얹을 요청 없이 읽고만 있으면 1분마다 따로 묻는다.
+  // 2분 동안 만지지 않으면 쉬었다가 다시 만질 때 바로 묻는다
   const approved = me?.status === 'approved';
   useEffect(() => {
     if (!approved) return undefined;
+    const unfollow = followBadges(setBadges);
     syncPush();
     let touched = Date.now();
-    const touch = () => { touched = Date.now(); };
-    const check = setInterval(() => {
-      if (document.visibilityState === 'visible' && Date.now() - touched < 5 * 60000) refreshBadges();
-    }, 15000);
-    const onShow = () => document.visibilityState === 'visible' && refreshBadges();
+    const resting = () => Date.now() - touched > 120000;
+    const ask = (age) => document.visibilityState === 'visible' && badgesAge() > age && refreshBadges();
+    const check = setInterval(() => resting() || ask(60000), 10000);
+    const touch = () => {
+      if (resting()) ask(60000);
+      touched = Date.now();
+    };
+    const onShow = () => ask(5000);
     document.addEventListener('visibilitychange', onShow);
     window.addEventListener('pointerdown', touch);
     const off = onPush(refreshBadges);
     return () => {
+      unfollow();
       clearInterval(check);
       document.removeEventListener('visibilitychange', onShow);
       window.removeEventListener('pointerdown', touch);
