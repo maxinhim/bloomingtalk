@@ -62,7 +62,7 @@ export const fresh = () => ({
   seaAt: 0,
   shells: [0, 0], // 조개 두 자리에 다시 조개가 놓이는 때
   balAt: 0, // 다음 풍선이 오는 때
-  book: { crop: {}, flower: { white: 1 }, bug: {}, shell: {} }, // 도감
+  book: { crop: {}, flower: { white: 1 }, bug: {}, shell: {}, size: {} }, // 도감. size는 물고기마다 내가 낚은 가장 큰 크기(cm)
   fresh: [], // 도감에서 아직 보지 않은 것
   rains: 0, // 이 숲에 내린 단비
   wrote: 0, // 지금까지 단비로 받은 글

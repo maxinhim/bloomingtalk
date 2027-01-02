@@ -126,6 +126,7 @@ export function clean(v) {
       crop: map(b.crop, isFruit, count),
       flower: map(b.flower, (k) => has(FLOWERS, k), count),
       bug: map(b.bug, (k) => has(CRIT, k), count),
+      size: map(b.size, (k) => has(CRIT, k) && CRIT[k].sea, (n) => num(n, 0, 9999)),
       shell: map(b.shell, (k) => has(SHELLS, k), count),
     },
     fresh: list(q.fresh, (k) => typeof k === 'string').slice(0, 200),

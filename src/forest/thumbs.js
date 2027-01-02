@@ -108,6 +108,16 @@ export const th = {
   flowerCut: (c) => W.thumb('fc' + c, () => K.flower(c), { cut: 1, px: 208 }),
   cropCut: (k) => W.thumb('cc' + k, () => CROPS[k] ? K.fruit(k, 1) : K.ball(k, FRUIT[k][1]), { cut: 1, px: 208 }),
   shellCut: (k) => W.thumb('sc' + k, () => K.shell(SHELLS[k][1]), { cut: 1, up: .9, px: 208 }),
+  rod: () =>
+    W.thumb('irod', () => {
+      const g = new Group(), r = mesh(K.fishrod()), b = mesh(K.bobber());
+      r.rotation.z = -.75;
+      b.position.set(.62, .22, .1);
+      b.scale.setScalar(1.5);
+      g.add(r, b);
+      return g;
+    }, { up: .2 }),
+  bait: (k) => W.thumb('bt' + k, () => K.bait(k), { up: .3 }),
   can: () =>
     W.thumb('ican', () => {
       const m = mesh(K.can());

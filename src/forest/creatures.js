@@ -1,5 +1,6 @@
 import { Group } from 'three';
 import { HOUR } from '../../shared/forest.js';
+import { seaTap } from './fish.js';
 import { addDye, newDye } from './folk.js';
 import * as K from './models.js';
 import { clamp, CRIT, FLOWERS, mesh, rnd, SHELLS } from './models.js';
@@ -13,7 +14,7 @@ import { bagHop, draw, got, plus, toast } from './ui.js';
 import { me, open, walk } from './walk.js';
 import * as W from './world.js';
 
-// ── 도감 생물과 조개: 몸이 닿으면 도감에 들어오고 염료를 준다 ──
+// ── 도감 생물과 조개: 몸이 닿으면 도감에 들어오고 염료를 준다. 바다 생물은 낚시로만 만난다(fish.js) ──
 // 조개는 두 자리에 놓이고, 주우면 반나절 뒤에 다시 놓인다
 export function spawnShells() {
   if (away) return;
@@ -66,7 +67,7 @@ const spot = () => {
   }
   return { x: -2.4, z: 2.2 };
 };
-// 물고기는 먼바다를 돌아다니다가 이따금 모래밭 바로 앞까지 온다
+// 물고기는 먼바다를 돌아다니다가 이따금 모래밭 바로 앞까지 온다. 누르면 바다를 누른 것과 같다
 const shore = (a, d = .4) => {
   const r = W.edge(a) + d;
   return { x: Math.cos(a) * r, z: Math.sin(a) * r };
@@ -91,7 +92,7 @@ export function spawnCrit(k, near, sea = 0) {
     y: swim ? -.3 : fly ? .8 : 0,
     h: fly ? 0 : k === 'camel' ? .55 : c.ref ? .32 : .1,
     r: swim ? .7 : .5,
-    touch: swim ? 1.05 : c.ref && c.how === 'walk' ? .66 : c.ref ? .55 : .5,
+    touch: swim ? 0 : c.ref && c.how === 'walk' ? .66 : c.ref ? .55 : .5,
     o,
     m,
     seed: rnd(100),
@@ -101,8 +102,8 @@ export function spawnCrit(k, near, sea = 0) {
     wait: rnd(2),
     t: 0,
     life: rnd(10, 16) * HOUR / 1000,
-    ...(swim && { dep: 2, far: 1, pt: rnd(4, 8), calm: /seahorse|turtle|octopus|jelly/.test(k) }),
-    act: () => {},
+    ...(swim && { dep: 2, far: 1, pt: rnd(4, 8), calm: /seahorse|turtle|octopus|jelly|squid|crab|ray|moray|sunfish/.test(k), now: 1 }),
+    act: () => swim && seaTap(e.x, e.z),
   });
   o.scale.setScalar(.01);
   S.live.push(k);
@@ -196,8 +197,7 @@ export function critStep(e, dt, t, q) {
     return;
   }
   let lift = 0, flap = 0;
-  if (e.how === 'swim') { // 먼바다를 돌다가 물가로 다가온다. 가까이 있을 때 다가가면 만난다
-    if (me.chase === e && e.far) e.pt = Math.min(e.pt, 2.5);
+  if (e.how === 'swim') { // 먼바다를 돌다가 물가로 다가온다
     if ((e.pt -= dt) < 0) {
       e.far = e.far ? 0 : 1;
       e.pt = e.far ? rnd(9, 16) : rnd(11, 16);

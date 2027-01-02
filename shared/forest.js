@@ -4,6 +4,7 @@
 const PRICES = {
   water: { plot: 5, tree: 5 },
   seed: { potato: 5, onion: 5, cucumber: 8, tomato: 8, berry: 10, grape: 12, flower: 5 },
+  bait: { worm: 5, shrimp: 5, clam: 5, weed: 5, anchovy: 5, dough: 5 }, // 낚시 한 번에 하나씩 쓴다
   plot: { 2: 10, 3: 10, 4: 20, 5: 25, 6: 30, 7: 35 }, // 새로 넓히는 밭의 번호. 두 칸(0, 1)은 처음부터 있다
   land: { 1: 45, 2: 75, 3: 120 },
   kit: { stone: 10, flower: 15, fence: 10 },
@@ -158,8 +159,8 @@ const PRICES = {
 };
 export const priceOf = (kind, key) => (Object.hasOwn(PRICES, kind) && Object.hasOwn(PRICES[kind], key) ? PRICES[kind][key] : 0);
 
-// 사고 나서도 남아 있어 환불할 수 있는 것. 씨앗과 물은 쓰고 나면 없어진다
-export const lasts = (kind, key) => kind !== 'water' && (kind !== 'seed' || key === 'flower');
+// 사고 나서도 남아 있어 환불할 수 있는 것. 씨앗과 물과 미끼는 쓰고 나면 없어진다
+export const lasts = (kind, key) => kind !== 'water' && kind !== 'bait' && (kind !== 'seed' || key === 'flower');
 
 export const HOUR = 3600000;
 export const FULL = 3; // 세 번 자라면 열매가 익는다

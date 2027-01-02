@@ -3,6 +3,7 @@ import { dropPeeled } from './board.js';
 import { carry, holding, idOf, lift, putDown, unlift } from './carry.js';
 import { $ } from './dom.js';
 import { aimAt, dyeTap, entOf, tapAny, tintCard } from './dye.js';
+import { seaTap } from './fish.js';
 import { throneTap } from './forest.js';
 import { clamp } from './models.js';
 import { brush, draftMove } from './place.js';
@@ -94,6 +95,7 @@ cv.addEventListener('pointerdown', (e) => {
       const a = aimAt(x, y);
       if (!a) return;
       press = null;
+      if (a.id === 'sea') return seaTap(...a.at);
       snd.tap();
       const e = entOf(a);
       if (e) poke(e, 5);
@@ -126,7 +128,7 @@ cv.addEventListener('pointermove', (e) => {
   if (!g) return;
   if (ui.mode === 'put') { draftMove(...g); }
   else if (ui.mode === 'brush') { brush(...g); }
-  else if (!ui.sheet) {
+  else if (!ui.sheet && ui.mode !== 'fish') {
     press.e = null;
     closeCard();
     goTo(g[0], g[1], .1);
@@ -160,12 +162,7 @@ const up = (e) => {
     throneTap();
     return goTo(d < 1.6 ? me.x : me.x / d * 1.2, d < 1.6 ? me.z : me.z / d * 1.2, .12, () => me.a = Math.atan2(-me.x, -me.z));
   }
-  if (W.inland(...g) > 1.02) {
-    W.burst(g[0], -.1, g[1], { n: 12, c: ['#fff', '#cdeffb'], up: 1.9, sp: .9, size: .06 });
-    snd.water(1);
-    me.chase = null;
-    return goTo(g[0], g[1], .08);
-  }
+  if (W.inland(...g) > 1.02) return seaTap(...g);
   if (Math.hypot(g[0] - me.x, g[1] - me.z) < .45) {
     me.wave = 1.2;
     snd.tap();

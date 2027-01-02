@@ -96,7 +96,7 @@ export function bagSheet() {
         L.map(([t, s, c]) => `<h3>${t}<span>${s}</span></h3><div class="bag">${c.join('')}</div>`).join('')
           || `<div class="blank"><img src="${
             th.crit('pinkfly')
-          }" alt="">아직 비어 있어요<small>나비에게 다가가면 염료를 얻고<br>꾸미기에서 소품을 살 수 있어요</small></div>`,
+          }" alt="">아직 비어 있어요<small>나비에게 다가가거나 낚시하면 염료를 얻고<br>꾸미기에서 소품을 살 수 있어요</small></div>`,
       ),
       { pill: refundPill() },
     ),

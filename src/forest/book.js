@@ -1,5 +1,5 @@
 import { btn, hearts } from './html.js';
-import { ANIMALS, CRIT, CROPS, FLOWERS, FOLK, INSECTS, SEA, SHELLS } from './models.js';
+import { ANIMALS, BAITS, CRIT, CROPS, FLOWERS, FOLK, INSECTS, SEA, SHELLS } from './models.js';
 import { snd } from './sound.js';
 import { FRUIT, ITEM, S, SHDYE } from './state.js';
 import { save } from './sync.js';
@@ -18,13 +18,11 @@ const BOOK = [
   ['fruit', '열매', '열매', () => [...Object.keys(CROPS), ...Object.keys(FRUIT)]],
 ];
 const HOWS = {
-  sea: '',
   walk: '풀밭을 걸어 다녀요',
   bird: '날아왔다 가요',
   fly: '꽃 사이를 날아다녀요',
   crawl: '풀밭을 기어 다녀요',
   hop: '폴짝 뛰어다녀요',
-  swim: '바닷가로 헤엄쳐 와요',
 };
 const fromDye = (c) => c === 'white' ? '꽃씨로 심어요' : Object.values(CRIT).filter((o) => o.c === c).map((o) => o.name)[0] + ' 염료로 물들여요';
 // [그림, 이름, 만난 횟수, 만나는 법, 성경 구절, 주는 염료]
@@ -33,7 +31,7 @@ function info(g, k) {
   if (g === 'flower') return [th.flowerCut(k), FLOWERS[k][0], S.book.flower[k] || 0, fromDye(k)];
   if (g === 'fruit') return [th.cropCut(k), ITEM(k), S.book.crop[k] || 0, FRUIT[k] ? '나무를 흔들면 떨어져요' : '밭에 심어 거두어요', '', FRUIT[k]?.[2] ?? CROPS[k].dye];
   if (SHELLS[k]) return [th.shellCut(k), SHELLS[k][0], S.book.shell[k] || 0, '모래밭을 걸으면 주워요', '', SHDYE[k]];
-  return [th.crit(k), CRIT[k].name, S.book.bug[k] || 0, CRIT[k].night ? '별밤 하늘에만 나와요' : HOWS[CRIT[k].how], CRIT[k].ref, CRIT[k].c];
+  return [th.crit(k), CRIT[k].name, S.book.bug[k] || 0, CRIT[k].sea ? `${BAITS[CRIT[k].bait]} 미끼로 낚아요` : CRIT[k].night ? '별밤 하늘에만 나와요' : HOWS[CRIT[k].how], CRIT[k].ref, CRIT[k].c];
 }
 export function bookSheet() {
   const all = BOOK.map(([g, , , f]) => {
@@ -54,7 +52,7 @@ export function bookSheet() {
             const [img, name, has] = info(g, k);
             return `<button class="slot ${has ? '' : 'no'}" style="--i:${Math.min(j, 14)}" data-a="see" data-v="${g}:${k}" ${
               has ? '' : 'aria-label="아직 못 만난 것"'
-            }><img src="${img}" alt="">${has ? name : ''}${S.fresh.includes(k) ? '<em>N</em>' : ''}</button>`;
+            }><img src="${img}" alt="">${has ? name : ''}${has && S.book.size[k] ? `<small>${S.book.size[k]}cm</small>` : ''}${S.fresh.includes(k) ? '<em>N</em>' : ''}</button>`;
           }).join('')
         }</div>`,
         {
@@ -88,8 +86,10 @@ export function seeCard(v) {
   card(
     `<div class="modal ${has ? '' : 'no'}"><img class="prize ${has ? '' : 'unk'}" src="${g === 'folk' ? th.bookFolk(k) : img}" alt=""><b class="tt2">${
       has ? name : '아직 못 만났어요'
-    }</b>${has && ref ? `<small>${ref}</small>` : `<small>${how}</small>`}${has && g === 'folk' ? hearts(S.folk[k].h) : ''}${
-      has && dy ? `<span class="fact"><img src="${th.dye(dy)}" alt="">${FLOWERS[dy][0]} 염료를 줘요</span>` : ''
+    }</b>${has && ref ? `<small>${ref}</small>` : `<small>${how}</small>`}${
+      has && CRIT[k]?.sea ? `<span class="best">${S.book.size[k] ? `내 최고 기록 <b>${S.book.size[k]}cm</b>` : '낚으면 크기를 기록해요'}</span>` : ''
+    }${has && g === 'folk' ? hearts(S.folk[k].h) : ''}${
+      has && dy ? `<span class="fact"><img src="${th.dye(dy)}" alt="">${FLOWERS[dy][0]} 염료를 ${CRIT[k]?.sea ? '1~3병 ' : ''}줘요</span>` : ''
     }${
       has > 1 && g !== 'flower' ? `<small style="margin-top:6px">${g === 'fruit' ? `지금까지 ${has}개 거두었어요` : `지금까지 ${has}번 만났어요`}</small>` : ''
     }<div class="btns col">${btn('닫기', 'close', '', 'lite')}</div></div>`,

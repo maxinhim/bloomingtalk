@@ -134,6 +134,13 @@ export const snd = {
     play(M.water[0], { v: .13, rate: rnd(.95, 1.08) });
     play(M.drip[0], { v: .13, at: .5, rate: rnd(.95, 1.15) });
   }),
+  drip: one(() => play(M.drip[0], { v: .13, rate: rnd(.95, 1.15) })),
+  bite: one(() => {
+    play(M.water[0], { v: .16, rate: 1.15 });
+    [76, 84, 88].forEach((m, i) => mar(m, .2, i * .08));
+  }),
+  // 줄이 감길수록 음이 높아진다
+  reel: one((g) => mar(64 + Math.round(g * 24), .1, 0, .12)),
   leaf: one(() => play(pick(M.leaf), { v: .085, rate: rnd(.92, 1.04) })),
   paper: one(() => play(pick(M.paper), { v: .11, rate: rnd(.96, 1.06) })),
   // 춤과 합주에 쓰는 음 하나. 배경 음악의 조를 따르지 않는다
