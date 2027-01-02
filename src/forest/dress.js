@@ -1,7 +1,8 @@
+import { RULES } from '../../shared/talent.js';
 import { priceOf } from '../../shared/forest.js';
 import { A } from './actions.js';
 import { greet } from './folk.js';
-import { btn, coin } from './html.js';
+import { btn } from './html.js';
 import * as P from './look.js';
 import { DYE, FLOWERS } from './models.js';
 import { sws } from './shop.js';
@@ -120,16 +121,18 @@ const iamCard = () =>
     }</div><small>언제든지 바꾸고 꾸밀 수 있어요</small></div>`,
     'iam',
   );
-const HIDE = 'forestsale'; // 오늘 하루 보지 않기를 누른 날
-// 값이 크게 내렸다고 알리는 창. 서버가 정한 동안 숲을 열 때마다 띄운다. 처음 온 사람에게는 띄우지 않는다
+const HIDE = 'forestnews2'; // 오늘 하루 보지 않기를 누른 날
+// 글을 쓰면 받는 달란트가 늘고 꾸미기 값이 내렸다고 알리는 창. 서버가 정한 동안 숲을 열 때마다 띄운다. 처음 온 사람에게는 띄우지 않는다
 export function saleCard() {
   if (!net.sale || !S.step || ui.card || ui.sheet || ui.mode || localStorage.getItem(HIDE) === today()) return;
   got(
     th.deco('fountain'),
-    '꾸미기 값이 크게 내렸어요',
-    '소품과 의상이 예전의 3분의 1 값이에요',
-    [['꾸미러 가기', 'deco'], ['오늘 하루 보지 않기', 'hidesale', , 1], ['취소', 'close', , 1]],
-    net.sale.back ? `<span class="plus">${coin}차액 ${net.sale.back}달란트를 돌려드렸어요</span>` : '',
+    '달란트 소식 두 가지',
+    '',
+    [['글 쓰러 가기', 'church'], ['꾸미러 가기', 'deco', , 1], ['오늘 하루 보지 않기', 'hidesale', , 1], ['취소', 'close', , 1]],
+    `<ul class="two-news"><li><img src="${th.icon('bible')}" alt=""><span><b>글 쓰기 10 → ${RULES.morning.amount}달란트</b>묵상과 감사일기 각각 하루 첫 글에 받아요. 연속 보너스는 그대로예요.</span></li><li><img src="${
+      th.deco('bench')
+    }" alt=""><span><b>꾸미기 값은 3분의 1로</b>소품과 의상 값이 크게 내렸어요.${net.sale.back ? ` 차액 ${net.sale.back}달란트도 돌려드렸어요.` : ''}</span></li></ul>`,
   );
 }
 export const hideSale = () => {

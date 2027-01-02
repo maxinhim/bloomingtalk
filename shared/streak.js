@@ -3,8 +3,8 @@
 // 평일을 하루만 놓친 주에는 그 주 토요일이나 주일에 쓴 글이 놓친 하루를 채운다.
 
 export const STREAK_KINDS = { morning: '묵상', thanks: '감사일기' };
-// 이어지는 날마다 5개씩 늘어난다. 기본 10개와 더하면 2일째 15개, 3일째 20개, 4일째 25개가 되고,
-// 9일째부터는 50개(보너스 40개)에서 더 늘지 않는다. 묵상과 감사일기에 각각 적용한다
+// 이어지는 날마다 5개씩 늘어난다. 기본 50개와 더하면 2일째 55개, 3일째 60개, 4일째 65개가 되고,
+// 9일째부터는 90개(보너스 40개)에서 더 늘지 않는다. 묵상과 감사일기에 각각 적용한다
 export const BONUS = 5;
 export const BONUS_MAX = 40;
 export const bonusAt = (count) => Math.min(BONUS_MAX, BONUS * Math.max(0, count - 1));
