@@ -1,6 +1,6 @@
 import { FULL, HOUR, MSG_MAX, PENS, PLOTS, PRAY_MAX, priceOf } from '../../shared/forest.js';
 import * as P from './look.js';
-import { CRIT, CROPS, DECO, FLOWERS, FOLK, SHELLS, TOPS } from './models.js';
+import { BAITS, CRIT, CROPS, DECO, FLOWERS, FOLK, SHELLS, TOPS } from './models.js';
 import { fresh, FRUIT, now } from './state.js';
 import { PATHS, SKIES } from './world.js';
 
@@ -84,6 +84,7 @@ export function clean(v) {
     land: int(q.land, 0, 3),
     box: map(q.box, isFruit, count),
     dyes: map(q.dyes, (k) => has(FLOWERS, k), count),
+    baits: map(q.baits, (k) => has(BAITS, k), count),
     stock: map(q.stock, isDeco, count),
     items: list(q.items, (i) => i?.t === 'flower' ? color(i.c) : isDeco(i?.t)).slice(0, 600).map((i, id) => ({
       id,

@@ -475,7 +475,10 @@ export const A = {
     closeCard();
     emote(k);
   },
-  invite: play.invite,
+  invite: (w) => play.invite(w),
+  beg: play.beg,
+  beg1: play.begFor,
+  beg2: play.begSend,
   yes: () => play.answer(true),
   no: () => play.answer(false),
   dance: () => play.dance(),
@@ -499,7 +502,7 @@ export const A = {
   },
 };
 // 두 번 눌려 두 번 사는 일을 막는다
-const ONCE = /^(cast|plot|land|thank|peel|stick|buysky|buywear|wdye|kit|give|pick|drop|take|tint|water|mustwater|visit|leave|paper|door|iam|invite|feed|throw|gift2|refund2)$/;
+const ONCE = /^(cast|plot|land|thank|peel|stick|buysky|buywear|wdye|kit|give|pick|drop|take|tint|water|mustwater|visit|leave|paper|door|iam|invite|beg2|yes|feed|throw|gift2|refund2)$/;
 let onceT = 0;
 app.addEventListener('click', (e) => {
   if (e.target === cardEl && /^(got|note|see)$/.test(ui.card) && performance.now() - cardAt > 350) return snd.close(), closeCard();

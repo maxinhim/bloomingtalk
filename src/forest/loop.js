@@ -5,7 +5,7 @@ import { balloon, critStep, critTime, front, meet, spawnShells } from './creatur
 import { $, app, cardEl, sheetEl, tags } from './dom.js';
 import { fitTags } from './dress.js';
 import { entOf } from './dye.js';
-import { fishStep } from './fish.js';
+import { fishStep, fishTogether } from './fish.js';
 import { arrivals } from './folk.js';
 import { doorM, mustMark, rest, SEATM, wetness } from './forest.js';
 import { goal } from './goal.js';
@@ -50,6 +50,7 @@ export function frame(ms) {
   liveStep(dt);
   pose(me.o, me, t, dt);
   fishStep(dt, t);
+  fishTogether(dt, t);
   if (me.w > .5 && (stepT -= dt) < 0) {
     stepT = .24;
     snd.step();
@@ -254,7 +255,7 @@ export function frame(ms) {
     if (e.tag) {
       const [x, y] = W.toScreen(e.x + (e.tx || 0), (e.y || 0) + e.ty, e.z + (e.tz || 0));
       e.tag.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
-      e.tag.style.display = ui.mode || ui.sheet ? 'none' : '';
+      e.tag.style.display = ui.mode && ui.mode !== 'fish' || ui.sheet ? 'none' : '';
     }
   }
   liveTags();

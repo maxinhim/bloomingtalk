@@ -227,7 +227,9 @@ textarea.tx{width:100%;resize:none;outline:none;user-select:text;-webkit-user-se
 .view>:not(#c,#load),.mini #load .btns{display:none}
 
 /* 낚시: 기다리는 동안에는 아래에 한 줄, 입질이 오면 양쪽에 둥근 단추 */
-#fish{inset:0;z-index:5;pointer-events:none}.fishing :is(#live,#play,#band){display:none!important}
+#fish{inset:0;z-index:5;pointer-events:none}.fishing #band,.fishing #live [data-a=hub],.reeling :is(#live,#play){display:none!important}
+#app.fishing:not(.reeling) #live:not([hidden]){display:flex}#app.fishing:not(.reeling) #play:not(:empty){display:grid}.typing #fish .wt{display:none}
+@media (max-height:740px){:is([data-a=cast],[data-a=beg1]) img.th{width:54px!important;height:54px!important}}
 #fish .wt{position:absolute;left:12px;right:12px;bottom:var(--low);display:flex;align-items:center;gap:10px;padding:12px;border-radius:26px;background:var(--page);box-shadow:var(--lift);filter:var(--dim);pointer-events:auto;animation:up .32s var(--ease)}
 #fish .wt img{width:54px;height:54px}#fish .wt b{flex:1;font-size:17px;line-height:1.35;letter-spacing:-.04em}#fish .wt .btn{flex:none;min-height:48px;font-size:16px}
 #fish .rl{position:absolute;left:24px;right:24px;top:calc(72px + var(--top));display:grid;gap:9px;padding:14px 18px 15px;border-radius:24px;background:var(--page);box-shadow:var(--lift);filter:var(--dim);text-align:center;animation:pop .3s var(--ease)}

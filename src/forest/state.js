@@ -41,6 +41,7 @@ export const fresh = () => ({
   land: 0,
   box: {}, // 거둔 열매
   dyes: {},
+  baits: {}, // 이웃이 사 준 미끼
   stock: {}, // 놓지 않고 가진 소품
   items: [flower(-2), flower(-1)].map((o, i) => ({ ...o, id: i })), // 숲에 놓은 꽃과 소품
   paths: {},

@@ -255,6 +255,19 @@ export async function giveForestItem({ id: to, item }, u) {
   return left;
 }
 
+// 이웃이 부탁한 미끼를 내 달란트로 사 준다. 받는 사람은 소품 선물과 같은 길(forest_gifts)로 받는다
+export async function buyForestBait({ id: to, bait }, u) {
+  await enter(u);
+  const price = priceOf('bait', String(bait));
+  need(price > 0 && to !== u.id);
+  need(await db.one(`select 1 ${NEIGHBOR} where f.user_id = $1`, [to]), 'gone', 404);
+  return tx(async (q) => {
+    const talent = await spend(q, u.id, price, '말씀의숲 미끼 선물', 'forest');
+    await q.run('insert into forest_gifts (owner_id, user_id, item) values ($1, $2, $3)', [to, u.id, `bait:${bait}`]);
+    return { talent };
+  });
+}
+
 export async function addForestNote(a, u) {
   await enter(u);
   const body = typeof a.body === 'string' ? a.body.trim() : '';

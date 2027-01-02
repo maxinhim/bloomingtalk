@@ -1,18 +1,19 @@
-import { FIRE } from '../../shared/forest.js';
+import { FIRE, priceOf } from '../../shared/forest.js';
 import { cho, DECKS, FACES, QUIZ, TOPICS } from './cards.js';
 import { $, app } from './dom.js';
 import { emoPic } from './files.js';
+import { shoreWith } from './fish.js';
 import { blocked } from './forest.js';
 import { host } from './host.js';
 import { btn, esc, X } from './html.js';
 import { peers, send, showPic } from './live.js';
 import * as K from './models.js';
-import { clamp, DECO, mesh } from './models.js';
+import { BAITS, clamp, DECO, mesh } from './models.js';
 import { add, clear, poke, Z } from './scene.js';
 import { pic } from './shop.js';
 import { snd, sound } from './sound.js';
 import { away, D, josa, now, pick, S } from './state.js';
-import { giveItem, net, takeGifts, feedFire } from './sync.js';
+import { baitIn, buyBait, giveItem, net, takeGifts, feedFire } from './sync.js';
 import { nameOf, th } from './thumbs.js';
 import { ui } from './ui-state.js';
 import { card, closeCard, draw, toast, top } from './ui.js';
@@ -28,7 +29,7 @@ const bodyOf = (id) => id === host.me.id ? me : peers.get(id)?.e;
 
 // 사람을 눌렀을 때. 함께 할 일을 고른다
 let who = null;
-const cell = (k, l, a, v = '') => `<button class="it" data-a="${a}" data-v="${v}"><img class="th emoji" src="${emoPic(k)}" alt="">${l}</button>`;
+const cell = (k, l, a, v = '', img = emoPic(k)) => `<button class="it" data-a="${a}" data-v="${v}"><img class="th emoji" src="${img}" alt="">${l}</button>`;
 export function peerCard(p) {
   who = p.id;
   snd.pop();
@@ -36,7 +37,7 @@ export function peerCard(p) {
     top(th.bust(p.look, JSON.stringify(p.look)), `${p.name}님`, '무엇을 함께 할까요?')
       + `<div class="pick">${cell('wave', '인사하기', 'emo1', 'wave')}${cell('dance', '함께 춤추기', 'invite', 'dance')}${cell('hand', '손잡고 걷기', 'invite', 'hand')}${
         cell('scissors', '가위바위보', 'invite', 'rps')
-      }${cell('gift', '선물하기', 'gift', p.id)}${cell('love', '사랑해요', 'emo1', 'love')}</div>`,
+      }${cell('gift', '선물하기', 'gift', p.id)}${cell('love', '사랑해요', 'emo1', 'love')}${cell('', '함께 낚시하기', 'invite', 'fish', th.rod())}${cell('', '미끼 부탁하기', 'beg', p.id, th.bait('shrimp'))}</div>`,
     'peer',
   );
 }
@@ -51,17 +52,58 @@ export function hubCard() {
 }
 
 // ── 함께 하자고 묻기 ──
-const ASK = { dance: '함께 춤추자고 해요', hand: '손잡고 걷자고 해요', rps: '가위바위보 하자고 해요' };
+const ASK = { dance: '함께 춤추자고 해요', hand: '손잡고 걷자고 해요', rps: '가위바위보 하자고 해요', fish: '함께 낚시하자고 해요', bait: '미끼를 부탁해요' };
 const LIFE = 20000;
 let asked = null; // 내가 받은 물음
 let mine = {}; // 내가 물은 것: 무엇을 → 누구에게, 언제까지
-export function invite(w) {
+export function invite(w, more) {
   const p = peers.get(who);
   closeCard();
   if (!p) return toast('그사이 숲을 떠났어요');
   mine[w] = { id: p.id, until: Date.now() + LIFE };
-  say('ask', { to: p.c, w });
+  say('ask', { to: p.c, w, ...more });
   toast(`${p.name}님에게 물어보았어요`);
+}
+// 미끼를 부탁한다. id가 없으면 함께 있는 사람이 하나일 때는 그 사람에게, 여럿이면 골라서 부탁한다
+let begTo = '';
+export function beg(id) {
+  begTo = id;
+  card(
+    `<div class="top"><div class="tt"><b>어떤 미끼를 부탁할까요?</b><small>${id ? `${peers.get(id)?.name}님` : '함께 있는 사람'}이 달란트로 사 줄 수 있어요</small></div>${X}</div><div class="pick">${
+      Object.entries(BAITS).map(([b, name]) => `<button class="it" data-a="beg1" data-v="${b}"><img class="th" src="${th.bait(b)}" alt="">${name}</button>`).join('')
+    }</div>`,
+    'beg',
+  );
+}
+export function begFor(b) {
+  const all = [...peers.values()], id = begTo || all.length === 1 && all[0].id;
+  if (id || !all.length) return begSend(`${b}:${id}`);
+  card(
+    `<div class="top"><div class="tt"><b>누구에게 부탁할까요?</b><small>${BAITS[b]} 미끼</small></div>${X}</div><div class="pick gifts">${
+      all.map((p) => `<button class="it" data-a="beg2" data-v="${b}:${p.id}"><img class="th" src="${th.bust(p.look, JSON.stringify(p.look))}" alt="">${p.name}</button>`).join('')
+    }</div>`,
+    'beg',
+  );
+}
+export function begSend(v) {
+  const [b, id] = v.split(':');
+  who = id;
+  invite('bait', { b });
+}
+async function treat(p, b) {
+  try {
+    if (net.talent < priceOf('bait', b)) throw { code: 'poor' };
+    await buyBait(p.id, b);
+    say('gift', { to: p.c });
+    snd.yay();
+    W.love(p.e.x, 1.5, p.e.z, 8);
+    toast(`${p.name}님에게 ${BAITS[b]} 미끼를 사 주었어요`, th.bait(b));
+    draw();
+  } catch (e) {
+    say('no', { to: p.c, w: 'bait' });
+    snd.bonk();
+    toast(host.errorText(e));
+  }
 }
 export function answer(yes) {
   const q = asked;
@@ -69,6 +111,7 @@ export function answer(yes) {
   banner();
   const p = q && peers.get(q.id);
   if (!p) return;
+  if (yes && q.w === 'bait') return treat(p, q.b);
   say(yes ? 'yes' : 'no', { to: p.c, w: q.w });
   if (yes) begin(q.w, p, false);
 }
@@ -87,6 +130,7 @@ function begin(w, p, lead) {
     toast(`${p.name}님을 따라가요. 땅을 누르면 손을 놓아요`);
   }
   if (w === 'rps') rpsCard(p);
+  if (w === 'fish') shoreWith(lead ? me : p.e, lead);
 }
 
 // ── 춤 ──
@@ -397,7 +441,7 @@ const board = $('#play');
 const closeX = '<button class="x" data-a="endplay" aria-label="닫기">' + X.replace(/^<button[^>]*>/, '');
 function banner() {
   const p = asked && peers.get(asked.id);
-  board.innerHTML = (p ? `<div class="pc"><p><b>${p.name}님</b>이 ${ASK[asked.w]}</p><div class="btns">${btn('좋아요', 'yes')}${btn('다음에', 'no', '', 'lite')}</div></div>` : '')
+  board.innerHTML = (p ? `<div class="pc"><p><b>${p.name}님</b>이 ${asked.w === 'bait' ? BAITS[asked.b] + ' ' : ''}${ASK[asked.w]}</p><div class="btns">${asked.w === 'bait' ? btn('사 주기', 'yes', '', '', priceOf('bait', asked.b)) : btn('좋아요', 'yes')}${btn('다음에', 'no', '', 'lite')}</div></div>` : '')
     + (topic ? topicHtml() : '')
     + (quiz
       ? `<div class="pc"><small>${QUIZ[quiz.i][1]}</small>${closeX}<p class="cho">${quiz.done ? QUIZ[quiz.i][0] : cho(QUIZ[quiz.i][0])}</p>${
@@ -470,9 +514,10 @@ export async function giftSend(k) {
 // 받은 선물을 소지품에 넣었다고 알린다
 export function unwrap(list) {
   if (!list?.length) return;
-  const g = list[0];
+  const g = list[0], b = baitIn(g.item), more = list.length > 1 ? ` 외 ${list.length - 1}개` : '';
   snd.yay();
-  toast(`<b>${g.name}님</b>이 ${nameOf({ t: g.item })}${list.length > 1 ? ` 외 ${list.length - 1}개` : ''}를 선물했어요. 소지품에 있어요`, pic(g.item));
+  if (b) return toast(`<b>${g.name}님</b>이 ${BAITS[b]} 미끼${more}를 사 주었어요. 바다를 눌러 낚시해 보세요`, th.bait(b));
+  toast(`<b>${g.name}님</b>이 ${nameOf({ t: g.item })}${more}를 선물했어요. 소지품에 있어요`, pic(g.item));
 }
 
 // ── 들은 것 ──
@@ -480,7 +525,8 @@ const int = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
 export function hearDo(p, m) {
   if (m.k === 'ask' && Object.hasOwn(ASK, m.w)) {
     if (asked && asked.id !== p.id) return say('no', { to: p.c, w: m.w });
-    asked = { id: p.id, w: m.w, until: Date.now() + LIFE };
+    if (m.w === 'bait' && !(typeof m.b === 'string' && Object.hasOwn(BAITS, m.b))) return;
+    asked = { id: p.id, w: m.w, b: m.b, until: Date.now() + LIFE };
     snd.pop();
     return banner();
   }
@@ -513,7 +559,7 @@ export function playOver() {
   mine = {};
   keys.hidden = true;
   if (me.act === 'hand') rise();
-  if (/^(peer|hub|rps|decks|gift|gift1)$/.test(ui.card)) closeCard();
+  if (/^(peer|hub|rps|decks|gift|gift1|beg)$/.test(ui.card)) closeCard();
   banner();
 }
 
