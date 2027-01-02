@@ -19,6 +19,8 @@
 --alert:#ff7a8e;--onalert:#3a0d16;--glow1:#33303c;--glow2:#1b1b1e;--glow3:#242127;--avbg:22% 25%;--avink:60% 82%}
 *{box-sizing:border-box;min-width:0}
 html,body,#root{height:100%}
+/* 화면은 밀어서 내리기만 하고 키우지 않는다. 키우는 것은 사진 보기(#photoview)에서만 한다. 아이폰은 viewport의 user-scalable을 따르지 않아 여기서도 막는다 */
+html{touch-action:pan-x pan-y}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.7 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.011em;word-break:keep-all;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
 button,input,textarea,select{font:inherit;letter-spacing:inherit;color:inherit}
 button{background:none;border:0;padding:0;cursor:pointer}
@@ -38,7 +40,7 @@ header{flex:none;display:flex;align-items:center;gap:2px;min-height:60px;padding
 header h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:var(--f20);font-weight:700;letter-spacing:-.025em;white-space:nowrap}
 .home button{display:flex;align-items:center;gap:9px;min-width:44px;min-height:48px}
 .home img{display:block;height:46px}
-main.glow,main.swipe,nav{touch-action:pan-y pinch-zoom}
+main.glow,main.swipe,nav{touch-action:pan-y}
 .back{margin-left:-12px}
 .ic{width:44px;height:44px;display:grid;place-items:center;position:relative;border-radius:50%}
 .dot{position:absolute;top:3px;right:1px;min-width:18px;height:18px;padding:0 5px;border-radius:var(--pill);background:var(--alert);color:var(--onalert);box-shadow:0 0 0 2px var(--page);font-size:12px;line-height:18px;font-weight:600}
@@ -133,6 +135,25 @@ article .who div span:not(.av){white-space:nowrap;overflow:hidden;text-overflow:
 .slides button{display:none;position:absolute;left:10px;top:calc(50% - 22px);width:44px;height:44px;place-items:center;border-radius:50%;background:#1e1629b3;color:#fff}
 .slides .next{left:auto;right:10px}
 @media(hover:hover){.slides button{display:grid}}
+.pic[role=button]{cursor:zoom-in}
+/* 사진을 화면 전체로 보는 창 */
+#photoview{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#000;color:#fff;user-select:none;-webkit-user-select:none;animation:fade .2s}
+#photoview .stage{position:absolute;inset:0;overflow:hidden;touch-action:none}
+#photoview .strip{display:flex;height:100%;transition:transform .25s var(--ease)}
+#photoview .strip>div{flex:none;width:100%;height:100%;overflow:hidden}
+#photoview .strip img{display:block;width:100%;height:100%;object-fit:contain;transition:transform .2s var(--ease)}
+#photoview .moving :is(.strip,img){transition:none}
+#photoview :is(.quit,.turn,.count,.zoom){position:absolute;border-radius:var(--pill);background:#1e1629b3;color:#fff}
+#photoview button{display:grid;place-items:center;width:48px;height:48px}
+#photoview button:focus-visible{outline-color:#fff;outline-offset:-3px}
+#photoview .quit{top:calc(10px + env(safe-area-inset-top));right:12px}
+#photoview .count{border:0;top:calc(20px + env(safe-area-inset-top));left:16px;padding:1px 12px;font-size:var(--f14);font-variant-numeric:tabular-nums}
+#photoview .turn{display:none;left:12px;top:calc(50% - 24px)}
+#photoview .next{left:auto;right:12px}
+@media(hover:hover){#photoview .turn{display:grid}}
+#photoview .zoom{left:50%;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;transform:translateX(-50%)}
+#photoview .zoom span{min-width:3.4em;text-align:center;font-size:var(--f14);font-variant-numeric:tabular-nums}
+#photoview [aria-disabled=true]{opacity:.4}
 .th li{position:relative;padding:0 0 0 17px}
 .th li::before{content:"";position:absolute;left:4px;top:.68em;width:5px;height:5px;border-radius:50%;background:var(--lav)}
 .act{display:flex;gap:2px;margin:4px -10px 0;color:var(--ink);font-weight:500;font-size:var(--f14);font-variant-numeric:tabular-nums}

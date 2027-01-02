@@ -1,7 +1,7 @@
 /* 말씀의숲. 흰 판, 짙은 글씨, 옅은 회색 칸. 초록은 누르면 일이 되는 단추와 고른 것에만 쓴다. 밝은 화면과 어두운 화면이 같은 색을 쓰고, 어두울 때는 조금만 낮춘다 */
 :root{color-scheme:light;--top:0px;--bottom:0px;--low:max(14px,calc(var(--bottom) - 8px));--face:#fffffff5;--page:#fff;--tile:#f3f5f6;--well:#f3f5f6;--edge:#dde3e6;--ink:#2c3034;--sub:#626b73;--go:#28824f;--soft-go:#e1f2e7;--leaf:#5bb67e;--love:#d63e5e;--veil:#10202a94;--dim:none;--sil:brightness(0) invert(.5);--float:0 1px 2px #16323f1f,0 4px 14px #16323f2b;--lift:0 2px 6px #16323f1f,0 12px 32px #16323f3d;--ease:cubic-bezier(.2,.9,.3,1.25);--soft:cubic-bezier(.2,.8,.25,1)}
 :root[data-theme=dark]{--dim:brightness(.92);--veil:#081016b8}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html,body{height:100%}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}html,body{height:100%}html{touch-action:pan-x pan-y}
 body{margin:0;background:#cfe8d8;color:var(--ink);font:500 17px/1.45 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:-.018em;word-break:keep-all;-webkit-tap-highlight-color:transparent;overflow:hidden}
 button,textarea{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;padding:0}button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--go);outline-offset:3px}h1,h2,h3,p{margin:0}svg,img,canvas{display:block}b{font-weight:800}small{font-size:15px;color:var(--sub);font-weight:500}

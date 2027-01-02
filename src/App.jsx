@@ -117,7 +117,7 @@ export default function App() {
 
   // 목장·공동체 식구의 글로 받은 달란트. 다른 창이 떠 있으면 가려지므로 다음에 확인할 때 알린다
   useEffect(() => {
-    if (!badges.gift_new || document.visibilityState !== 'visible' || document.getElementById('sheet')) return;
+    if (!badges.gift_new || document.visibilityState !== 'visible' || document.querySelector('#sheet, #photoview')) return;
     api.takeGift().then(({ amount }) => amount && gain(amount, '목장·공동체 식구들의 글'), () => {});
   }, [badges, gain]);
 

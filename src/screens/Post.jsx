@@ -4,7 +4,8 @@ import { back } from '../lib/router.js';
 import { sermonName } from '../lib/dates.js';
 import { errorText, when } from '../lib/format.js';
 import { KINDS, SHARE_STATUS } from '../lib/kinds.js';
-import { Aff, Avatar, BackHeader, Confirm, Empty, Icon, Photos, PhotoSlides, Segments, ShareBadge, To, useApp, Wait } from '../ui.jsx';
+import { Aff, Avatar, BackHeader, Confirm, Empty, Icon, Segments, ShareBadge, To, useApp, Wait } from '../ui.jsx';
+import { Photos, PhotoSlides } from '../Photos.jsx';
 import { openDeal } from './Chat.jsx';
 import { Heading, PostActions, PostAuthor, PostBody } from './PostParts.jsx';
 

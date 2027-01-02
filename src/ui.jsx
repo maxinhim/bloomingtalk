@@ -43,6 +43,7 @@ const PATHS = {
   back: <path d="m15 4-8 8 8 8" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />,
   person: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4.5 20.5c.6-3.7 3.6-5.5 7.5-5.5s6.9 1.8 7.5 5.5" />,
   people: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 4.8a3.5 3.5 0 0 1 0 6.4M17.5 14.4c2.4.7 4 2.7 4 5.6" /></>,
@@ -125,27 +126,15 @@ export const ShareBadge = ({ status }) => (
   <span className={`st ${{ open: '', reserved: 'b', done: 'c' }[status]}`}>{SHARE_STATUS[status]}</span>
 );
 
-export const Photo = ({ src, alt = '첨부 사진' }) => (src ? <img className="pic" src={src} alt={alt} loading="lazy" /> : null);
-
-// 글에 붙은 사진들을 차례로 보여준다
-export const Photos = ({ list, alt = '첨부 사진' }) => list.map((p, i) => <Photo key={p.id} src={p.url} alt={list.length > 1 ? `${alt} ${i + 1}` : alt} />);
-
-// 옆으로 넘겨 보는 사진들. 마우스를 쓰는 화면에는 넘기는 단추도 보인다
-export function PhotoSlides({ list, alt }) {
-  const strip = useRef(null);
-  const [at, setAt] = useState(0);
-  if (list.length < 2) return <Photos list={list} alt={alt} />;
-  const move = (step) => strip.current.scrollBy({ left: step * strip.current.clientWidth, behavior: 'smooth' });
-  return (
-    <div className="slides">
-      <div ref={strip} tabIndex={0} role="group" aria-label={`사진 ${list.length}장`} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
-        <Photos list={list} alt={alt} />
-      </div>
-      {at > 0 && <button type="button" aria-label="이전 사진" onClick={() => move(-1)}><Icon name="back" size={22} /></button>}
-      {at < list.length - 1 && <button type="button" className="next" aria-label="다음 사진" onClick={() => move(1)}><Icon name="next" size={22} /></button>}
-      <span className="extra" aria-hidden="true">{at + 1}/{list.length}</span>
-    </div>
-  );
+// onOpen이 있으면 누를 수 있는 사진이다. 사진을 품은 글로 넘어가지 않고 그 일만 한다
+export function Photo({ src, alt = '첨부 사진', onOpen }) {
+  if (!src) return null;
+  const open = (e) => { e.stopPropagation(); onOpen(); };
+  const press = onOpen && {
+    role: 'button', tabIndex: 0, onClick: open,
+    onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(e); } },
+  };
+  return <img className="pic" src={src} alt={alt} loading="lazy" {...press} />;
 }
 
 // 나눔 물건의 작은 사진. 사진이 없거나 지워진 글이면 선물 그림을 보여준다
