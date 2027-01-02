@@ -10,7 +10,8 @@ export const hasDatabase = () => !!process.env.DATABASE_URL;
 
 function getPool() {
   if (!pool) {
-    pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 5000, connectionTimeoutMillis: 15000 });
+    // 연결이 쉬는 동안에도 Vercel의 메모리 사용량(월 360GB시간)이 쌓이므로 1초만 둔다
+    pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 1000, connectionTimeoutMillis: 15000 });
     pool.on('error', (e) => console.error('db pool', e.message));
     attachDatabasePool(pool);
   }
