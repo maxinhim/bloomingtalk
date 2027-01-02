@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as api from '../lib/api.js';
 import { go } from '../lib/router.js';
 import { PHONE, phoneFor, splitLead, telOf } from '../lib/notices.js';
@@ -85,14 +85,18 @@ function Events({ events }) {
 }
 
 export default function Home() {
-  const { me, refreshBadges } = useApp();
+  const { me, badges, refreshBadges } = useApp();
   const [menu, setMenu] = useState(false);
   remember('home');
   const fetch = useCallback(async () => {
     refreshBadges();
-    return { notice: await api.getNotice() };
+    const notice = await api.getNotice();
+    if (notice?.fresh) refreshBadges(); // 본 것으로 적힌 뒤에 다시 받아야 새 광고 표시가 사라진다
+    return { notice };
   }, [refreshBadges]);
   const { data, failed, load, main } = useRemembered('home', 'all', fetch);
+  // 이 화면을 보고 있을 때 새 광고가 올라오면 바로 바꿔 보여준다
+  useEffect(() => { if (badges.notice_new) load(); }, [badges.notice_new, load]);
   const swipe = useNewsSwipe('home');
   const notice = data?.notice;
   const all = notice?.items.map((item) => toEvent(item, notice.week) ?? item) ?? [];
