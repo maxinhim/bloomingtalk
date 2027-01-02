@@ -31,7 +31,7 @@ export function churchTap() {
   doorTo();
   churchSheet();
 }
-// 사랑이톡의 글 종류: 그림, 이름, 설명, 색, 표시
+// 사톡의 글 종류: 그림, 이름, 설명, 색, 표시
 const PAPER = {
   morning: ['bible', '묵상 쓰기', '말씀에서 마음에 남은 것', '#48694f', '<path d="M12 4v16M7 9h10"/>'],
   thanks: ['diary', '감사일기', '오늘 감사한 일', '#8c3a34', HEART],

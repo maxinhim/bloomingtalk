@@ -70,7 +70,7 @@ export const A = {
   church() {
     if (!away && !ui.mode) churchTap();
   },
-  // 사랑이톡의 묵상과 감사일기 쓰기 화면으로 간다
+  // 사톡의 묵상과 감사일기 쓰기 화면으로 간다
   paper(k) {
     host.go('write-' + k);
   },

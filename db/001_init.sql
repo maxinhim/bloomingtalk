@@ -1,4 +1,4 @@
--- 사랑이톡 데이터베이스. 배포할 때 scripts/migrate.mjs가 한 번만 실행한다.
+-- 사톡 데이터베이스. 배포할 때 scripts/migrate.mjs가 한 번만 실행한다.
 
 -- 공동체, 목장, 기타모임을 한 테이블에 둔다. 목장의 parent_id가 공동체다
 create table groups (

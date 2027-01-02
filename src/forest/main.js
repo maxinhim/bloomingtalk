@@ -1,4 +1,4 @@
-// 말씀의숲. 사랑이톡 안의 iframe에서 도는 화면이고, 여기에서 시작한다
+// 말씀의숲. 사톡 안의 iframe에서 도는 화면이고, 여기에서 시작한다
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import '@fontsource/gowun-batang/400.css';
 import '@fontsource/gowun-batang/700.css';
@@ -54,7 +54,7 @@ function news() {
 }
 
 async function start() {
-  // 주소로 바로 들어왔으면 사랑이톡의 말씀의숲으로 보낸다
+  // 주소로 바로 들어왔으면 사톡의 말씀의숲으로 보낸다
   if (!host) return location.replace('/#forest');
   let guest;
   fill(.2);
