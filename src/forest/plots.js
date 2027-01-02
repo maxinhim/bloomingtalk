@@ -1,4 +1,4 @@
-import { FULL, HOUR, priceOf, WATERS } from '../../shared/forest.js';
+import { fedUp, FULL, HOUR, priceOf, WATERS, WATERS_ALL } from '../../shared/forest.js';
 import { rainSoon } from './chapel.js';
 import { $, $$, cardEl } from './dom.js';
 import { HUE } from './dye.js';
@@ -32,7 +32,7 @@ export function plotTap(i) {
   const p = D.plots[i];
   if (away) {
     if (!p || p.s >= FULL) return snd.pop(), toast(p ? '다 자란 작물이라 비료가 필요 없어요' : '아직 심은 것이 없는 밭이에요');
-    return away.watered ? toast(host.errorText({ code: 'forest_watered' })) : feedFor(i, p);
+    return away.watered ? toast(host.errorText({ code: away.watered })) : feedFor(i, p);
   }
   ui.sel = i;
   if (!p) {
@@ -54,7 +54,7 @@ export function plotTap(i) {
 // 이웃의 작물에 비료를 준다. 서버가 받아 두었다가 주인이 숲을 열 때 건넨다
 async function feedFor(i, p) {
   const who = away, again = () => away === who && (ents.forEach((e) => e.layer === 'plot' && wetness(e)), draw()), was = { ...p }, [x, z] = spotOf('plot' + i);
-  who.watered = ++who.waters >= WATERS;
+  who.watered = fedUp(++who.waters, ++who.total);
   enrich(p);
   me.sow = 1;
   me.a = Math.atan2(x - me.x, z - me.z);
@@ -65,15 +65,16 @@ async function feedFor(i, p) {
   if (fr) fr.wave = 2;
   again();
   try {
-    const n = await waterFor(who.id, i, p.k), left = WATERS - who.waters;
-    toast(`${CROPS[p.k].name}에 비료를 주어 ${p.until ? '' : '물을 받으면 '}${SOON}시간 빨리 자라요. ${n}달란트를 받았어요${left > 0 ? `. 이 숲에 오늘 ${left}번 더 줄 수 있어요` : ''}`, th.sack());
+    const n = await waterFor(who.id, i, p.k), all = WATERS_ALL - who.total, left = Math.min(WATERS - who.waters, all);
+    toast(`${CROPS[p.k].name}에 비료를 주어 ${p.until ? '' : '물을 받으면 '}${SOON}시간 빨리 자라요. ${n}달란트를 받았어요${left > 0 ? `. 오늘 이 숲에 ${left}번, 모두 ${all}번 더 줄 수 있어요` : all > 0 ? `. 다른 숲에는 오늘 ${all}번 더 줄 수 있어요` : '. 오늘 줄 수 있는 비료를 다 주었어요'}`, th.sack());
     draw();
   } catch (e) {
     delete p.until;
     delete p.f;
     Object.assign(p, was);
-    who.watered = e.code === 'forest_watered';
-    who.waters = who.watered ? WATERS : who.waters - 1;
+    who.waters = e.code === 'forest_watered' ? WATERS : who.waters - 1;
+    who.total = e.code === 'forest_fed_all' ? WATERS_ALL : who.total - 1;
+    who.watered = fedUp(who.waters, who.total);
     again();
     toast(host.errorText(e));
   }
