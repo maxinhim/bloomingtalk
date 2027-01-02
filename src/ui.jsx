@@ -221,7 +221,7 @@ export function FilePick({ label, hint, busy, onBusy, onPick }) {
   }
   return (
     <label className="photo pdf"><Icon name="file" /><span><b>{busy ? '파일을 읽는 중이에요' : label}</b><small>{hint}</small></span>
-      <input type="file" accept=".hwp,.pdf,application/pdf,application/x-hwp,application/haansofthwp,application/vnd.hancom.hwp" disabled={busy} onChange={pick} /></label>
+      <input type="file" accept=".hwp,.hwpx,.pdf,application/pdf,application/x-hwp,application/haansofthwp,application/vnd.hancom.hwp,application/vnd.hancom.hwpx,application/hwp+zip" disabled={busy} onChange={pick} /></label>
   );
 }
 

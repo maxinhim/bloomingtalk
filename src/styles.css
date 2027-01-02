@@ -247,13 +247,16 @@ a.inquiry:active{opacity:.6}
 form .pdf{justify-content:flex-start;gap:14px;padding:14px 18px;margin-top:4px;background:var(--tint);color:var(--brand)}
 .pdf b{display:block;font-size:1rem;font-weight:600}
 .pdf small{display:block;font-size:var(--f15);color:var(--sub);font-weight:400}
-.ad{display:flex;flex-wrap:wrap;background:var(--card);border:1px solid var(--edge);border-radius:var(--r16);padding:4px 6px 10px 17px;margin-bottom:8px}
+/* 이름에 ad를 쓰면 광고 차단 프로그램이 배너 광고로 보고 숨긴다 */
+.entry{display:flex;flex-wrap:wrap;background:var(--card);border:1px solid var(--edge);border-radius:var(--r16);padding:4px 6px 10px 17px;margin-bottom:8px}
 .btn.add{margin-top:12px}
-.ad:focus-within{border-color:var(--brand);box-shadow:0 0 0 4px var(--tint)}
-.ad input{flex:1;min-height:44px;font-weight:600}
-.ad input,.ad textarea{border:0;outline:0;background:none;padding:0}
-.ad textarea{flex:1 0 100%;min-height:48px;padding-right:10px;resize:none;field-sizing:content;font-size:var(--f16);line-height:1.6}
-.ad button{min-height:44px;padding:0 10px;color:var(--brand);font-weight:500;font-size:var(--f16)}
+.entry:focus-within{border-color:var(--brand);box-shadow:0 0 0 4px var(--tint)}
+.entry input{flex:1 1 50%;min-height:44px;font-weight:600}
+.entry input,.entry textarea{border:0;outline:0;background:none;padding:0}
+.entry textarea{flex:1 0 100%;min-height:48px;padding-right:10px;resize:none;field-sizing:content;font-size:var(--f16);line-height:1.6}
+.entry .kind{flex:1 0 100%;padding-top:8px;color:var(--mute);font-size:var(--f13);font-weight:500}
+.entry .kind b{color:var(--brand);font-weight:600}
+.entry button{min-height:44px;padding:0 10px;color:var(--brand);font-weight:500;font-size:var(--f16)}
 
 /* 글 보기 */
 .big{font-size:var(--f24);font-weight:600;line-height:1.4;letter-spacing:-.03em;margin:20px 0 4px}
@@ -385,9 +388,9 @@ main.login{background:url(./assets/login-bg.webp) 50% 100%/cover no-repeat}
 .steps svg{display:inline;vertical-align:-4px;color:var(--brand)}
 .err{margin-top:8px;color:var(--warnink);font-size:var(--f16);font-weight:500;line-height:1.5}
 [aria-invalid=true]{border-color:var(--warnink)}
-.gs:has([aria-invalid=true]),.ad:has([aria-invalid=true]){border-color:var(--warnink);box-shadow:none}
+.gs:has([aria-invalid=true]),.entry:has([aria-invalid=true]){border-color:var(--warnink);box-shadow:none}
 .gs .err{margin:0;padding:10px 17px}
-.ad .err,.car .err{flex:1 0 100%;margin:0;padding:2px 4px 8px 0}
+.entry .err,.car .err{flex:1 0 100%;margin:0;padding:2px 4px 8px 0}
 .car [aria-invalid=true]{outline:2px solid var(--warnink);outline-offset:0}
 .bar.submit{flex-wrap:wrap}
 .bar .err{flex:1 0 100%;margin:0;text-align:center}

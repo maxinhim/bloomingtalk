@@ -33,7 +33,8 @@ const WHEN = new RegExp(`^((?:${CLOCK})(?:\\s*[~\\-–]\\s*(?:${CLOCK})|\\s*(?:�
 // '저녁 8시 본교회당' -> 시간과 장소. 장소인지 알 수 없는 글은 rest로 남긴다
 export function splitLead(lead) {
   const time = lead.match(WHEN);
-  const rest = time ? lead.slice(time[0].length) : lead;
-  const isPlace = rest.length <= 20 && !/[:.,]|(?:다|요|오|에서|으로)$/.test(rest) && (time || /(?:당|실|관|층|홀|교회|로비|마당|식당|카페|센터)$/.test(rest));
+  const named = (time ? lead.slice(time[0].length) : lead).match(/^(?:(?:장소|곳)\s*[:：]\s*)?(.*)$/s);
+  const rest = named[1];
+  const isPlace = rest.length <= 20 && !/[:.,]|(?:다|요|오|에서|으로)$/.test(rest) && (time || named[0] !== rest || /(?:당|실|관|층|홀|교회|로비|마당|식당|카페|센터)$/.test(rest));
   return { time: time?.[1] ?? '', place: isPlace ? rest : '', rest: isPlace ? '' : rest };
 }
