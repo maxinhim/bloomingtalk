@@ -86,9 +86,12 @@ export async function visit(id) {
   return [o, { id: r.id, rev: r.rev, name: plain(r.name), look: o.look, msg: o.board.me, pray: o.board.pray, notes: r.notes.map(noteOf), waters: r.waters, total: r.total, watered: r.watered, fire: r.fire }];
 }
 
+const hereOf = (p) => ({ id: p.id, online: p.online, host: p.host, hostName: plain(p.host_name ?? '') });
+// 지금 숲에 있는 이웃만 받는다
+export const online = async () => (await host.api.forestOnline()).map(hereOf);
 export async function neighbors() {
   return (await host.api.forestPeople()).map((p) => ({
-    id: p.id, name: plain(p.name), look: cleanLook(p.look), sky: p.sky, msg: p.msg, online: p.online, host: p.host, hostName: plain(p.host_name ?? ''),
+    ...hereOf(p), name: plain(p.name), look: cleanLook(p.look), sky: p.sky, msg: p.msg,
     aff: plain(p.aff ?? ''), com: p.com, comName: plain(p.com_name ?? ''), farm: p.farm, farmName: plain(p.farm_name ?? ''),
   }));
 }

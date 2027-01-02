@@ -204,6 +204,18 @@ export async function forestPeople(_a, u) {
   );
 }
 
+// 지금 숲에 있는 이웃만. 이웃 목록을 열어 둔 동안 온라인 표시를 새로 하려고 자주 묻는 것이라 가볍게 보낸다
+export async function forestOnline(_a, u) {
+  await enter(u);
+  return db.rows(
+    `select h.user_id as id, case when h.owner_id = h.user_id then 'home' else 'out' end as online,
+      case when h.owner_id <> h.user_id then h.owner_id end as host, case when h.owner_id <> h.user_id then w.name end as host_name
+    from forest_here h join forests s on s.user_id = h.user_id join users u on u.id = h.user_id and u.status = 'approved' left join users w on w.id = h.owner_id
+    where h.at > ${HERE} and h.user_id <> $1`,
+    [u.id],
+  );
+}
+
 // 비료를 주면 달란트를 받는다. 이웃마다 하루에 WATERS번, 모두 더해 WATERS_ALL번까지다
 export async function waterForest({ id: owner, plot, crop }, u) {
   await enter(u);

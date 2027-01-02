@@ -5,7 +5,7 @@ import { host } from './host.js';
 import { esc, FIND, NEXTI, svg, X } from './html.js';
 import { snd, sound } from './sound.js';
 import { away, S, show } from './state.js';
-import { neighbors, net, visit } from './sync.js';
+import { neighbors, net, online, visit } from './sync.js';
 import { th } from './thumbs.js';
 import { ui } from './ui-state.js';
 import { card, closeCard, closeSheet, draw, paintH, sheet, stall, toast } from './ui.js';
@@ -17,6 +17,8 @@ const PAGE = 20;
 let people = null;
 let shown = PAGE;
 const AGAIN = 20000; // 열어 둔 동안 온라인 표시를 새로 받는 간격
+const FRESH = 300000; // 목록은 커서 이만큼 지났을 때만 통째로 다시 받는다
+let since = 0;
 let timer;
 let word = ''; // 찾는 이름
 let com = null; // 고른 공동체와 목장
@@ -89,9 +91,22 @@ function nearAgain() {
   clearTimeout(timer);
   timer = setTimeout(() => ui.sheet === 'near' && (document.hidden ? nearAgain() : nearLoad()), AGAIN);
 }
+// 서버(forestPeople)와 같은 순서: 자기 숲에 있는 사람, 놀러 가 있는 사람, 같은 목장, 같은 공동체, 나머지
+const rank = (p) => p.online === 'home' ? 0 : p.online ? 1 : p.farm && p.farm === host.me.farm_id ? 2 : p.com && p.com === host.me.community_id ? 3 : 4;
+async function load() {
+  if (people && Date.now() - since < FRESH) {
+    const here = new Map((await online()).map((p) => [p.id, p]));
+    const list = people.map((p) => ({ ...p, online: null, host: null, hostName: '', ...here.get(p.id) }));
+    // 목록에 없는 사람은 그사이 숲을 연 이웃이다
+    if (list.filter((p) => p.online).length === here.size) return list.sort((a, b) => rank(a) - rank(b));
+  }
+  const list = await neighbors();
+  since = Date.now();
+  return list;
+}
 function nearLoad() {
   nearAgain();
-  neighbors().then((l) => {
+  load().then((l) => {
     people = l;
     if (ui.sheet === 'near') nearDraw();
   }, (e) => {

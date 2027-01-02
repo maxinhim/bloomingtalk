@@ -22,7 +22,7 @@ import * as W from './world.js';
 // 걸음은 어디에서 어디로 가는지만 주고받고, 걷는 모습은 저마다의 화면이 그린다
 
 const SEC = 1000;
-const ASK = { alone: 6 * SEC, still: 30 * SEC, together: 20 * SEC };
+const ASK = { alone: 15 * SEC, still: 30 * SEC, together: 20 * SEC };
 const STILL = 120 * SEC; // 이만큼 만지지 않으면 드물게 묻고
 const ASLEEP = 300 * SEC; // 이만큼 만지지 않으면 숲을 떠난 것으로 친다
 const RENEW = 270 * SEC; // 서버가 5분이면 끊으므로 그 전에 새로 잇는다

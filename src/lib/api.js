@@ -1,4 +1,5 @@
 // 서버(api/rpc.js)를 부른다. 같은 순간에 부른 것들은 요청 하나로 묶어 무료 사용량을 아낀다.
+import { carry } from './badges.js';
 
 let queue = null;
 let signedOut = () => {};
@@ -26,7 +27,7 @@ function call(name, args = {}) {
     if (!queue || queue.length === 12) {
       const batch = [];
       queue = batch;
-      queueMicrotask(() => { if (queue === batch) queue = null; flush(batch); });
+      queueMicrotask(() => { if (queue === batch) queue = null; flush(carry(batch)); });
     }
     queue.push({ name, args, resolve, reject });
   });
@@ -207,6 +208,7 @@ export const getForest = () => call('forest');
 export const saveForest = (fields) => call('saveForest', fields);
 export const visitForest = (id) => call('visitForest', { id });
 export const forestPeople = () => call('forestPeople');
+export const forestOnline = () => call('forestOnline');
 export const waterForest = (fields) => call('waterForest', fields);
 export const addForestNote = (fields) => call('addForestNote', fields);
 export const readForestNotes = (last) => call('readForestNotes', { last });
