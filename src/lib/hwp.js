@@ -2,6 +2,8 @@
 import { inflateSync } from 'fflate';
 
 const END = 0xfffffffa; // 이 값부터는 구역 번호가 아니라 끝 표시다
+const PARA_SHAPE = 25;
+const PARA_HEADER = 66;
 const PARA_TEXT = 67;
 
 // HWP는 여러 파일을 담은 OLE 묶음이다. '경로 -> 내용을 읽는 함수'로 돌려준다
@@ -69,26 +71,52 @@ function paragraph(view, start, length) {
   return text;
 }
 
-export function readHwp(buffer) {
+// 기록(종류와 길이를 앞에 적은 토막)을 차례로 훑는다
+function* records(data) {
+  const view = new DataView(data.buffer, data.byteOffset, data.length);
+  for (let at = 0; at + 4 <= data.length;) {
+    const head = view.getUint32(at, true);
+    let length = head >>> 20;
+    at += 4;
+    if (length === 4095) {
+      length = view.getUint32(at, true);
+      at += 4;
+    }
+    yield { kind: head & 1023, view, at, length };
+    at += length;
+  }
+}
+
+// 한글이 스스로 매기는 문단 번호와 글머리표는 글에 들어 있지 않다. type은 1 개요, 2 번호, 3 글머리표. 층마다 센다
+export function counter() {
+  const counts = {};
+  return (type, level, list) => {
+    if (type === 3) return '• ';
+    const count = (counts[list] ??= []);
+    count.length = Math.min(count.length, level + 1);
+    count[level] = (count[level] ?? 0) + 1;
+    return level ? `${count[level]}) ` : `${count[level]}. `;
+  };
+}
+
+export function readHwp(buffer, heads = false) {
   const files = openOle(buffer);
   const flags = files.FileHeader()[36];
   // 암호나 배포용 잠금이 걸린 파일은 본문이 암호화되어 있다
   if (flags & 6) throw Object.assign(new Error('locked'), { code: 'locked' });
+  const open = (name) => (flags & 1 ? inflateSync(files[name]()) : files[name]());
+  const shapes = heads ? [...records(open('DocInfo'))].filter((r) => r.kind === PARA_SHAPE)
+    .map(({ view, at }) => ({ type: (view.getUint32(at, true) >>> 23) & 3, level: (view.getUint32(at, true) >>> 25) & 7, list: view.getUint16(at + 30, true) })) : [];
+  const number = counter();
   const sections = Object.keys(files).filter((n) => /^BodyText\/Section\d+$/.test(n)).sort((a, b) => a.slice(16) - b.slice(16));
   return sections.flatMap((name) => {
-    const data = flags & 1 ? inflateSync(files[name]()) : files[name]();
-    const view = new DataView(data.buffer, data.byteOffset, data.length);
     const lines = [];
-    for (let at = 0; at + 4 <= data.length;) {
-      const head = view.getUint32(at, true);
-      let length = head >>> 20;
-      at += 4;
-      if (length === 4095) {
-        length = view.getUint32(at, true);
-        at += 4;
-      }
-      if ((head & 1023) === PARA_TEXT) lines.push(...paragraph(view, at, length).split('\n'));
-      at += length;
+    let shape;
+    for (const { kind, view, at, length } of records(open(name))) {
+      if (kind === PARA_HEADER) shape = shapes[view.getUint16(at + 8, true)];
+      if (kind !== PARA_TEXT) continue;
+      const text = paragraph(view, at, length);
+      lines.push(...((shape?.type && text.trim() ? number(shape.type, shape.level, shape.list) : '') + text).split('\n'));
     }
     return lines.map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
   });

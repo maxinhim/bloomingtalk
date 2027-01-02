@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "npm run migrate && vite build",
     "migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test"
   },
   "dependencies": {
     "@fontsource/gaegu": "^6.0.1",
