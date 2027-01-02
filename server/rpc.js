@@ -3,6 +3,7 @@ import { db, hasDatabase, tx } from './db.js';
 import { deal, dealChat, openDeal, sayDeal } from './deals.js';
 import { direct, inbox, person, NEWEST, sayDirect, UNREAD } from './direct.js';
 import { Fail, need } from './fail.js';
+import { catchFish, crownFish, FISH_DUE, fishKing } from './fish.js';
 import * as forest from './forest.js';
 import * as groups from './groups.js';
 import * as notices from './notices.js';
@@ -26,18 +27,19 @@ const ALERT = `select n.id, n.kind, n.item, n.is_read, n.created_at, n.actor_id,
 // 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트와 달란트함을 연 뒤에 받은 것이 있는지, 아직 알리지 않은 나눔 달란트, 승인 대기(대표 관리자), 차량 배정을 기다리는 인원(관리자), 아직 하지 않은 투표, 아직 보지 않은 새 광고가 있는지. forest_news는 말씀의숲 안내 창을 띄울 때인지, farm_news는 새 목장을 고르라는 창을 띄울 때면 그 해.
 // news는 아직 보지 않은 것 가운데 종류마다 가장 나중 것 하나다
 async function badges(_a, u) {
-  const { activity, room, direct: talk, deal: item, due, ...counts } = await db.one(`select talent, coalesce(talent_at > talent_seen, false) as talent_new, gift_new,
+  const { activity, room, direct: talk, deal: item, due, fish_due, ...counts } = await db.one(`select talent, coalesce(talent_at > talent_seen, false) as talent_new, gift_new,
     (select count(*) from notifications n where user_id = $1 and not is_read and ${SHOWN}) as unread, ${UNREAD} as messages,
     case when $3 then (select count(*) from users where status = 'pending') else 0 end as pending,
     case when $4 then (select coalesce(sum(a.people), 0) from ride_asks a join rides r on r.id = a.ride_id
       where a.stop is null and r.day >= (now() at time zone 'Asia/Seoul')::date) else 0 end as waiting,
     (select is_open and news_until > now() from forest_settings) as forest_news,
     (select year from farm_news where until > now() and coalesce(users.farm_at < since, true)) as farm_news,
-    ${polls.UNVOTED} as polls, ${notices.NEW} as notice_new, ${polls.DUE} as due,
+    ${polls.UNVOTED} as polls, ${notices.NEW} as notice_new, ${polls.DUE} as due, ${FISH_DUE} as fish_due,
     (select row_to_json(x) from (${ALERT} and not n.is_read order by n.id desc limit 1) x) as activity,
     ${NEWEST}
   from users where id = $1`, [u.id, u.groups, u.is_owner, u.is_admin]);
   if (due) await polls.tellDue().catch((e) => console.error('poll', e.message));
+  if (fish_due) await crownFish().catch((e) => console.error('fish', e.message));
   return { ...counts, news: { activity, room, direct: talk, deal: item } };
 }
 
@@ -100,7 +102,7 @@ const MEMBER = {
   rides: rides.rides, ride: rides.ride, askRide: rides.askRide, dropRideAsk: rides.dropRideAsk, drive: rides.drive, dropDrive: rides.dropDrive,
   polls: polls.polls, poll: polls.poll, vote: polls.vote, addPollOption: polls.addPollOption,
   forest: forest.forest, saveForest: forest.saveForest, visitForest: forest.visitForest, forestPeople: forest.forestPeople, forestOnline: forest.forestOnline, waterForest: forest.waterForest, forestDoor: forest.forestDoor, forestHere: forest.forestHere,
-  forestGifts: forest.forestGifts, feedForestFire: forest.feedForestFire, giveForestItem: forest.giveForestItem, buyForestBait: forest.buyForestBait,
+  forestGifts: forest.forestGifts, feedForestFire: forest.feedForestFire, giveForestItem: forest.giveForestItem, buyForestBait: forest.buyForestBait, catchFish, fishKing,
   addForestNote: forest.addForestNote, readForestNotes: forest.readForestNotes, thankForestNote: forest.thankForestNote, deleteForestNote: forest.deleteForestNote,
 };
 const ADMIN = {

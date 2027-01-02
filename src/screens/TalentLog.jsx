@@ -16,6 +16,7 @@ export const WAYS = {
   water: { icon: 'people', to: 'forest' },
   crop: { icon: 'sprout', to: 'forest' },
   balloon: { icon: 'gift', to: 'forest' },
+  fish: { icon: 'gift', to: 'forest' },
   farm: { icon: 'people' },
   community: { icon: 'people' },
 };

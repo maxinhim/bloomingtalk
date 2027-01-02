@@ -104,6 +104,9 @@ export async function spend(q, user, amount, note, rule) {
   return talent - amount;
 }
 
+// 대회에서 받는 상. day는 어느 날의 몫인지
+export const prize = (q, user, amount, note, rule, day) => record(q, user, amount, note, rule, day);
+
 // 쓴 것을 돌려준다. 쓸 때와 같은 rule로 적어 오늘 번 달란트에는 들지 않는다
 export const refund = (q, user, amount, note, rule) => record(q, user, amount, note, rule);
 

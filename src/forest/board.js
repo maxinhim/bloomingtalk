@@ -1,15 +1,17 @@
+import { KING } from '../../shared/fish.js';
 import { MSG_MAX, NOTE_MAX, PRAY_MAX, STICKERS } from '../../shared/forest.js';
 import * as H from './church.js';
 import { $, $$ } from './dom.js';
+import { fishPic } from './files.js';
 import { boardE, drawBoard } from './forest.js';
 import { host } from './host.js';
-import { btn, esc, HEART, PENCIL, svg } from './html.js';
+import { btn, coin, esc, HEART, PENCIL, svg } from './html.js';
 import * as K from './models.js';
-import { rnd, SHELLS } from './models.js';
+import { CRIT, rnd, SHELLS } from './models.js';
 import { poke, spotOf } from './scene.js';
 import { snd } from './sound.js';
 import { away, S } from './state.js';
-import { net, save } from './sync.js';
+import { kingOf, net, save } from './sync.js';
 import { th } from './thumbs.js';
 import { ui } from './ui-state.js';
 import { card, closeCard, draw, sheet, stall, toast } from './ui.js';
@@ -63,13 +65,41 @@ function letterH(k, neu) {
     away ? '' : `<button class="ed" data-a="write" data-v="${k}">${svg(PENCIL, 18)}${m ? '고치기' : o.first}</button>`
   }${k === 'me' ? by(away ?? mine()) : ''}</div></div>`;
 }
+// ── 금주의 낚시 왕: 모든 숲의 게시판에 똑같이 걸린다 ──
+let king = null; // 마지막으로 받은 순위
+const row = (r) =>
+  `<li class="p${r.place} ${r.id === host.me.id ? 'my' : ''}"><i>${r.place}</i><img class="fc" src="${th.me(r.look)}" alt=""><b>${r.name}<small>${CRIT[r.fish]?.name ?? '물고기'}</small></b>${
+    fishPic(r.fish) ? `<img class="fs" src="${fishPic(r.fish)}" alt="">` : ''
+  }<strong>${r.cm.toFixed(1)}<small>cm</small></strong></li>`;
+const kingH = () =>
+  `<div class="top3"><b>금주의 낚시 왕</b><small>토요일 밤 10시 마감. 가장 큰 물고기로 겨뤄요</small><span>${
+    KING.map((n, i) => `<em class="p${i + 1}">${i + 1}등 ${coin}${n}</em>`).join('')
+  }</span></div>${
+    !king
+      ? '<p class="none">순위를 불러오고 있어요</p>'
+      : king.fail
+      ? '<p class="none">순위를 불러오지 못했어요</p>'
+      : king.top.length
+      ? `<ol>${king.top.map(row).join('')}</ol>`
+      : '<p class="none">아직 낚은 사람이 없어요. 바다를 눌러 첫 번째로 낚아 보세요</p>'
+  }${king?.last?.length ? `<p class="past"><b>지난주</b>${king.last.map((r) => `<span>${r.place}등 ${r.name} ${r.cm.toFixed(1)}cm</span>`).join('')}</p>` : ''}`;
+function kingLoad() {
+  const show = () => {
+    const el = $('#sheet .king');
+    if (el) el.innerHTML = kingH();
+  };
+  kingOf().then((r) => king = r, () => king ??= { fail: 1 }).then(() => {
+    show();
+    if (king.fail) king = null;
+  });
+}
 export function boardSheet(neu) {
   const ns = notesOf();
   sheet(
     'board',
     stall(
       away ? away.name + '님의 게시판' : '내 게시판',
-      `<div class="body cork">${letterH('me', neu)}${letterH('pray', neu)}<h3>방명록 <span>${ns.length ? ns.length + '장' : ''}</span></h3>${
+      `<div class="body cork"><div class="king">${kingH()}</div>${letterH('me', neu)}${letterH('pray', neu)}<h3>방명록 <span>${ns.length ? ns.length + '장' : ''}</span></h3>${
         ns.length
           ? `<div class="notes">${[0, 1].map((q) => `<div>${ns.map((n, i) => i % 2 === q ? noteH(n, i, n.id === neu) : '').join('')}</div>`).join('')}</div>`
           : `<div class="blank"><img src="${stk('dove')}" alt="">${away ? '첫 포스트잇을 붙여 주세요' : '이웃이 놀러 오면 여기에 포스트잇이 붙어요'}</div>`
@@ -78,6 +108,7 @@ export function boardSheet(neu) {
     ),
     'mid2',
   );
+  kingLoad();
   if (isLetter(neu)) $('#sheet .fresh')?.scrollIntoView({ block: 'nearest' });
 }
 // 내 게시판을 닫으면 새 글 표시를 지운다

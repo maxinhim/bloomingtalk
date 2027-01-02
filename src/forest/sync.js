@@ -149,6 +149,13 @@ export async function buyBait(id, bait) {
   const r = await host.api.buyForestBait({ id, bait });
   net.talent = r.talent - owed();
 }
+// 낚은 물고기의 크기를 서버에서 받는다. { cm, place: 이번 주 등수, best: 이번 주 내 최고 크기 }
+export const catchFish = (fish, zone) => host.api.catchFish({ fish, zone });
+// 금주의 낚시 왕 순위
+export async function kingOf() {
+  const r = await host.api.fishKing(), nice = (x) => ({ ...x, name: plain(x.name) });
+  return { top: r.top.map((x) => ({ ...nice(x), look: cleanLook(x.look) })), last: r.last.map(nice) };
+}
 // 모닥불에 달란트를 보태고, 모닥불이 어떻게 되었는지 돌려준다
 export async function feedFire(id) {
   const r = await host.api.feedForestFire(id);

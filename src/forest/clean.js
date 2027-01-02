@@ -18,6 +18,9 @@ const color = (c) => has(FLOWERS, c) ? c : null;
 const count = (n) => int(n, 0, 99999);
 const isFruit = (k) => has(CROPS, k) || has(FRUIT, k);
 export const isDeco = (t) => typeof t === 'string' && (has(DECO, t) || t.startsWith('big:') && has(CROPS, t.slice(4)));
+// 물고기 크기를 모두 1~100cm로 맞추기 전에 100cm보다 크게 적힌 기록은, 그때 그 물고기의 가장 큰 크기를 100cm로 보고 줄인다
+const OLD = { whale: 1500, shark: 450, dolphin: 350, sunfish: 330, tuna: 300, moray: 200, ray: 180, turtle: 120, octopus: 120, salmon: 110 };
+const cmNow = (k, n) => n <= 100 ? n : Math.min(100, Math.round(n / (OLD[k] ?? 100) * 1000) / 10);
 const isCell = (k) => /^-?\d{1,2},-?\d{1,2}$/.test(k);
 const isPaint = (k) => /^((rock|wood|plot)\d{1,2}|sand|sea|cloud|board|(path|fence):-?\d{1,2},-?\d{1,2})$/.test(k) || k.startsWith('folk:') && has(FOLK, k.slice(5));
 
@@ -127,7 +130,7 @@ export function clean(v) {
       crop: map(b.crop, isFruit, count),
       flower: map(b.flower, (k) => has(FLOWERS, k), count),
       bug: map(b.bug, (k) => has(CRIT, k), count),
-      size: map(b.size, (k) => has(CRIT, k) && CRIT[k].sea, (n) => num(n, 0, 9999)),
+      size: Object.fromEntries(Object.entries(map(b.size, (k) => has(CRIT, k) && CRIT[k].sea, (n) => num(n, 0, 9999))).map(([k, n]) => [k, cmNow(k, n)])),
       shell: map(b.shell, (k) => has(SHELLS, k), count),
     },
     fresh: list(q.fresh, (k) => typeof k === 'string').slice(0, 200),
