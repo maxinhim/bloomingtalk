@@ -7,7 +7,7 @@ import { plotEnt, rest, thirsty, wetness } from './forest.js';
 import { host } from './host.js';
 import { btn, coin, X } from './html.js';
 import { clamp, CROPS, FLOWERS } from './models.js';
-import { ents, poke, pxz } from './scene.js';
+import { ents, PIT, poke, spotOf } from './scene.js';
 import { snd } from './sound.js';
 import { away, D, josa, now, S, SOON } from './state.js';
 import { save, waterFor } from './sync.js';
@@ -18,14 +18,16 @@ import { bagHop, card, closeCard, draw, got, pay, toast, top } from './ui.js';
 import { fr, me } from './walk.js';
 import * as W from './world.js';
 
+// i를 넣어 네모로 붙어 있는 네 칸에 같은 작물이 다 자랐으면 그 번호들
 const block = (i) => {
-  const p = S.plots;
-  for (const a of [i - (i % 2) - 2, i - (i % 2)]) {
-    if (a < 0 || a + 3 >= p.length) continue;
-    const b = [a, a + 1, a + 2, a + 3];
-    if (b.every((j) => p[j] && p[j].s === FULL && p[j].k === p[a].k && p[j].g === undefined)) return b;
+  const k = S.plots[i].k, at = S.plots.map((_, j) => spotOf('plot' + j)), near = (a, b) => Math.abs(a - b) < .05;
+  const ripe = at.map((_, j) => j).filter((j) => S.plots[j]?.k === k && S.plots[j].s === FULL && S.plots[j].g === undefined);
+  for (const a of ripe) {
+    const b = [[0, 0], [0, PIT], [PIT, 0], [PIT, PIT]].map(([x, z]) => ripe.find((j) => near(at[j][0], at[a][0] + x) && near(at[j][1], at[a][1] + z)));
+    if (b.includes(i) && !b.includes(undefined)) return b.sort((x, y) => x - y);
   }
 };
+export const together = (i) => S.plots[i]?.g === undefined ? [i] : S.plots.flatMap((p, j) => p?.g === S.plots[i].g ? [j] : []);
 export function plotTap(i) {
   const p = D.plots[i];
   if (away) {
@@ -121,7 +123,7 @@ export function splash(x, z, y = .9) {
   setTimeout(() => snd.water(4), 140);
 }
 function pour(i, p) {
-  const [x, z] = pxz(i);
+  const [x, z] = spotOf('plot' + i);
   p.until = now() + CROPS[p.k].rest * HOUR;
   splash(x, z);
   poke(ents.find((e) => e.layer === 'plot' && e.i === i), 4);
@@ -147,7 +149,7 @@ function grow(i) {
   p.s++;
   delete p.until;
   plotEnt(i);
-  const e = ents.find((e) => e.layer === 'plot' && e.i === i), [x, z] = pxz(i);
+  const e = ents.find((e) => e.layer === 'plot' && e.i === i), [x, z] = spotOf('plot' + i);
   poke(e, p.s === FULL ? 9 : 7);
   W.burst(x, .8, z, { n: p.s === FULL ? 18 : 9, c: [CROPS[p.k].col, '#fff', '#ffe27a'] });
   snd.pop();
@@ -191,7 +193,7 @@ const ripeCard = (i) => {
   );
 };
 export function harvest(i) {
-  const p = S.plots[i], g = p.g, big = g !== undefined, ids = big ? [g, g + 1, g + 2, g + 3] : [i], n = big ? 16 : 3, k = p.k, dy = CROPS[p.k].dye, [x, z] = pxz(i);
+  const p = S.plots[i], big = p.g !== undefined, ids = together(i), n = big ? 16 : 3, k = p.k, dy = CROPS[p.k].dye, [x, z] = spotOf('plot' + i);
   closeCard();
   ids.forEach((j) => {
     S.plots[j] = null;

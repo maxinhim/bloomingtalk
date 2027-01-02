@@ -9,7 +9,8 @@ export const HEART = '<path d="M12 20C6 15.500 3.500 12.500 3.500 9A4.500 4.500 
 export const FIND = '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L20 20"/>';
 export const NEXTI = '<path d="M9.500 5.500l6.500 6.500-6.500 6.500"/>';
 export const coin = `<img src="${coinUrl}" alt="달란트">`;
-export const X = `<button class="x" data-a="close" aria-label="닫기">${svg('<path d="M6 6l12 12M18 6L6 18"/>', 22, 2.6)}</button>`;
+export const CROSS = '<path d="M6 6l12 12M18 6L6 18"/>';
+export const X = `<button class="x" data-a="close" aria-label="닫기">${svg(CROSS, 22, 2.6)}</button>`;
 export const btn = (t, a, v = '', c = '', n) => `<button class="btn ${c}" data-a="${a}" data-v="${v}">${t}${n ? ` ${coin}${n}` : ''}</button>`;
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // 말은 낱말씩 나타난다. 글은 처음부터 다 들어 있어서 기다리지 않아도 단추를 누를 수 있다

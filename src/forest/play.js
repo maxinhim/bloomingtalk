@@ -11,7 +11,7 @@ import { clamp, DECO, mesh } from './models.js';
 import { add, clear, poke, Z } from './scene.js';
 import { pic } from './shop.js';
 import { snd, sound } from './sound.js';
-import { away, josa, now, pick, S } from './state.js';
+import { away, D, josa, now, pick, S } from './state.js';
 import { giveItem, net, takeGifts, feedFire } from './sync.js';
 import { nameOf, th } from './thumbs.js';
 import { ui } from './ui-state.js';
@@ -138,11 +138,14 @@ const fire = () => (away ? away.fire : net.fire) ?? { paid: 0, until: 0 };
 let fireE = null;
 let lit = false;
 let check = 0;
+export const fireFits = (x, z) => !blocked(x, z) && Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * .785) * ROUND, z + Math.sin(i * .785) * ROUND]).every(([a, b]) => !blocked(a, b));
 function spot() {
+  const put = D.spots.fire;
+  if (put && fireFits(...put)) return put;
   for (let r = 0; r < 5; r++) {
     for (const x of [0, -.9, .9, -1.8, 1.8, -2.7, 2.7]) {
       const z = 3.4 + (r % 2 ? 1 : -1) * Math.ceil(r / 2) * .7;
-      if (Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * .785) * ROUND, z + Math.sin(i * .785) * ROUND]).every(([a, b]) => !blocked(a, b)) && !blocked(x, z)) return [x, z];
+      if (fireFits(x, z)) return [x, z];
     }
   }
   return [0, 3.6];
@@ -440,7 +443,7 @@ export function giftCard(id) {
   const have = Object.keys(S.stock).filter((k) => S.stock[k] > 0);
   card(
     `<div class="top"><div class="tt"><b>${to.name}님에게 선물하기</b><small>${
-      have.length ? '소지품에 있는 소품을 골라 주세요' : '소지품에 소품이 없어요. 숲에 놓은 소품을 넣어 두면 선물할 수 있어요'
+      have.length ? '소지품에 있는 소품을 골라 주세요' : '소지품에 소품이 없어요. 숲에 놓은 소품을 보관하면 선물할 수 있어요'
     }</small></div>${X}</div>${have.length ? `<div class="pick gifts">${
       have.map((k) => `<button class="it" data-a="gift1" data-v="${k}"><img class="th" src="${pic(k)}" alt="">${nameOf({ t: k })}<small>${S.stock[k]}개</small></button>`).join('')
     }</div>` : ''}`,

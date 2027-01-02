@@ -1,14 +1,13 @@
-import { priceOf, STICKERS } from '../../shared/forest.js';
+import { lasts, priceOf, STICKERS } from '../../shared/forest.js';
 import { RULES } from '../../shared/talent.js';
 import { clean, cleanLook, isDeco } from './clean.js';
 import { host } from './host.js';
 import { fresh, growAll, receive, S, setClock, setS } from './state.js';
-import { ui } from './ui-state.js';
 
 // ── 서버에서 불러오고 저장하는 일 ──
 
-// 서버가 맡은 것: 달란트, 내 게시판의 포스트잇, 오늘 글을 쓰면 받을 달란트, 지금까지 단비가 된 글의 수
-export const net = { talent: 0, notes: [], reward: {}, rain: { total: 0, today: 0 }, is_open: false, helps: [], sale: null, gifts: [], fire: null };
+// 서버가 맡은 것: 달란트, 달란트를 내고 산 것의 수(paid), 내 게시판의 포스트잇, 오늘 글을 쓰면 받을 달란트, 지금까지 단비가 된 글의 수
+export const net = { talent: 0, notes: [], reward: {}, rain: { total: 0, today: 0 }, is_open: false, helps: [], sale: null, gifts: [], fire: null, paid: {} };
 // 함께 있는 사람이 있으면 가꾼 것을 바로 저장한다. 보는 사람은 저장된 숲을 받아 간다(live.js)
 export const quick = { on: false };
 
@@ -31,7 +30,7 @@ let loaded = false;
 export let rev = 0;
 let n = 0; // 이 창에서 몇 번째 저장인지
 let heard = 0; // 답을 받은 것 가운데 가장 나중 것
-let bills = []; // 아직 치르지 않은 것 [번호, 종류, 이름]. 종류가 gain이면 받을 것이다
+let bills = []; // 아직 치르지 않은 것 [번호, 종류, 이름]. 종류가 gain이면 받을 것, refund면 환불할 것이다
 let bill = 0;
 let dirty = false;
 let since = 0; // 저장하지 않은 것이 생긴 때
@@ -43,7 +42,15 @@ let tell = () => {}; // 달란트가 바뀌었거나 저장에 문제가 있을 
 export const onNews = (fn) => {
   tell = fn;
 };
-const cost = (kind, key) => kind === 'gain' ? -RULES[key].amount : priceOf(kind, key);
+const cost = (kind, key) => kind === 'gain' ? -RULES[key].amount : kind === 'refund' ? -priceOf(...key.split(':')) : priceOf(kind, key);
+// 산 것의 수에 아직 치르지 않은 것을 더한다
+const tally = (paid, list) => {
+  for (const [, kind, key] of list) {
+    if (kind === 'refund') paid[key]--;
+    else if (kind !== 'gain' && lasts(kind, key)) paid[`${kind}:${key}`] = (paid[`${kind}:${key}`] || 0) + 1;
+  }
+  return paid;
+};
 const owed = () => bills.reduce((sum, [, kind, key]) => sum + cost(kind, key), 0);
 
 // 숲을 불러온다. 보던 숲을 서버에 있는 것으로 바꾸었으면 true다. 그대로 두고 소식만 받으려면 force를 주지 않는다
@@ -59,7 +66,7 @@ export async function load(force) {
     // 오늘 쓴 글은 단비로 받을 수 있게 남겨 둔다
     setS(r.state ? clean(r.state) : { ...fresh(), wrote: r.rain.total - r.rain.today });
   }
-  Object.assign(net, { talent: r.talent - owed(), notes: r.notes.map(noteOf), reward: r.reward, rain: r.rain, is_open: r.is_open, sale: r.sale, fire: r.fire });
+  Object.assign(net, { talent: r.talent - owed(), notes: r.notes.map(noteOf), reward: r.reward, rain: r.rain, is_open: r.is_open, sale: r.sale, fire: r.fire, paid: tally(r.paid, bills) });
   net.gifts.push(...await takeGifts(r.gifts));
   // 이웃이 준 물을 받는다
   net.helps = r.helps.filter((h) => h.id > S.help).map((h) => ({ ...h, name: plain(h.name) }));
@@ -87,7 +94,8 @@ export async function neighbors() {
 
 // 산 것을 적어 두었다가 저장할 때 한꺼번에 치른다
 export function charge(kind, key) {
-  bills.push([++bill, kind, key]);
+  bills.push([++bill, kind, String(key)]);
+  tally(net.paid, bills.slice(-1));
   net.talent -= cost(kind, key);
 }
 // 숲에서 받는 달란트(crop, balloon)도 함께 적어 둔다. 받은 수를 돌려준다
@@ -118,7 +126,9 @@ export async function giveItem(id, item) {
   await push();
   hold = true;
   try {
-    rev = (await host.api.giveForestItem({ id, item })).rev;
+    const r = await host.api.giveForestItem({ id, item });
+    rev = r.rev;
+    net.paid = tally(r.paid, bills);
     S.stock[item]--;
   } finally {
     hold = false;
@@ -142,8 +152,6 @@ export function save() {
   timer = setTimeout(push, Math.max(0, Math.min(rest, since + most - Date.now())));
 }
 
-// 옮기려고 손에 든 소품도 제자리에 두고 저장한다
-const whole = () => ui.draft?.item ? { ...S, items: [...S.items, ui.draft.item] } : S;
 export async function push() {
   clearTimeout(timer);
   if (!dirty) return;
@@ -154,7 +162,7 @@ export async function push() {
 async function store() {
   const no = ++n, last = bill;
   try {
-    const r = await host.api.saveForest({ tab, n: no, rev, help: S.help, state: whole(), bills });
+    const r = await host.api.saveForest({ tab, n: no, rev, help: S.help, state: S, bills });
     if (no < heard) return;
     heard = no;
     rev = r.rev;

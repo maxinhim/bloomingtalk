@@ -4,7 +4,7 @@ import { addDye } from './folk.js';
 import { drawTrees, mustDry, mustMark } from './forest.js';
 import { FLOWERS } from './models.js';
 import { splash } from './plots.js';
-import { ents, MUST, poke, TREES } from './scene.js';
+import { ents, poke, spotOf, TREES } from './scene.js';
 import { snd } from './sound.js';
 import { away, D, FRUIT, MUSTH, MUSTN, now, S } from './state.js';
 import { save } from './sync.js';
@@ -15,7 +15,7 @@ import * as W from './world.js';
 
 // ── 나무와 장식 ──
 export function treeTap(i) {
-  const e = ents.find((e) => e.layer === 'tree' && e.i === i), [k, x, z] = TREES[i], n = D.trees[i] ?? 3;
+  const e = ents.find((e) => e.layer === 'tree' && e.i === i), [k] = TREES[i], [x, z] = spotOf('tree' + i), n = D.trees[i] ?? 3;
   e.shake = .7;
   snd.leaf();
   W.burst(x, 1.2, z, { n: 9, c: [leafOf(D.tdye[i])[0], '#fff'], up: 1, sp: 1.3, size: .09, g: 2, life: 1.2 });
@@ -48,7 +48,8 @@ export function mustTap() {
 export function mustPour() {
   if (!mustDry() || !pay(['water', 'tree'])) return;
   S.treeUntil = now() + MUSTH * HOUR;
-  splash(MUST[0], MUST[1] + .5, 1.2);
+  const [x, z] = spotOf('must');
+  splash(x, z + .5, 1.2);
   poke(ents.find((e) => e.layer === 'must'), 3);
   mustMark();
   mustTap();

@@ -103,6 +103,9 @@ export async function spend(q, user, amount, note, rule) {
   return talent - amount;
 }
 
+// 쓴 것을 돌려준다. 쓸 때와 같은 rule로 적어 오늘 번 달란트에는 들지 않는다
+export const refund = (q, user, amount, note, rule) => record(q, user, amount, note, rule);
+
 // 예전에 팔던 스티커와 카드는 화면에 나오지 않지만 산 기록은 남겨 둔다. 글을 지우면 붙어 있던 것을 붙인 사람의 기록(inventory)으로 옮긴다
 export async function keepItems(q, where, params) {
   await q.run(`select 1 from posts p where ${where} order by p.id for update`, params);

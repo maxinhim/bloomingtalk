@@ -1,11 +1,11 @@
-import { fieldNews, FIRE, MSG_MAX, NOTE_MAX, PAPERS, PENS, PLOTS, PRAY_MAX, priceOf, SHOWN, STICKERS, WATERS } from '../shared/forest.js';
+import { fieldNews, FIRE, lasts, MSG_MAX, NOTE_MAX, PAPERS, PENS, PLOTS, PRAY_MAX, priceOf, SHOWN, STICKERS, WATERS } from '../shared/forest.js';
 import { RULES } from '../shared/talent.js';
 import { nextBonus } from '../shared/streak.js';
 import { db, tx } from './db.js';
 import { need } from './fail.js';
 import { AFF, AFF_NAME } from './posts.js';
 import { notify } from './push.js';
-import { lock, react, spend, streakOf, TODAY } from './wallet.js';
+import { lock, react, refund, spend, streakOf, TODAY } from './wallet.js';
 
 // 말씀의숲. 숲을 어떻게 가꾸는지는 화면이 정해 통째로 보내고, 서버는 달란트와 다른 사람이 남긴 것(포스트잇, 물)을 맡는다
 
@@ -58,7 +58,7 @@ const fireOf = async (owner) => await db.one(`select ${FIRE_NOW} from forest_fir
 export async function forest(_a, u) {
   const is_open = await enter(u);
   const [mine, { talent }, notes, helps, wrote, rain, streaks, sale, gifts, fire] = await Promise.all([
-    db.one('select state, rev from forests where user_id = $1', [u.id]),
+    db.one('select state, rev, paid from forests where user_id = $1', [u.id]),
     db.one('select talent from users where id = $1', [u.id]),
     notesOf(u.id),
     helpsOf(u.id),
@@ -80,7 +80,7 @@ export async function forest(_a, u) {
   ]);
   // 오늘 쓰면 받을 달란트. 이미 받았으면 0이다
   const reward = Object.fromEntries(RAINS.map((rule, i) => [rule, wrote.find((w) => w.rule === rule)?.n > 0 ? 0 : RULES[rule].amount + nextBonus(streaks[i])]));
-  return { now: Date.now(), state: mine?.state ?? null, rev: mine?.rev ?? 0, talent, notes, helps, rain, reward, is_open, sale: sale ?? null, gifts, fire };
+  return { now: Date.now(), state: mine?.state ?? null, rev: mine?.rev ?? 0, talent, notes, helps, rain, reward, is_open, sale: sale ?? null, gifts, fire, paid: mine?.paid ?? {} };
 }
 
 // 숲에서 받는 달란트. 화면이 적어 보낸 것이라 나올 수 있는 만큼만 준다.
@@ -94,9 +94,29 @@ async function gain(q, user, rule) {
   return ok ? react(q, user, rule) : 0;
 }
 
+// 달란트를 내고 산 것의 수(paid)를 세어 두고, 그만큼만 지금 값으로 환불한다. 선물로 받은 것은 세지 않는다
+const count = (paid, key, n) => {
+  const had = Object.hasOwn(paid, key) ? paid[key] : 0;
+  need(had + n >= 0, 'forest_no_refund');
+  if (had + n) paid[key] = had + n;
+  else delete paid[key];
+};
+function settle(paid, bills) {
+  let sum = 0, back = 0;
+  for (const [, kind, name] of bills) {
+    const key = String(name), price = kind === 'refund' ? priceOf(...key.split(':')) : priceOf(kind, key);
+    need(price > 0);
+    if (kind === 'refund') back += price;
+    else sum += price;
+    if (kind === 'refund') count(paid, key, -1);
+    else if (lasts(kind, key)) count(paid, `${kind}:${key}`, 1);
+  }
+  return { sum, back };
+}
+
 // 숲의 모습을 저장하고, 그사이 산 것의 값을 한꺼번에 치른다.
 // 한 창(tab)에서 보낸 것은 n이 큰 것이 나중 것이다. 다른 창에서 먼저 저장했으면 rev가 달라 저장하지 않는다.
-// bills는 [번호, 종류, 이름]이고, 종류가 gain이면 받을 것이다. 답을 받지 못해 다시 보낸 것은 번호를 보고 두 번 치르지 않는다
+// bills는 [번호, 종류, 이름]이고, 종류가 gain이면 받을 것, refund면 환불할 것('종류:이름')이다. 답을 받지 못해 다시 보낸 것은 번호를 보고 두 번 치르지 않는다
 export const saveForest = ({ tab, n, rev, help, state, bills }, u) => tx(async (q) => {
   need(typeof tab === 'string' && Number.isSafeInteger(n) && Number.isSafeInteger(rev) && Number.isSafeInteger(help) && Array.isArray(bills) && bills.length <= 500);
   need(state && typeof state === 'object' && !Array.isArray(state) && Array.isArray(state.plots) && JSON.stringify(state).length <= STATE_MAX, 'forest_full');
@@ -108,28 +128,27 @@ export const saveForest = ({ tab, n, rev, help, state, bills }, u) => tx(async (
   need(is_open || u.is_owner, 'forest_closed', 403);
 
   let { talent } = await lock(q, u.id);
-  const old = await q.one('select rev, tab, n, bill from forests where user_id = $1', [u.id]);
+  const old = await q.one('select rev, tab, n, bill, paid from forests where user_id = $1', [u.id]);
   const same = old?.tab === tab;
   need(same || (old?.rev ?? 0) === rev, 'forest_moved', 409);
   const due = bills.filter(([no]) => Number.isSafeInteger(no) && (!same || no > old.bill));
   const gains = due.filter(([, kind]) => kind === 'gain').map(([, , rule]) => rule);
   need(gains.every((rule) => Object.hasOwn(GAINS, rule)));
   for (const rule of gains) talent += await gain(q, u.id, rule);
-  const prices = due.filter(([, kind]) => kind !== 'gain').map(([, kind, key]) => priceOf(kind, String(key)));
-  need(prices.every((p) => p > 0));
-  const sum = prices.reduce((a, b) => a + b, 0);
+  const paid = old?.paid ?? {}, { sum, back } = settle(paid, due.filter(([, kind]) => kind !== 'gain'));
+  if (back) await refund(q, u.id, back, '말씀의숲 환불', 'forest'), talent += back;
   if (sum) talent = await spend(q, u.id, sum, '말씀의숲', 'forest');
   const bill = Math.max(same ? old.bill : 0, ...due.map(([no]) => no));
   if (same && n <= old.n) {
-    await q.run('update forests set bill = $2 where user_id = $1', [u.id, bill]);
+    await q.run('update forests set bill = $2, paid = $3 where user_id = $1', [u.id, bill, paid]);
     return { rev: old.rev, talent };
   }
   const saved = await q.one(
-    `insert into forests (user_id, state, tab, n, bill, help) values ($1, $2, $3, $4, $5, $6)
-    on conflict (user_id) do update set state = excluded.state, tab = excluded.tab, n = excluded.n, bill = excluded.bill, help = greatest(forests.help, excluded.help),
+    `insert into forests (user_id, state, tab, n, bill, help, paid) values ($1, $2, $3, $4, $5, $6, $7)
+    on conflict (user_id) do update set state = excluded.state, tab = excluded.tab, n = excluded.n, bill = excluded.bill, paid = excluded.paid, help = greatest(forests.help, excluded.help),
       rev = forests.rev + 1, updated_at = now()
     returning rev`,
-    [u.id, JSON.stringify(state), tab, n, bill, help],
+    [u.id, JSON.stringify(state), tab, n, bill, help, paid],
   );
   return { rev: saved.rev, talent };
 });
@@ -213,24 +232,27 @@ export async function feedForestFire({ id: owner }, u) {
   });
 }
 
-// 소지품에 넣어 둔 소품 하나를 이웃에게 준다. 보낸 사람의 저장된 숲에서 빼고, 받는 사람은 숲을 열 때 받는다
+// 소지품에 넣어 둔 소품 하나를 이웃에게 준다. 보낸 사람의 저장된 숲에서 빼고, 받는 사람은 숲을 열 때 받는다.
+// 산 것이 남은 것보다 많으면 산 것을 준 것이라 환불할 수 없게 된다
 export async function giveForestItem({ id: to, item }, u) {
   await enter(u);
   need(typeof item === 'string' && item.length <= 30 && to !== u.id);
   need(await db.one(`select 1 ${NEIGHBOR} where f.user_id = $1`, [to]), 'gone', 404);
-  const rev = await tx(async (q) => {
-    const mine = await q.one("select rev, state->'stock'->$2::text as n from forests where user_id = $1 for update", [u.id, item]);
+  const left = await tx(async (q) => {
+    const mine = await q.one("select paid, state->'items' as items, state->'stock'->$2::text as n from forests where user_id = $1 for update", [u.id, item]);
     need(mine?.n > 0, 'forest_no_item');
+    const key = `deco:${item}`, { paid } = mine, over = (paid[key] ?? 0) - (mine.n - 1 + (mine.items ?? []).filter((i) => i.t === item).length);
+    if (over > 0) count(paid, key, -over);
     const next = await q.one(
-      `update forests set state = jsonb_set(state, array['stock', $2::text], to_jsonb($3::int)), rev = rev + 1, tab = 'gift', updated_at = now() where user_id = $1 returning rev`,
-      [u.id, item, mine.n - 1],
+      `update forests set state = jsonb_set(state, array['stock', $2::text], to_jsonb($3::int)), paid = $4, rev = rev + 1, tab = 'gift', updated_at = now() where user_id = $1 returning rev`,
+      [u.id, item, mine.n - 1, paid],
     );
     await q.run('insert into forest_gifts (owner_id, user_id, item) values ($1, $2, $3)', [to, u.id, item]);
     await q.run("insert into notifications (user_id, actor_id, kind) values ($1, $2, 'forest_gift')", [to, u.id]);
-    return next.rev;
+    return { rev: next.rev, paid };
   });
   notify([to], { title: '말씀의숲', body: `${u.name}님이 소품을 선물했어요`, tag: 'forest' });
-  return { rev };
+  return left;
 }
 
 export async function addForestNote(a, u) {

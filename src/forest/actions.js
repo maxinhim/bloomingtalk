@@ -1,12 +1,13 @@
 import { priceOf } from '../../shared/forest.js';
 import { boardSheet, boardTap, noteCard, peel, penDraw, penSet, stick, thank, writeSheet } from './board.js';
 import { bookSheet, seeCard } from './book.js';
+import { unlift } from './carry.js';
 import { churchTap } from './chapel.js';
 import { $, app, cardEl } from './dom.js';
 import { hideSale, iam, lookSheet, LT, mine, otherSex, setSex, wornNow } from './dress.js';
 import { dyeBar, paint, tapAny, tintCard } from './dye.js';
 import { addDye, folkTap, give, guestE } from './folk.js';
-import { boardE, churchE, drawAll, drawGrass, drawPlots, plotEnt, setSky } from './forest.js';
+import { boardE, churchE, drawAll, drawGrass, drawItem, drawPlots, makeRoom, plotEnt, setSky } from './forest.js';
 import { goal } from './goal.js';
 import { host } from './host.js';
 import { emote, emotes } from './live.js';
@@ -16,7 +17,8 @@ import { door, nearIn, nearMore, nearSheet, setCard, travel } from './near.js';
 import * as play from './play.js';
 import { brushBar, draftMove, dropIt, placing, undraft } from './place.js';
 import { harvest, water, waterCard } from './plots.js';
-import { drop, ents, poke } from './scene.js';
+import { refund, refundSheet, refundSure } from './refund.js';
+import { drop, ents, poke, spotOf } from './scene.js';
 import { bagSheet, decoSheet, pic } from './shop.js';
 import { snd, sound } from './sound.js';
 import { away, gaveToday, S, today } from './state.js';
@@ -35,10 +37,12 @@ export const A = {
   back() {
     if (ui.mode === 'tour') return endTour();
     if (ui.mode === 'put') return undraft();
+    if (ui.mode === 'lift') return unlift();
     if (ui.mode === 'brush') return A.unbrush();
     if (ui.mode === 'dye') return A.undye();
     if (ui.card && ui.card !== 'iam') return closeCard();
     if (ui.sheet === 'write') return boardSheet();
+    if (ui.sheet === 'refund') return bagSheet();
     if (ui.sheet) return closeSheet();
     if (away && !host.visit) return travel(null);
     host.leave();
@@ -187,11 +191,13 @@ export const A = {
   },
   drop: dropIt,
   undraft,
-  move() {
+  spin() {
     const i = ui.sel;
-    S.items = S.items.filter((x) => x !== i);
+    i.r = ((i.r || 0) + 1) % 4;
     drop(ents.find((e) => e.item === i));
-    placing({ ...i, item: i });
+    poke(drawItem(i), 5);
+    snd.tap();
+    save();
   },
   stow() {
     const i = ui.sel;
@@ -228,7 +234,9 @@ export const A = {
     save();
   },
   plot() {
-    if (!pay(['plot', S.plots.length])) return;
+    const n = S.plots.length, e0 = ents.find((e) => e.layer === 'next');
+    if (!pay(['plot', n])) return;
+    if (e0 && spotOf('plot' + n).join() !== [e0.x, e0.z].join()) S.spots['plot' + n] = [e0.x, e0.z];
     S.plots.push(null);
     closeCard();
     drawPlots();
@@ -243,6 +251,7 @@ export const A = {
   land() {
     if (!pay(['land', S.land + 1])) return;
     S.land++;
+    makeRoom();
     closeSheet();
     drawAll();
     drawMe();
@@ -253,6 +262,9 @@ export const A = {
     save();
   },
   bag: bagSheet,
+  refunds: refundSheet,
+  refund: refundSure,
+  refund2: refund,
   find(k) {
     const l = S.items.filter((i) => i.t === k).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)),
       e = ents.find((e) => e.item === l[0]);
@@ -389,6 +401,12 @@ export const A = {
     lookSheet();
     save();
   },
+  // 입어 본 것 하나만 벗는다
+  unfit(s) {
+    delete ui.fit[s];
+    drawMe();
+    lookSheet();
+  },
   buywear() {
     const f = Object.entries(ui.fit);
     if (!f.length || !pay(...f.map(([, k]) => ['wear', k]))) return;
@@ -475,7 +493,7 @@ export const A = {
   },
 };
 // 두 번 눌려 두 번 사는 일을 막는다
-const ONCE = /^(plot|land|thank|peel|stick|buysky|buywear|wdye|kit|give|pick|drop|take|tint|water|mustwater|visit|leave|paper|door|iam|invite|feed|throw|gift2)$/;
+const ONCE = /^(plot|land|thank|peel|stick|buysky|buywear|wdye|kit|give|pick|drop|take|tint|water|mustwater|visit|leave|paper|door|iam|invite|feed|throw|gift2|refund2)$/;
 let onceT = 0;
 app.addEventListener('click', (e) => {
   if (e.target === cardEl && /^(got|note|see)$/.test(ui.card) && performance.now() - cardAt > 350) return snd.close(), closeCard();

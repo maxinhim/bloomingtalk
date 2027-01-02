@@ -1,5 +1,6 @@
 import { A } from './actions.js';
 import { dropPeeled } from './board.js';
+import { carry, holding, idOf, lift, putDown, unlift } from './carry.js';
 import { $ } from './dom.js';
 import { aimAt, dyeTap, entOf, tapAny, tintCard } from './dye.js';
 import { throneTap } from './forest.js';
@@ -74,6 +75,7 @@ cv.addEventListener('pointerdown', (e) => {
   try {
     cv.setPointerCapture(e.pointerId);
   } catch {}
+  if (holding()) return; // 들고 있는 동안 닿은 다른 손가락은 모른 척한다
   pts.set(e.pointerId, at(e));
   if (pts.size === 2) {
     const [a, b] = [...pts.values()];
@@ -87,6 +89,8 @@ cv.addEventListener('pointerdown', (e) => {
     const p = press;
     setTimeout(() => {
       if (press !== p || p.drag || ui.mode || ui.sheet) return;
+      const o = hit(x, y, (e) => idOf(e) || e.pid);
+      if (o && idOf(o)) return lift(o, x, y);
       const a = aimAt(x, y);
       if (!a) return;
       press = null;
@@ -110,6 +114,7 @@ cv.addEventListener('pointermove', (e) => {
   }
   if (!press) return;
   const [x, y] = at(e);
+  if (holding()) return carry(x, y);
   if (Math.hypot(x - press.x, y - press.y) > 10) press.drag = 1;
   if (!press.drag) return;
   if (ui.sheet === 'look') {
@@ -128,9 +133,10 @@ cv.addEventListener('pointermove', (e) => {
   }
 });
 const up = (e) => {
-  pts.delete(e.pointerId);
+  if (!pts.delete(e.pointerId) && holding()) return;
   const p = press;
   press = null;
+  if (holding()) return p && putDown();
   if (p && ui.mode === 'dye' && !p.drag) {
     dyeTap(p.x, p.y);
     return;
@@ -171,8 +177,9 @@ const up = (e) => {
 };
 cv.addEventListener('pointerup', up);
 cv.addEventListener('pointercancel', (e) => {
-  pts.delete(e.pointerId);
+  if (!pts.delete(e.pointerId) && holding()) return;
   press = null;
+  unlift();
 });
 cv.addEventListener('wheel', (e) => {
   e.preventDefault();
@@ -181,6 +188,7 @@ cv.addEventListener('wheel', (e) => {
 // 화면을 떠날 때는 기다리지 않고 바로 저장한다
 export const settleUp = () => {
   dropPeeled();
+  unlift();
   push();
 };
 addEventListener('pagehide', settleUp);

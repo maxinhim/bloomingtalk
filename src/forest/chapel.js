@@ -4,7 +4,7 @@ import { churchE, drawTrees, mustDry, wetness } from './forest.js';
 import { host } from './host.js';
 import { coin, HEART, svg } from './html.js';
 import { CROPS, DYE } from './models.js';
-import { ents, HOME } from './scene.js';
+import { ents, spotOf } from './scene.js';
 import { snd } from './sound.js';
 import { away, D, MUSTH, now, S, SOON } from './state.js';
 import { net, save } from './sync.js';
@@ -15,7 +15,10 @@ import * as W from './world.js';
 
 // ── 예배당: 묵상과 감사일기를 쓰러 가는 곳. 날마다 그 첫 글이 단비가 된다 ──
 const RAIN = svg('<path d="M12 3.500c3 4.300 6.500 7.600 6.500 11.200a6.500 6.500 0 0 1-13 0C5.500 11.100 9 7.800 12 3.500z"/>', 19, 2.3);
-const doorTo = () => goTo(HOME[0] - .55, HOME[1] + 1.38, .12, () => me.a = .35); // 문 옆에 선다
+const doorTo = () => { // 문 옆에 선다
+  const [x, z] = spotOf('church');
+  goTo(x - .55, z + 1.38, .12, () => me.a = .35);
+};
 function ring() {
   const e = churchE();
   e.ring = 2.4;

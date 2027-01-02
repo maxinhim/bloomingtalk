@@ -1,7 +1,9 @@
 import { FULL } from '../../shared/forest.js';
+import { carryStep } from './carry.js';
 import { firstDye, rainFall } from './chapel.js';
 import { balloon, critStep, critTime, front, meet, spawnShells } from './creatures.js';
 import { $, app, cardEl, sheetEl, tags } from './dom.js';
+import { fitTags } from './dress.js';
 import { entOf } from './dye.js';
 import { arrivals } from './folk.js';
 import { doorM, mustMark, rest, SEATM, wetness } from './forest.js';
@@ -12,7 +14,7 @@ import * as K from './models.js';
 import { clamp, DECO, mesh, rnd } from './models.js';
 import { fireLight } from './play.js';
 import { lefts, restCard, settle } from './plots.js';
-import { BOX, drop, ents, HOME, poke, scene, Z } from './scene.js';
+import { drop, ents, poke, scene, spotOf, Z } from './scene.js';
 import { snd } from './sound.js';
 import { away, D, now, pick, S } from './state.js';
 import { cv, keys } from './touch.js';
@@ -206,14 +208,17 @@ export function frame(ms) {
   // 물들일 때는 물들일 것을 카드 위 빈 곳 한가운데에 보여 준다
   const ae = ui.card === 'tint' && ui.aim && (entOf(ui.aim) ?? (ui.aim.at && { x: ui.aim.at[0], z: ui.aim.at[1], tiny: 1 })),
     lk = /^(look|church|board|write)$/.test(ui.sheet),
+    [cx, cz] = spotOf('church'),
+    [hx, hz] = spotOf('hall'),
     ta = ui.sheet === 'church'
-      ? [HOME[0], 1.45, HOME[1] + .1, .6]
+      ? [cx, 1.45, cz + .1, .6]
       : /board|write/.test(ui.sheet)
-      ? [BOX[0] + .1, .95, BOX[1] + .1, .52]
+      ? [hx + .1, .95, hz + .1, .52]
       : lk
       ? [me.x, .74, me.z, .36]
       : ae && [ae.x, ui.aim.k === 'must' ? 1.2 : ui.aim.k === 'item' || ae.tiny || ae.layer === 'plot' ? .3 : .85, ae.z, ui.aim.k === 'item' || ae.tiny ? .85 : 1.02];
   tourStep(dt);
+  carryStep(dt, cv.clientWidth, cv.clientHeight);
   const c = ui.draft ?? ui.eyes ?? me,
     half = ui.sheet && ui.sheet !== 'book',
     z = ui.sheet === 'deco' && ui.tab === '하늘'
@@ -238,8 +243,8 @@ export function frame(ms) {
   if (!(tick++ % 20)) {
     W.light([
       ...D.items.filter((i) => DECO[i.t]?.glow).map((i) => [i.x, DECO[i.t].glow * Z.item + .25, i.z + .3]),
-      [HOME[0] + .2, .8, HOME[1] + 1.6],
-      [BOX[0], .8, BOX[1] + 1.3],
+      [cx + .2, .8, cz + 1.6],
+      [hx, .8, hz + 1.3],
       ...fireLight(),
     ]);
   }
@@ -251,6 +256,7 @@ export function frame(ms) {
     }
   }
   liveTags();
+  fitTags();
   const g = !ui.card && !ui.sheet && !ui.mode && S.step < 7 && goal()?.[1]?.();
   if (g) {
     if (!mark) {
