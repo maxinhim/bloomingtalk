@@ -114,7 +114,7 @@ article .who div span:not(.av){white-space:nowrap;overflow:hidden;text-overflow:
 .shut.more .words{-webkit-line-clamp:4;max-height:calc(var(--ln)*4)}
 .shut .words :is(h2,p,li){margin:0;line-height:var(--ln)}
 .shut .words .ttl{margin:0}
-.brief-post.shut .open{align-items:center;padding:0 18px;border-radius:var(--r16);background:linear-gradient(135deg,var(--glow2),var(--glow3))}
+.brief-post.shut .open{align-items:center;padding:0 18px;border-radius:var(--r16);background:var(--fill)}
 .brief-post.shut .words{text-align:center}
 .brief-post.shut .words p{color:var(--text);font-size:var(--f18);font-weight:500;line-height:1.5}
 .side{position:relative;flex:none;width:calc(var(--ln)*5);max-width:36%}
