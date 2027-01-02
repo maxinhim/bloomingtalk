@@ -9,6 +9,8 @@ button,textarea{font:inherit;color:inherit;letter-spacing:inherit;background:non
 #c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #app>:not(canvas){position:absolute}
 #tags{inset:0;pointer-events:none;overflow:hidden}
+/* 입어 본 것 옆의 빨간 X. 보이는 것보다 넓게 눌린다 */
+#offs{inset:0;pointer-events:none;overflow:hidden}#offs button{position:absolute;left:-24px;top:-18px;width:48px;height:36px;display:grid;place-items:center;pointer-events:auto}#offs i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#dc3b32;color:#fff;box-shadow:0 0 0 2.5px #fff,0 3px 8px #0004;animation:pop .25s var(--ease);transition:transform .12s}#offs button:active i{transform:scale(.86)}
 /* 제목 글씨 */
 .plate,.tt b,.tt2,.sc .tx b,.body h3{font-weight:800;letter-spacing:-.04em}
 
@@ -98,6 +100,7 @@ header{left:0;right:0;top:var(--top);display:flex;align-items:center;gap:8px;pad
 /* 건물 색 바꾸기, 여자와 남자: 판 위에 뜨는 이름 붙은 단추 */
 .dyeb,.sexs{position:absolute;right:12px;top:-64px;display:flex;align-items:center;border-radius:99px;background:var(--face);color:var(--ink);font-size:16px;font-weight:700;letter-spacing:-.035em;box-shadow:var(--float)}
 .dyeb{gap:5px;height:50px;padding:0 18px 0 9px;animation:tada .7s .45s var(--ease) backwards}.dyeb img{width:38px;height:38px}.dyeb:active{transform:scale(.96)}@keyframes tada{from{transform:scale(.3);opacity:0}60%{transform:scale(1.08)}}
+.refb img{width:26px;height:26px;margin:0 3px 0 5px}
 .sexs{padding:4px}.sexs button{min-width:52px;min-height:42px;padding:0 10px;border-radius:99px;color:var(--sub)}.sexs .on,.subs .on{background:var(--soft-go);color:var(--go)}
 
 /* 갈래: 고른 것은 옅은 초록 */
@@ -214,7 +217,7 @@ textarea.tx{width:100%;resize:none;outline:none;user-select:text;-webkit-user-se
 #load>p{margin-top:auto;text-shadow:0 0 6px #2a140a,0 1px 3px #2a140a}#load>i{width:min(64%,260px);height:14px;padding:3px;border-radius:99px;background:#fff;box-shadow:0 4px 12px #2a140a59}#load>i::before{content:"";display:block;height:100%;width:calc(var(--n,.08)*100%);min-width:8px;border-radius:99px;background:var(--leaf);transition:width .45s var(--soft)}
 #load .say{margin:auto;padding:26px 22px 22px;width:min(100%,320px);border-radius:28px;background:var(--page);box-shadow:var(--lift);color:var(--ink);font-size:18px}
 /* 내 달란트함의 미리보기에서는 같은 그림을 교회와 하늘이 보이게 자르고, 막대는 바깥의 '들어가기' 글자 위에 둔다 */.mini #load{gap:6px;padding:8px 16px 54px;background-position:50% 37%;font-size:14px}.mini #load h1 img{height:30vh;min-height:0}.mini #load>i{width:min(46%,180px);height:10px;padding:2px}
-@media(max-height:700px){#sheet{height:58%}#sheet.mid{height:62%}.roof{height:54px}.roof .x{top:6px}.dyeb,.sexs{top:-60px}
+@media(max-height:700px){#offs button{top:-15px;height:30px}#offs i{width:26px;height:26px}#sheet{height:58%}#sheet.mid{height:62%}.roof{height:54px}.roof .x{top:6px}.dyeb,.sexs{top:-60px}
 .sc{min-height:112px;padding-top:9px;padding-bottom:9px}.sc>img{width:80px;height:80px}.scs{gap:9px}.rainy{padding-top:10px}.win{width:80px;height:94px}.nb.bd>img{width:66px;height:66px}
 .setl{gap:7px}.setl button{min-height:46px}.note.big{min-height:210px}.big textarea.tx{min-height:112px!important}.tabs img{width:36px;height:36px}.tabs button{padding-bottom:5px}.tabs.txt button{min-height:44px}.wood{padding-bottom:max(11px,var(--bottom))}.foot{padding-top:11px}}
 @media(max-width:370px){.btn{font-size:17px}.subs button{padding:0 11px}}

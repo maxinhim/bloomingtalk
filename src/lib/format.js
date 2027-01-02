@@ -61,6 +61,7 @@ const MESSAGES = {
   forest_watered: '이 숲에는 오늘 비료를 다 주었어요. 다른 이웃의 숲에는 줄 수 있어요',
   forest_lit: '모닥불이 이미 타고 있어요',
   forest_no_item: '그 소품이 소지품에 없어요',
+  forest_no_refund: '이미 환불했거나 선물로 받은 것이에요',
   forest_full: '숲이 가득 차서 저장하지 못했어요. 소품을 조금 넣어 두고 다시 해주세요.',
   signed_out: '다시 로그인해주세요',
   no_db: '아직 데이터베이스가 준비되지 않았어요',

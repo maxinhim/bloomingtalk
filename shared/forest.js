@@ -158,6 +158,9 @@ const PRICES = {
 };
 export const priceOf = (kind, key) => (Object.hasOwn(PRICES, kind) && Object.hasOwn(PRICES[kind], key) ? PRICES[kind][key] : 0);
 
+// 사고 나서도 남아 있어 환불할 수 있는 것. 씨앗과 물은 쓰고 나면 없어진다
+export const lasts = (kind, key) => kind !== 'water' && (kind !== 'seed' || key === 'flower');
+
 export const HOUR = 3600000;
 export const FULL = 3; // 세 번 자라면 열매가 익는다
 export const PLOTS = 8; // 땅을 모두 넓혔을 때 밭의 칸 수
@@ -172,7 +175,7 @@ export const PAPERS = 6;
 export const PENS = 3;
 
 // 숲에 놀러 온 사람에게 보여주는 것. 염료나 도감처럼 여기에 없는 것은 주인에게만 보낸다
-export const SHOWN = ['plots', 'items', 'paths', 'fences', 'sky', 'land', 'tree', 'trees', 'hue', 'tdye', 'paint', 'look', 'board'];
+export const SHOWN = ['plots', 'items', 'paths', 'fences', 'sky', 'land', 'tree', 'trees', 'hue', 'tdye', 'paint', 'look', 'board', 'spots'];
 
 // 밭에서 거둘 칸과 물을 기다리는 칸의 수. until은 물을 준 뒤 한 단계 자라는 때다
 export function fieldNews(plots, now) {

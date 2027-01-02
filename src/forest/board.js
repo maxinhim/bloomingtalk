@@ -6,7 +6,7 @@ import { host } from './host.js';
 import { btn, esc, HEART, PENCIL, svg } from './html.js';
 import * as K from './models.js';
 import { rnd, SHELLS } from './models.js';
-import { BOX, poke } from './scene.js';
+import { poke, spotOf } from './scene.js';
 import { snd } from './sound.js';
 import { away, S } from './state.js';
 import { net, save } from './sync.js';
@@ -44,7 +44,8 @@ const noteH = (n, i, neu) =>
 export function boardTap() {
   snd.tap();
   poke(boardE(), 2);
-  goTo(BOX[0] - .92, BOX[1] + 1.12, .12, () => me.a = .35);
+  const [x, z] = spotOf('hall');
+  goTo(x - .92, z + 1.12, .12, () => me.a = .35);
   boardSheet();
 }
 // 내가 적어 걸어 두는 두 장: 숲에 온 분들께 하는 한마디와 기도제목
