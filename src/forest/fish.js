@@ -375,8 +375,8 @@ export function fishStep(dt, t) {
     y -= Math.sin(f.dip * Math.PI * 4) ** 2 * .07;
     if (f.t > f.wait) return bite();
   } else if (f.phase === 'reel') {
-    // 화면이 느린 휴대폰에서도 같은 빠르기로 눌러야 하도록 실제 시간을 잰다
-    const now = performance.now(), end = slip(f.r, (now - f.at) / 1000), k = f.r.g * .55;
+    // 화면이 느린 휴대폰에서도 같은 빠르기로 눌러야 하도록 실제 시간을 잰다. 화면이 멈춘 동안은 세지 않는다
+    const now = performance.now(), end = slip(f.r, Math.min(.25, (now - f.at) / 1000)), k = f.r.g * .55;
     f.at = now;
     x += (me.x - x) * k + Math.sin(t * 7) * .13;
     z += (me.z - z) * k + Math.cos(t * 5.3) * .1;
