@@ -23,7 +23,7 @@ const ALERT = `select n.id, n.kind, n.item, n.is_read, n.created_at, n.actor_id,
     from notifications n join users a on a.id = n.actor_id left join posts p on p.id = n.post_id left join groups g on g.id = n.group_id left join rides r on r.id = n.ride_id left join polls v on v.id = n.poll_id
     where n.user_id = $1 and ${SHOWN} and (p.id is null or ${posts.VISIBLE})`;
 
-// 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트와 달란트함을 연 뒤에 받은 것이 있는지, 아직 알리지 않은 나눔 달란트, 승인 대기(대표 관리자), 차량 배정을 기다리는 인원(관리자), 아직 하지 않은 투표. forest_news는 말씀의숲 안내 창을 띄울 때인지, farm_news는 새 목장을 고르라는 창을 띄울 때면 그 해.
+// 머리글의 숫자들: 안 읽은 활동과 메시지, 가진 달란트와 달란트함을 연 뒤에 받은 것이 있는지, 아직 알리지 않은 나눔 달란트, 승인 대기(대표 관리자), 차량 배정을 기다리는 인원(관리자), 아직 하지 않은 투표, 아직 보지 않은 새 광고가 있는지. forest_news는 말씀의숲 안내 창을 띄울 때인지, farm_news는 새 목장을 고르라는 창을 띄울 때면 그 해.
 // news는 아직 보지 않은 것 가운데 종류마다 가장 나중 것 하나다
 async function badges(_a, u) {
   const { activity, room, direct: talk, deal: item, due, ...counts } = await db.one(`select talent, coalesce(talent_at > talent_seen, false) as talent_new, gift_new,
@@ -33,7 +33,7 @@ async function badges(_a, u) {
       where a.stop is null and r.day >= (now() at time zone 'Asia/Seoul')::date) else 0 end as waiting,
     (select is_open and news_until > now() from forest_settings) as forest_news,
     (select year from farm_news where until > now() and coalesce(users.farm_at < since, true)) as farm_news,
-    ${polls.UNVOTED} as polls, ${polls.DUE} as due,
+    ${polls.UNVOTED} as polls, ${notices.NEW} as notice_new, ${polls.DUE} as due,
     (select row_to_json(x) from (${ALERT} and not n.is_read order by n.id desc limit 1) x) as activity,
     ${NEWEST}
   from users where id = $1`, [u.id, u.groups, u.is_owner, u.is_admin]);
