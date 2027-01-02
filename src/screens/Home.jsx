@@ -4,7 +4,7 @@ import { go } from '../lib/router.js';
 import { PHONE, phoneFor, splitLead, telOf } from '../lib/notices.js';
 import { toEvent } from '../lib/schedule.js';
 import { monthDay, sundayOf, today } from '../lib/dates.js';
-import { DateBox, Empty, Fab, Icon, Sheet, useApp, Wait } from '../ui.jsx';
+import { Confirm, DateBox, Empty, Fab, Icon, Sheet, useApp, Wait } from '../ui.jsx';
 import AppHeader from '../AppHeader.jsx';
 import NewsTabs, { useNewsSwipe } from '../NewsTabs.jsx';
 import Pull from '../Pull.jsx';
@@ -86,7 +86,7 @@ function Events({ events }) {
 
 export default function Home() {
   const { me, badges, refreshBadges } = useApp();
-  const [menu, setMenu] = useState(false);
+  const [menu, setMenu] = useState(null); // 'manage'는 광고 관리, 'replace'는 새 주보를 올리기 전의 경고
   remember('home');
   const fetch = useCallback(async () => {
     refreshBadges();
@@ -124,13 +124,18 @@ export default function Home() {
           </section>
         )}
       </main>
-      {me.is_admin && <Fab onClick={() => setMenu(true)}>광고 관리</Fab>}
-      {menu && (
-        <Sheet label="광고 관리" onClose={() => setMenu(false)}>
-          <button className="btn g" onClick={() => go('notice-new')}>주보 추가하기</button>
+      {me.is_admin && <Fab onClick={() => setMenu('manage')}>광고 관리</Fab>}
+      {menu === 'manage' && (
+        <Sheet label="광고 관리" onClose={() => setMenu(null)}>
+          <button className="btn g" onClick={() => (notice ? setMenu('replace') : go('notice-new'))}>주보 추가하기</button>
           {notice && <button className="btn g" onClick={() => go('notice')}>직접 수정하기</button>}
-          <button className="btn g" onClick={() => setMenu(false)}>닫기</button>
+          <button className="btn g" onClick={() => setMenu(null)}>닫기</button>
         </Sheet>
+      )}
+      {menu === 'replace' && (
+        <Confirm label="주보 추가 경고" careful ok="진행하기" onOk={() => go('notice-new')} onClose={() => setMenu(null)}>
+          광고 추가를 누를 시 기존에 있는 광고가 전부 삭제됩니다. 그래도 진행하시겠습니까?
+        </Confirm>
       )}
     </>
   );
