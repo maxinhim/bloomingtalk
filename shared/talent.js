@@ -7,7 +7,7 @@ export const RULES = {
   thanks: { name: '감사일기 쓰기', amount: 50, daily: 1 },
   comment: { name: '댓글 쓰기', amount: 2, daily: 10 },
   like: { name: '다른 사람 글에 좋아요', amount: 1, hint: '해제하면 다시 빠져요' },
-  water: { name: '이웃 숲에 비료 주기', amount: 2, hint: '이웃마다 하루에 세 번까지 받아요' },
+  water: { name: '이웃 숲에 비료 주기', amount: 2, hint: '이웃마다 하루에 세 번, 모두 30번까지 받아요' },
   crop: { name: '성경 인물에게 작물 주기', amount: 10, hint: '원하는 작물을 주면 받아요' },
   balloon: { name: '선물 풍선 누르기', amount: 10, hint: '하루에 한 번쯤 숲에 날아와요' },
   farm: { name: '목장 식구의 글', amount: 2, given: true, hint: '목장 식구가 묵상이나 감사일기를 쓰면 받아요' },

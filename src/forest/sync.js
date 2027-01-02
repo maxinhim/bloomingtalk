@@ -83,7 +83,7 @@ export async function visit(id) {
   const r = await host.api.visitForest(id), o = clean(r.state);
   receive(o, r.helps);
   growAll(o);
-  return [o, { id: r.id, rev: r.rev, name: plain(r.name), look: o.look, msg: o.board.me, pray: o.board.pray, notes: r.notes.map(noteOf), waters: r.waters, watered: r.watered, fire: r.fire }];
+  return [o, { id: r.id, rev: r.rev, name: plain(r.name), look: o.look, msg: o.board.me, pray: o.board.pray, notes: r.notes.map(noteOf), waters: r.waters, total: r.total, watered: r.watered, fire: r.fire }];
 }
 
 export async function neighbors() {

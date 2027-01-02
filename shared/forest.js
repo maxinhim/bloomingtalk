@@ -169,6 +169,9 @@ export const MSG_MAX = 80; // 내 게시판의 한마디
 export const PRAY_MAX = 200; // 내 게시판의 기도제목
 export const TALK_MAX = 60; // 숲에 함께 있는 사람에게 하는 말
 export const WATERS = 3; // 한 이웃의 숲에 하루에 비료를 주는 횟수
+export const WATERS_ALL = 30; // 모든 이웃의 숲을 더해 하루에 비료를 주는 횟수
+// 오늘 이 숲에 준 횟수와 모두 더한 횟수로, 더 줄 수 없는 까닭. 더 줄 수 있으면 null이다
+export const fedUp = (waters, total) => total >= WATERS_ALL ? 'forest_fed_all' : waters >= WATERS ? 'forest_watered' : null;
 export const FIRE = { step: 2, goal: 10, time: HOUR / 2 }; // 모닥불: 한 번에 보태는 달란트, 피우는 데 드는 달란트, 타는 시간
 export const NOTE_MAX = 60; // 포스트잇
 export const STICKERS = ['heart', 'tulip', 'pinkfly', 'sheep', 'dove', 'berry', 'bee', 'whale', 'pinkshell', 'turtle'];
