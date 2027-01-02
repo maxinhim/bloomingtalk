@@ -3,7 +3,7 @@ import { addDays } from './dates.js';
 import { findDates, splitByDate } from './schedule.js';
 import { joiner } from './summary.js';
 
-// 한 쪽의 글자 조각을 읽는 순서의 줄로 묶는다. 두 쪽을 펼친 주보는 왼쪽과 오른쪽을 따로 읽는다
+// 한 쪽의 글자 조각을 읽는 순서의 줄 { text, size, gap }로 묶는다. gap은 바로 위에 빈 줄이 있다는 뜻이다. 두 쪽을 펼친 주보는 왼쪽과 오른쪽을 따로 읽는다
 export function toLines(pieces, width, height) {
   const sides = width > height ? [0, 1] : [0];
   return sides.flatMap((side) => {
@@ -14,14 +14,17 @@ export function toLines(pieces, width, height) {
       if (row && Math.abs(row.y - p.y) < p.size / 2) row.pieces.push(p);
       else rows.push({ y: p.y, pieces: [p] });
     }
-    return rows.map((row) => {
+    const steps = rows.slice(1).map((row, i) => rows[i].y - row.y).sort((a, b) => a - b);
+    const step = steps[steps.length >> 1];
+    return rows.map((row, i) => {
       let line = '';
       let end = null;
       for (const p of row.pieces.sort((a, b) => a.x - b.x)) {
         line += (end !== null && p.x - end > p.size * 0.15 ? ' ' : '') + p.str;
         end = p.x + p.width;
       }
-      return line.replace(/\s+/g, ' ').trim();
+      const size = row.pieces.reduce((a, b) => (b.str.length > a.str.length ? b : a)).size;
+      return { text: line.replace(/\s+/g, ' ').trim(), size, gap: i > 0 && rows[i - 1].y - row.y > step * 1.5 };
     });
   });
 }
@@ -239,7 +242,7 @@ async function readPdf(data) {
   }
 }
 
-// 한글 파일(HWP, HWPX)이나 PDF의 글을 줄 단위로 읽는다. heads면 한글이 스스로 매긴 문단 번호도 글로 적는다
+// 한글 파일(HWP, HWPX)이나 PDF의 글을 { text, size } 줄 단위로 읽는다. heads면 한글이 스스로 매긴 문단 번호도 글로 적는다
 export async function readLines(file, heads = false) {
   const data = await file.arrayBuffer();
   const head = new Uint8Array(data, 0, Math.min(4, data.byteLength)).join();
@@ -249,7 +252,7 @@ export async function readLines(file, heads = false) {
 }
 
 export async function readBulletin(file) {
-  const lines = await readLines(file, true);
+  const lines = (await readLines(file, true)).map((l) => l.text);
   const join = /\.pdf$/i.test(file.name) ? joiner(lines) : undefined; // PDF는 낱말 가운데에서도 줄이 바뀐다
   return { items: findNotices(lines, join), week: findWeek(file.name.normalize('NFC'), lines) };
 }

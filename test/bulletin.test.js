@@ -70,6 +70,6 @@ test('HWPX의 글과 자동 문단 번호를 읽는다', () => {
     'Contents/section0.xml': strToU8(`<hs:sec>${p(0, '▣ 교회 광고')}${p(1, '성찬식/ 떡 &amp; 잔')}${p(1, '제직회/ 1월<hp:tab width="1"/>10일')}</hs:sec>`),
   });
   const buffer = file.buffer.slice(file.byteOffset, file.byteOffset + file.length);
-  assert.deepEqual(readHwpx(buffer, true), ['▣ 교회 광고', '1. 성찬식/ 떡 & 잔', '2. 제직회/ 1월 10일']);
-  assert.deepEqual(read(readHwpx(buffer, true)), two);
+  assert.deepEqual(readHwpx(buffer, true).map((l) => l.text), ['▣ 교회 광고', '1. 성찬식/ 떡 & 잔', '2. 제직회/ 1월 10일']);
+  assert.deepEqual(read(readHwpx(buffer, true).map((l) => l.text)), two);
 });
