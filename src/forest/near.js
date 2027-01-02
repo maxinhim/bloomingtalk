@@ -106,7 +106,7 @@ export function nearMore() {
 // 이름을 치는 동안에도 온라인 표시를 새로 받으므로, 찾는 칸은 두고 달라진 곳만 바꾼다
 function nearDraw() {
   subsDraw();
-  const all = people?.filter((p) => word ? named(p.name, word) : farm ? p.farm === farm : !com || p.com === com);
+  const all = people?.filter((p) => p.id !== away?.id && (word ? named(p.name, word) : farm ? p.farm === farm : !com || p.com === com));
   const nw = net.notes.filter((n) => n.x).length, ns = net.notes.length;
   const mine = `<button class="sc nb bd" data-a="board"><img src="${th.board(S.paint.board, 3)}" alt=""><span class="tx"><b>내 게시판${
     nw ? `<em class="nw">새 글 ${nw}</em>` : ''
@@ -132,7 +132,7 @@ function nearDraw() {
     : all.length > shown
     ? '<button class="btn lite" data-a="nearMore">더 보기</button>'
     : '';
-  paintH($('#sheet .body'), `${word || com ? '' : mine}${list ?? ''}${rest}`);
+  paintH($('#sheet .body'), `${word || com || away ? '' : mine}${list ?? ''}${rest}`);
 }
 
 export function setCard(sure) {
