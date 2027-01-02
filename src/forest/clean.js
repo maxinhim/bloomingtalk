@@ -55,6 +55,7 @@ function cleanPlots(v) {
         k: p.k,
         s: int(p.s, 0, FULL),
         ...(p.until > 0 && p.s < FULL && { until: Math.min(time(p.until), now() + CROPS[p.k].rest * HOUR) }),
+        ...(p.f > 0 && !(p.until > 0) && p.s < FULL && { f: int(p.f, 1, 99) }),
         ...(Number.isInteger(p.g) && { g: p.g }),
       }
       : null

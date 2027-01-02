@@ -58,7 +58,7 @@ const MESSAGES = {
   poll_end_past: '종료 시간을 지금보다 뒤로 정해주세요',
   forest_closed: '말씀의숲은 아직 준비하고 있어요',
   forest_moved: '다른 기기에서 가꾼 숲을 불러왔어요',
-  forest_watered: '이 이웃에게는 오늘 물을 다 나누어 주었어요',
+  forest_watered: '이 숲에는 오늘 비료를 다 주었어요. 다른 이웃의 숲에는 줄 수 있어요',
   forest_lit: '모닥불이 이미 타고 있어요',
   forest_no_item: '그 소품이 소지품에 없어요',
   forest_no_refund: '이미 환불했거나 선물로 받은 것이에요',

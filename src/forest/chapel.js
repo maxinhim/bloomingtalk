@@ -3,10 +3,10 @@ import { critLive, spawnCrit, spawnShells } from './creatures.js';
 import { churchE, drawTrees, mustDry, wetness } from './forest.js';
 import { host } from './host.js';
 import { coin, HEART, svg } from './html.js';
-import { CROPS, DYE } from './models.js';
+import { DYE } from './models.js';
 import { ents, spotOf } from './scene.js';
 import { snd } from './sound.js';
-import { away, D, MUSTH, now, S, SOON } from './state.js';
+import { away, D, MUSTH, now, S, SOON, sprout } from './state.js';
 import { net, save } from './sync.js';
 import { th } from './thumbs.js';
 import { draw, sheet, stall, toast } from './ui.js';
@@ -80,7 +80,7 @@ function rain() {
     S.plots.forEach((p) => {
       if (!p || p.s >= FULL) return;
       if (p.until) p.until -= SOON * HOUR, up = 1;
-      else p.until = now() + CROPS[p.k].rest * HOUR, wet = 1;
+      else sprout(p), wet = 1;
     });
     if (S.treeUntil) S.treeUntil -= SOON * HOUR;
     else if (mustDry()) S.treeUntil = now() + MUSTH * HOUR;

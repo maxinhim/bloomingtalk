@@ -188,7 +188,7 @@ async function follow(v) {
       [got, was] = [newest, mark()];
       const [o, now] = await visit(who.id);
       if (away !== who) break;
-      // 받는 사이에 내가 물을 주었거나 글을 남겼으면 다시 받는다
+      // 받는 사이에 내가 비료를 주었거나 글을 남겼으면 다시 받는다
       if (was !== mark()) { got = 0; }
       else {
         redraw(o, now);

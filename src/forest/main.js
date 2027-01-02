@@ -48,7 +48,7 @@ function news() {
   if (away) return;
   rainSoon();
   const names = [...new Set(net.helps.map((h) => h.name))];
-  if (names.length) toast(`<b>${names[0]}님</b>${names.length > 1 ? ` 외 ${names.length - 1}명` : ''}이 밭에 물을 주었어요`, th.can());
+  if (names.length) toast(`<b>${names[0]}님</b>${names.length > 1 ? ` 외 ${names.length - 1}명` : ''}이 비료를 주어 작물이 빨리 자라요`, th.sack());
   unwrap(net.gifts.splice(0));
   boardNews();
 }

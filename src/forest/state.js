@@ -7,7 +7,7 @@ import { GR } from './world.js';
 export const LOOK = [0, 6, 13, 20]; // 단계마다 보이는 작물의 모습
 export const MUSTN = 20; // 겨자씨 나무가 다 자라기까지 주는 물
 export const MUSTH = 24; // 그 물 한 번에 걸리는 시간
-export const SOON = 4; // 단비가 앞당겨 주는 시간
+export const SOON = 4; // 단비나 비료가 앞당겨 주는 시간
 export const FRUIT = {
   apple: ['사과', '#e8423f', 'red'],
   tangerine: ['귤', '#ff9a2b', 'orange'],
@@ -33,7 +33,7 @@ export const fresh = () => ({
   v: 1,
   guide: 0, // 처음 온 사람이 할 일: 0 여자와 남자 고르기, 1 외형 꾸미기, 2 설명 보기. 3이면 모두 마쳤다
   step: 0, // 처음 온 사람에게 하나씩 알려 주는 차례. 7이면 모두 해 본 것이다
-  plots: [null, null], // 밭: 작물 k, 자란 단계 s, 한 단계 자라는 때 until, 네 칸이 합쳐졌으면 첫 칸의 번호 g
+  plots: [null, null], // 밭: 작물 k, 자란 단계 s, 한 단계 자라는 때 until, 마른 동안 받은 비료 f, 네 칸이 합쳐졌으면 첫 칸의 번호 g
   trees: [3, 3, 3, 3], // 나무마다 달린 열매
   picked: [], // 그 열매를 딴 때
   tree: 0, // 겨자씨 나무가 자란 만큼(100이면 다 자람)
@@ -66,7 +66,7 @@ export const fresh = () => ({
   fresh: [], // 도감에서 아직 보지 않은 것
   rains: 0, // 이 숲에 내린 단비
   wrote: 0, // 지금까지 단비로 받은 글
-  help: 0, // 지금까지 받은 이웃의 물
+  help: 0, // 지금까지 받은 이웃의 비료
   gift: 0, // 지금까지 받은 이웃의 선물
   gave: { day: '', from: [] }, // 오늘 염료를 나눠 준 이웃
   board: { me: null, pray: null }, // 내 게시판의 한마디와 기도제목
@@ -94,13 +94,19 @@ const grown = (p, t) => {
   delete p.until;
 };
 export const growAll = (o) => o.plots.forEach((p) => grown(p, now()));
-// 이웃이 준 물을 준 때의 순서대로 받는다. 마른 밭은 그때부터 자라고, 이미 물을 준 밭은 조금 빨리 자란다
+// 물을 받아 자라기 시작한다. 마른 동안 받은 비료만큼 빨리 자란다
+export function sprout(p, at = now()) {
+  p.until = at + Math.max(0, CROPS[p.k].rest - (p.f || 0) * SOON) * HOUR;
+  delete p.f;
+}
+// 비료를 받으면 자라던 것은 바로 빨라지고, 마른 것은 다음에 물을 받을 때 빨라진다
+export const enrich = (p) => p.until ? p.until -= SOON * HOUR : p.f = (p.f || 0) + 1;
+// 이웃이 준 비료를 준 때의 순서대로 받는다
 export function receive(o, helps) {
   for (const h of helps) {
     const p = o.plots[h.plot];
     if (!p || p.k !== h.crop || p.s >= FULL) continue;
     if (p.s + 1 < FULL) grown(p, h.at);
-    if (p.until) p.until -= SOON * HOUR;
-    else p.until = h.at + CROPS[p.k].rest * HOUR;
+    enrich(p);
   }
 }
