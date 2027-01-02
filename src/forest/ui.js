@@ -2,6 +2,7 @@ import { priceOf } from '../../shared/forest.js';
 import { seenNotes } from './board.js';
 import { $, app, cardEl, sheetEl } from './dom.js';
 import { dressed } from './dress.js';
+import { emoPic } from './files.js';
 import { asks } from './folk.js';
 import { setSky } from './forest.js';
 import { goal } from './goal.js';
@@ -149,10 +150,10 @@ export function draw() {
   const nw = net.notes.filter((n) => n.x).length;
   paintH(
     $('#dock'),
-    (away ? [['church', '내 숲으로', 'leave'], ['note', '방명록 쓰기', 'write']] : DOCK).map(([i, l, a]) =>
-      `<button data-a="${a}"><img src="${
-        i === 'me' ? th.me(S.look) : i === 'folks' ? th.folks() : i === 'church' ? th.church() : i === 'note' ? th.board(null, 3) : th.icon(i)
-      }" alt="">${i === 'folks' && nw ? `<i class="nw">${nw}</i>` : ''}${l}</button>`
+    (away ? [['church', '내 숲으로', 'leave'], ['folks', '다른 이웃', 'near'], ['note', '방명록 쓰기', 'write'], ['gift', '선물하기', 'gift', away.id]] : DOCK).map(([i, l, a, v = '']) =>
+      `<button data-a="${a}" data-v="${v}"><img src="${
+        i === 'me' ? th.me(S.look) : i === 'folks' ? th.folks() : i === 'church' ? th.church() : i === 'note' ? th.board(null, 3) : i === 'gift' ? emoPic('gift') : th.icon(i)
+      }" alt="">${i === 'folks' && nw && !away ? `<i class="nw">${nw}</i>` : ''}${l}</button>`
     ).join(''),
   );
   const g = goal();

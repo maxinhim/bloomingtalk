@@ -2,6 +2,7 @@ import { lasts, priceOf, STICKERS } from '../../shared/forest.js';
 import { RULES } from '../../shared/talent.js';
 import { clean, cleanLook, isDeco } from './clean.js';
 import { host } from './host.js';
+import { BAITS } from './models.js';
 import { fresh, growAll, receive, S, setClock, setS } from './state.js';
 
 // ── 서버에서 불러오고 저장하는 일 ──
@@ -110,12 +111,17 @@ export async function waterFor(id, plot, crop) {
   return RULES.water.amount;
 }
 
-// 이웃이 선물한 소품을 소지품에 넣고, 새로 받은 것을 돌려준다
+// 선물 가운데 미끼는 'bait:이름'으로 적혀 있다. 미끼가 아니면 undefined다
+export const baitIn = (item) => item.startsWith('bait:') && Object.hasOwn(BAITS, item.slice(5)) ? item.slice(5) : undefined;
+// 이웃이 선물한 소품과 미끼를 넣고, 새로 받은 것을 돌려준다
 export async function takeGifts(list) {
   list = (list ?? await host.api.forestGifts(S.gift)).filter((g) => g.id > S.gift);
   if (!list.length) return [];
-  const got = list.filter((g) => isDeco(g.item));
-  for (const { item } of got) S.stock[item] = (S.stock[item] || 0) + 1;
+  const got = list.filter((g) => isDeco(g.item) || baitIn(g.item));
+  for (const { item } of got) {
+    const [o, k] = baitIn(item) ? [S.baits, baitIn(item)] : [S.stock, item];
+    o[k] = (o[k] || 0) + 1;
+  }
   S.gift = list.at(-1).id;
   save();
   return got.map((g) => ({ ...g, name: plain(g.name) }));
@@ -134,6 +140,11 @@ export async function giveItem(id, item) {
     hold = false;
   }
   save();
+}
+// 이웃에게 미끼를 사 준다
+export async function buyBait(id, bait) {
+  const r = await host.api.buyForestBait({ id, bait });
+  net.talent = r.talent - owed();
 }
 // 모닥불에 달란트를 보태고, 모닥불이 어떻게 되었는지 돌려준다
 export async function feedFire(id) {

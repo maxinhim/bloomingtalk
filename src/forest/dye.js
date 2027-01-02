@@ -161,7 +161,7 @@ export function tintCard(a) {
   if (a.k === 'any') [img, name, sub = ''] = about(a.id);
   const orig = cur && !(a.k === 'item' && a.i.t === 'flower') ? `<button data-a="tint" data-v=""><i class="orig"></i>원래 색</button>` : '';
   card(
-    top(img, name, sub || (!/^(sand|sea|cloud|folk)/.test(a.id) ? '길게 누르면 옮길 수 있어요' : own.length ? '물들일 색을 고르세요' : '숲의 생물에게 다가가면 염료를 얻어요'), a.k === 'must' ? top1 : '') + (isB(a) ? top1 : '')
+    top(img, name, sub || (!/^(sand|sea|cloud|folk)/.test(a.id) ? '길게 누르면 옮길 수 있어요' : own.length ? '물들일 색을 고르세요' : '숲의 생물을 만나거나 낚시하면 염료를 얻어요'), a.k === 'must' ? top1 : '') + (isB(a) ? top1 : '')
       + (own.length || orig
         ? `<div class="dyes">${orig}${
           own.map((c) => `<button data-a="tint" data-v="${c}"><img src="${th.dye(c)}" alt="">${FLOWERS[c][0]}<em>${S.dyes[c]}</em></button>`).join('')

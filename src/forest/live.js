@@ -2,6 +2,7 @@ import { TALK_MAX } from '../../shared/forest.js';
 import { cleanLook } from './clean.js';
 import { $, app, tags } from './dom.js';
 import { emoPic } from './files.js';
+import { caught, fishing } from './fish.js';
 import { redraw } from './forest.js';
 import { host } from './host.js';
 import * as P from './look.js';
@@ -72,7 +73,7 @@ const lookNow = () => {
   return { ...S.look, dye: Object.fromEntries(Object.entries(S.look.dye).filter(([k]) => on.includes(k))) };
 };
 // 내 숲에 있으면 저장한 숲의 번호(v)도 함께 알린다. 놀러 온 사람은 번호가 오르면 숲을 다시 받는다
-const at = () => ({ ...(!away && { v: rev }), x: +me.x.toFixed(2), z: +me.z.toFixed(2), a: +me.a.toFixed(2), ...(me.to && { tx: +me.to.x.toFixed(2), tz: +me.to.z.toFixed(2) }), ...(me.act && { p: me.act, y: +(me.y || 0).toFixed(2), h: me.mate ?? undefined }) });
+const at = () => ({ ...(!away && { v: rev }), x: +me.x.toFixed(2), z: +me.z.toFixed(2), a: +me.a.toFixed(2), ...(me.to && { tx: +me.to.x.toFixed(2), tz: +me.to.z.toFixed(2) }), ...(me.act && { p: me.act, y: +(me.y || 0).toFixed(2), h: me.mate ?? undefined }), ...(fishing() && { f: fishing() }) });
 
 // ── 잇고 끊기 ──
 // 새 연결이 준비될 때까지는 쓰던 연결을 그대로 쓴다
@@ -169,7 +170,7 @@ function hear(m) {
     snd.pop();
     heard(p, text);
   }
-  if (m.t === 'do') hearDo(p, m);
+  if (m.t === 'do') m.k === 'caught' ? caught(p, m) : hearDo(p, m);
   if (m.t === 'emo' && Object.hasOwn(EMO, m.k)) {
     act(p, p.e, m.k);
     mirror(p.id, m.k, p.e);
@@ -250,6 +251,7 @@ function dressUp(p, look) {
 function move(e, m) {
   const x = spot(m.x), z = spot(m.z), far = Math.hypot(x - e.x, z - e.z), go = Number.isFinite(m.tx);
   Object.assign(e, { act: /^(dance|sit|hand)$/.test(m.p) ? m.p : '', y: m.p === 'sit' && Number.isFinite(m.y) ? clamp(m.y, -.4, .6) : 0, mate: m.p === 'hand' ? m.h : null });
+  e.fish = Array.isArray(m.f) && !go ? [spot(m.f[0]), spot(m.f[1]), m.f[2] === 1] : null; // 찌의 자리와, 입질이 왔는지(fish.js)
   if (e.act === 'sit') return Object.assign(e, { x, z, ex: 0, ez: 0, to: null, face: spot(m.a) });
   if (e.act === 'hand' && far < 1.2) return Object.assign(e, { ex: 0, ez: 0, face: null }); // 이끄는 사람의 옆을 내 화면에서 따라간다(play.js)
   e.face = go ? null : spot(m.a);
@@ -412,7 +414,7 @@ export function liveStep(dt) {
   if (!conn) return;
   // 걸음이 바뀌면 알리고, 걷는 동안에는 1초마다 자리를 맞춘다
   const a = at(), gap = now - sent.on, go = a.tx !== undefined;
-  const turned = a.p !== sent.p || a.h !== sent.h || a.y !== sent.y || go !== (sent.tx !== undefined) || go && Math.hypot(a.tx - sent.tx, a.tz - sent.tz) > .05 || !go && Math.hypot(a.x - sent.x, a.z - sent.z) > .05;
+  const turned = a.p !== sent.p || a.h !== sent.h || a.y !== sent.y || a.f?.join() !== sent.f?.join() || go !== (sent.tx !== undefined) || go && Math.hypot(a.tx - sent.tx, a.tz - sent.tz) > .05 || !go && Math.hypot(a.x - sent.x, a.z - sent.z) > .05;
   if (turned && gap > (me.act === 'hand' ? 500 : 180) || go && gap > SEC || a.v !== sent.v || gap > BEAT) {
     send({ t: go ? 'go' : 'at', ...a });
     sent = { ...a, look: sent.look, on: now };
@@ -438,7 +440,7 @@ export function liveTags() {
     if (p === mine) {
       if (!mine.tag.parentNode) tags.append(mine.tag);
       mine.tag.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
-      mine.tag.style.display = ui.mode || ui.sheet ? 'none' : '';
+      mine.tag.style.display = ui.mode && ui.mode !== 'fish' || ui.sheet ? 'none' : '';
     }
     const { w, h } = p.size ??= { w: p.bub.offsetWidth, h: p.bub.offsetHeight + 6 }, half = w / 2 + 8, out = x < -20 || x > app.clientWidth + 20;
     const mid = out ? x : clamp(x, half, app.clientWidth - half);

@@ -6,6 +6,7 @@ import { churchTap } from './chapel.js';
 import { $, app, cardEl } from './dom.js';
 import { hideSale, iam, lookSheet, LT, mine, otherSex, setSex, wornNow } from './dress.js';
 import { dyeBar, paint, tapAny, tintCard } from './dye.js';
+import { baitCard, cast, unfish } from './fish.js';
 import { addDye, folkTap, give, guestE } from './folk.js';
 import { boardE, churchE, drawAll, drawGrass, drawItem, drawPlots, makeRoom, plotEnt, setSky } from './forest.js';
 import { goal } from './goal.js';
@@ -40,6 +41,7 @@ export const A = {
     if (ui.mode === 'lift') return unlift();
     if (ui.mode === 'brush') return A.unbrush();
     if (ui.mode === 'dye') return A.undye();
+    if (ui.mode === 'fish') return unfish();
     if (ui.card && ui.card !== 'iam') return closeCard();
     if (ui.sheet === 'write') return boardSheet();
     if (ui.sheet === 'refund') return bagSheet();
@@ -176,6 +178,10 @@ export const A = {
     view();
     draw();
   },
+  // 낚시(fish.js)
+  baits: baitCard,
+  cast,
+  unfish,
   ask(k) {
     const e = ents.find((e) => e.layer === 'folk' && e.k === k);
     folkTap(e);
@@ -469,7 +475,10 @@ export const A = {
     closeCard();
     emote(k);
   },
-  invite: play.invite,
+  invite: (w) => play.invite(w),
+  beg: play.beg,
+  beg1: play.begFor,
+  beg2: play.begSend,
   yes: () => play.answer(true),
   no: () => play.answer(false),
   dance: () => play.dance(),
@@ -493,7 +502,7 @@ export const A = {
   },
 };
 // 두 번 눌려 두 번 사는 일을 막는다
-const ONCE = /^(plot|land|thank|peel|stick|buysky|buywear|wdye|kit|give|pick|drop|take|tint|water|mustwater|visit|leave|paper|door|iam|invite|feed|throw|gift2|refund2)$/;
+const ONCE = /^(cast|plot|land|thank|peel|stick|buysky|buywear|wdye|kit|give|pick|drop|take|tint|water|mustwater|visit|leave|paper|door|iam|invite|beg2|yes|feed|throw|gift2|refund2)$/;
 let onceT = 0;
 app.addEventListener('click', (e) => {
   if (e.target === cardEl && /^(got|note|see)$/.test(ui.card) && performance.now() - cardAt > 350) return snd.close(), closeCard();
